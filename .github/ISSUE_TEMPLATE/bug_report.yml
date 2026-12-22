@@ -1,0 +1,63 @@
+name: Bug report
+description: Something broke, crashed or looks wrong.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be reproduced?
+      placeholder: |
+        1. Open a world
+        2. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Which file?
+      options:
+        - Antimatter
+        - Antimatter with Antimatter Shaders
+        - Antimatter Benchmark
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Antimatter version
+      placeholder: 0.3.2
+    validations:
+      required: true
+  - type: input
+    id: neoforge
+    attributes:
+      label: NeoForge version
+      placeholder: 21.1.266
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Graphics card, CPU and operating system
+      placeholder: RTX 4060, Ryzen 7 7700, Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: mods
+    attributes:
+      label: Other mods and shader pack
+      description: List your other mods, or say "none". Name the shader pack if you use one.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log or crash report
+      description: Drag in logs/latest.log or the crash report from crash-reports/, or paste a link to it.
+    validations:
+      required: true
