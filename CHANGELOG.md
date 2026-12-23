@@ -78,6 +78,10 @@
   lower resolution and scales it up. The hand, HUD and menus stay sharp. Auto
   uses 75% on integrated graphics, 50% there with a shader pack, and full
   resolution on discrete graphics.
+- **Render Scale** Auto now lowers the scale for plain rendering only while
+  the graphics device limits the frame rate and returns to full resolution
+  when frames are cheap, and the scaled path no longer queries the driver
+  every frame.
 - **Upscale Sharpening** restores edge detail below 100% render scale.
 - **Shadow Quality** lowers shader pack shadow resolution and distance on
   integrated graphics. Discrete graphics keep the pack's own settings.
