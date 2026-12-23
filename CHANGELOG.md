@@ -7,9 +7,20 @@
 - After a complete flight, optionally submit the report to vancevoj.com. When
   the service returns a free cape claim, choose **Redeem free cape** and
   confirm in Minecraft to open the designer.
-- The single connected jar includes Antimatter Shaders 0.2.0. Benchmark
+- The single connected jar includes Antimatter Shaders 0.2.1. Benchmark
   downloads and verifies Sildur's Vibrant Shaders v2.03 Medium on demand. Core
   phases use the regular terrain renderer.
+
+### Update 2026-12-23
+
+- Includes the updated Antimatter 0.3.2 with Render Scale and Shadow Quality.
+- Run every flight with VSync off and the framerate unlimited. Your own values
+  are restored when the flight ends, is cancelled or fails.
+- Fly one unmeasured warmup pass before the shader passes, so shader
+  compilation stays out of the results. With more than one shader pass, repeat
+  the default shader settings at the end as a control lap.
+- Measure Render Scale on your device and store the result, so Auto uses the
+  best scale for this machine.
 
 ## Antimatter Benchmark 0.3.1 | Optional testing edition
 
@@ -43,7 +54,46 @@
   the bundled shader add-on, which is also restored on exit.
 - Questions or issues: @vancevoj on Discord.
 
+## Antimatter Shaders 0.2.1 | Add-on for Antimatter 0.3.2 | 2026-12-23
+
+- Render shader packs at the core's Render Scale and upscale with its Upscale
+  Sharpening. The viewport stays correct after buffer rebinds and resizes.
+- Apply the core's Shadow Quality to shader packs. Spread shadow map redraws at
+  low frame rates and redraw only the tiles with moving entities.
+- Read compact terrain vertices from the core, with only the attributes each
+  pack program declares.
+- Fix a crash at world join when the graphics driver fails during a pack build.
+  The next start names the pack and starts with shaders off.
+- Fix white or black regions after resizing and a driver crash during pack
+  setup that some Windows drivers showed.
+- With the updated Antimatter 0.3.2 and Sildur's Vibrant Shaders Medium on a
+  Meteor Lake laptop: about 90% higher average frame rate and about 100%
+  higher 1% low than the first 0.3.2 build with Shaders 0.2.0.
+
 ## 0.3.2 | Minecraft 1.21.1 on NeoForge | 2026-12-22
+
+### Update 2026-12-23
+
+- **Render Scale** in **Video Settings > Graphics** renders the world at a
+  lower resolution and scales it up. The hand, HUD and menus stay sharp. Auto
+  uses 75% on integrated graphics, 50% there with a shader pack, and full
+  resolution on discrete graphics.
+- **Upscale Sharpening** restores edge detail below 100% render scale.
+- **Shadow Quality** lowers shader pack shadow resolution and distance on
+  integrated graphics. Discrete graphics keep the pack's own settings.
+- Faster shader pack terrain and shadows: compact vertices, fixed memory pages
+  and a reused shadow section list. Install Antimatter Shaders 0.2.1.
+- On first start, set render distance, simulation distance, graphics, clouds,
+  particles, entity distance, mipmaps and biome blend for your device, with an
+  unlimited framerate and VSync off. View bobbing, field of view, menu blur,
+  overlays and fullscreen resolution keep their values.
+- **Defaults for This Device** at the bottom of Video Settings resets every
+  performance setting for this device.
+- Frame Generation moved to **Advanced** and is marked experimental. Video
+  Settings > Graphics has a cleaner layout.
+- Every setting above can be changed in Video Settings.
+
+### First build
 
 - View detailed 32 x 32 Antimatter capes alongside classic 16 x 16 designs.
 - Open **Options > Skin Customization > Antimatter Capes** to manage capes.
