@@ -66,8 +66,10 @@
   The next start names the pack and starts with shaders off.
 - Fix white or black regions after resizing and a driver crash during pack
   setup that some Windows drivers showed.
+- Render down to 40% when the core's Render Scale Auto lowers the scale for a
+  slow shader pack on integrated graphics.
 - With the updated Antimatter 0.3.2 and Sildur's Vibrant Shaders Medium on a
-  Meteor Lake laptop: about 90% higher average frame rate and about 100%
+  Meteor Lake laptop: about 105% higher average frame rate and about 150%
   higher 1% low than the first 0.3.2 build with Shaders 0.2.0.
 
 ## 0.3.2 | Minecraft 1.21.1 on NeoForge | 2026-12-22
@@ -82,6 +84,9 @@
   the graphics device limits the frame rate and returns to full resolution
   when frames are cheap, and the scaled path no longer queries the driver
   every frame.
+- **Render Scale** Auto for shader packs on integrated graphics starts at 50%
+  and drops to 40% only while the graphics device keeps a pack below a smooth
+  frame rate, then returns to 50%.
 - **Upscale Sharpening** restores edge detail below 100% render scale.
 - **Shadow Quality** lowers shader pack shadow resolution and distance on
   integrated graphics. Discrete graphics keep the pack's own settings.
@@ -93,6 +98,16 @@
   overlays and fullscreen resolution keep their values.
 - **Defaults for This Device** at the bottom of Video Settings resets every
   performance setting for this device.
+- **Distant Terrain** Auto uses Simplified on integrated graphics, which
+  leaves out small plants and unlit cave surfaces beyond two thirds of the
+  render distance, and Full on discrete graphics. Full and Simplified are
+  always available in Video Settings.
+- The render thread spends less time waiting on the graphics driver.
+- About a quarter fewer section rebuilds while new terrain loads.
+- With Sildur's Vibrant Shaders Medium on a Meteor Lake laptop: about 105%
+  higher average frame rate and about 150% higher 1% low than the first 0.3.2
+  build with Shaders 0.2.0. Without shaders about 12% higher average frame
+  rate.
 - Frame Generation moved to **Advanced** and is marked experimental. Video
   Settings > Graphics has a cleaner layout.
 - Every setting above can be changed in Video Settings.
