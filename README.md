@@ -4,6 +4,26 @@ The fastest way to play Minecraft. Higher frame rates, low latency and quicker l
 
 This repository is for **downloads, changelogs and issue reports**. The source code is not currently public.
 
+## Performance
+
+Same world, same 60 second flight through new terrain, same settings (render distance 12, Fast graphics, 1600x900), measured on a laptop with an Intel Core Ultra 5 135U and its integrated graphics. Each number is the mean of two runs.
+
+| Setup | Average FPS | 1% low FPS |
+| --- | --- | --- |
+| Vanilla (NeoForge) | 163 | 45 |
+| Sodium | 385 | 92 |
+| **Antimatter** | **761** | **160** |
+| Sodium + Iris + Sildur's Vibrant Medium | 75 | 29 |
+| **Antimatter + Antimatter Shaders + Sildur's Vibrant Medium** | **142** | **57** |
+
+| Comparison | Average | 1% low |
+| --- | --- | --- |
+| Antimatter vs vanilla | +367% | +252% |
+| Antimatter vs Sodium | +98% | +73% |
+| Antimatter + Shaders vs Sodium + Iris (Sildur's Vibrant Medium) | +91% | +99% |
+
+Results vary between devices. Antimatter picks its Auto settings per device, and the Benchmark can tune them further.
+
 ## Download
 
 Get the files from [vancevoj.com/download](https://vancevoj.com/download) or from [Releases](https://github.com/vancevoj/antimatter/releases).
