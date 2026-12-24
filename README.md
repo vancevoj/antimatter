@@ -1,3 +1,5 @@
+<img src="branding/antimatter-logo-256.png" alt="Antimatter logo" width="128" height="128">
+
 # Antimatter
 
 The fastest way to play Minecraft. Higher frame rates, low latency and quicker loading. On first start Antimatter picks video settings for your device, and Auto render scale and shadow quality help integrated graphics. You can change all of them in Video Settings.
