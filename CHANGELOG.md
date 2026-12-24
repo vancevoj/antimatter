@@ -1,5 +1,72 @@
 # Antimatter changelog
 
+## 0.4.0 | Minecraft 1.21.1 on NeoForge
+
+Includes all performance work from the 0.3.2 line. Install it together with
+Antimatter Shaders 0.3.0 if you use shader packs.
+
+### Stability
+
+- Fix a graphics driver crash on NVIDIA when switching shader packs in a
+  world. The shadow pass now waits until the new terrain buffers are ready.
+- Fix a crash, or a game that never closed, after quitting while a world
+  loads.
+- Fix a permanent freeze in very narrow or very short windows.
+- Fix OpenGL errors on the early loading menu after the window changed size,
+  and in menus when the window is only a few pixels wide.
+- **Defaults for This Device** now applies a Graphics change in a world at
+  once, the same way the Graphics button does.
+- Save the boot timeline and the load report once per start instead of up to
+  three times.
+
+### Modpack compatibility
+
+Tested in the most downloaded NeoForge 1.21.1 modpacks on Modrinth, with
+their other renderers and performance mods removed. Every pack that starts
+without Antimatter now reaches the world with it, with and without shaders.
+
+- Fix a startup crash next to Accelerated Rendering.
+- Keep the fast multi-draw terrain shaders when Polytone is installed.
+- Keep the upgraded structure cache on in modpacks where another mod patches
+  the data fixer.
+- Mods that patch only constructors no longer switch off unrelated Antimatter
+  features.
+
+### Automatic settings for more graphics adapters
+
+- Ryzen 7000 and 9000 desktop graphics, older Ryzen APUs and Radeon R-series
+  APUs are now treated as low-end integrated graphics instead of mid-range or
+  discrete cards.
+- Add an entry class for discrete cards such as the GT 1030, the MX series,
+  the RX 550 and 560 and cards with about 2 GB of memory. They start with
+  Fast graphics, render distance 10 and the integrated graphics settings for
+  shadows and distant terrain.
+- Add a high integrated class for Strix Halo graphics, which now receive the
+  discrete graphics defaults.
+- AMD cards on Windows report their full video memory, so 8 GB Radeon cards
+  can reach the high class.
+- Integrated AMD graphics on Linux no longer limit the terrain memory budget
+  to the small reserved video memory.
+- Machines with less than 12 GB of RAM or 5 to 6 CPU threads start with lower
+  render and simulation distances. Simulation distance never starts above
+  render distance.
+- Virtual graphics adapters (virgl) and the nouveau driver keep the game's own
+  settings.
+
+## Antimatter Shaders 0.3.0 | Add-on for Antimatter 0.4.0
+
+- Requires Antimatter 0.4.0. Includes every change from Shaders 0.2.1.
+- Keep the Distant Horizons link on Distant Horizons releases whose API has
+  no renderer queries, such as the 2.4.3 build used in popular modpacks.
+  Distant terrain is shaded by the pack again, so there is no visible seam at
+  the edge of the detailed terrain.
+- Together with Antimatter 0.4.0, switching shader packs in a world no longer
+  crashes the graphics driver on NVIDIA.
+
+## Antimatter Benchmark 0.4.0 | Optional testing edition
+
+- Includes Antimatter 0.4.0 and Antimatter Shaders 0.3.0.
+
 ## Antimatter Benchmark 0.3.2 | Optional testing edition
 
 - See both cape sizes, detailed 32 x 32 and classic 16 x 16, with the same
