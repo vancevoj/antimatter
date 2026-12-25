@@ -1,7 +1,19 @@
 name: Bug report
-description: Something broke, crashed or looks wrong.
-labels: [bug]
+description: Something broke, crashed, runs badly or looks wrong. For both Antimatter and Antimatter Shaders.
+labels: ["bug"]
 body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of problem is it?
+      options:
+        - "Crash, or the game does not start"
+        - "Something looks wrong"
+        - "Low FPS, stutter or slow loading"
+        - "A problem with another mod or a modpack"
+        - "Something else"
+    validations:
+      required: true
   - type: textarea
     id: what
     attributes:
@@ -18,23 +30,58 @@ body:
         2. ...
     validations:
       required: true
-  - type: dropdown
-    id: edition
+
+  - type: markdown
     attributes:
-      label: Which file?
+      value: "## Shaders"
+  - type: dropdown
+    id: shaders
+    attributes:
+      label: Is Antimatter Shaders installed?
       options:
-        - Antimatter
-        - Antimatter with Antimatter Shaders
-        - Antimatter Benchmark
+        - "No, only Antimatter"
+        - "Yes, and a shader pack was on when it happened"
+        - "Yes, but shaders were off when it happened"
+        - "I use the Antimatter Benchmark"
     validations:
       required: true
+  - type: dropdown
+    id: shaders_off
+    attributes:
+      label: Does it still happen with shaders turned off?
+      description: Press K in a world to turn shaders off.
+      options:
+        - "I do not have Antimatter Shaders"
+        - "No, it only happens with shaders on"
+        - "Yes, it happens with shaders on and off"
+        - "I could not test it"
+    validations:
+      required: true
+  - type: input
+    id: pack
+    attributes:
+      label: Shader pack
+      description: Only if you use one. The full name and version, and any pack options you changed.
+      placeholder: Sildur's Vibrant Shaders v2.03 Medium, default options
+
+  - type: markdown
+    attributes:
+      value: |
+        ## Your setup
+        You can find the versions under **Mods** in the main menu.
   - type: input
     id: version
     attributes:
       label: Antimatter version
-      placeholder: 0.3.2
+      placeholder: 0.4.1
     validations:
       required: true
+  - type: input
+    id: shaders_version
+    attributes:
+      label: Antimatter Shaders version
+      description: Only if it is installed.
+      placeholder: 0.3.1
   - type: input
     id: neoforge
     attributes:
@@ -52,12 +99,35 @@ body:
   - type: textarea
     id: mods
     attributes:
-      label: Other mods and shader pack
-      description: List your other mods, or say "none". Name the shader pack if you use one.
+      label: Other mods
+      description: The name of your modpack or a list of your other mods. Write "none" if you have no others.
+    validations:
+      required: true
+  - type: dropdown
+    id: alone
+    attributes:
+      label: Does it still happen without your other mods?
+      description: Try it with only Antimatter, and Antimatter Shaders if you use it.
+      options:
+        - "I have no other mods"
+        - "Yes, it still happens"
+        - "No, it only happens with my other mods"
+        - "I have not tested it"
+    validations:
+      required: true
+
+  - type: markdown
+    attributes:
+      value: "## Files"
   - type: textarea
     id: log
     attributes:
       label: Log or crash report
-      description: Drag in logs/latest.log or the crash report from crash-reports/, or paste a link to it.
+      description: Drag in `logs/latest.log`, or the newest file from `crash-reports` if the game crashed.
     validations:
       required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or video
+      description: Very helpful if something looks wrong. One with shaders on and one with shaders off is best.
