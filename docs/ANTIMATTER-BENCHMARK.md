@@ -3,7 +3,7 @@
 ## Run it
 
 1. Make a separate Minecraft 1.21.1 instance with NeoForge 21.1 and Java 21.
-2. Put **only** `antimatter-1.21.1-0.4.0-benchmark.jar` in `mods`. It already includes Antimatter and Antimatter Shaders.
+2. Put **only** `antimatter-1.21.1-0.4.1-benchmark.jar` in `mods`. It already includes Antimatter and Antimatter Shaders.
 3. Start the game and click **Run benchmark**. Leave the game in focus for three to six minutes.
 4. Click **Submit report** to send it, or **Done** to keep it on your computer.
 

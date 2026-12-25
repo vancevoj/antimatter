@@ -1,5 +1,19 @@
 # Antimatter changelog
 
+## 0.4.1
+
+- New description in the mods list that says what Antimatter does, with links to the website and the issue page.
+- The messages shown next to Iris and Oculus now point to Antimatter Shaders.
+
+## Antimatter Shaders 0.3.1
+
+- Removed the two built-in packs, Antimatter Lite and the Antimatter Vibrance Pack, and the engine that only they used. The jar is 16 percent smaller. If one of them was selected, the game starts with shaders off until you choose a pack.
+- New logo and description in the mods list.
+
+## Antimatter Benchmark 0.4.1
+
+- Contains Antimatter 0.4.1 and Antimatter Shaders 0.3.1. The benchmark itself is unchanged.
+
 ## 0.4.0 | Minecraft 1.21.1 on NeoForge
 
 Includes all performance work from the 0.3.2 line. Install it together with
