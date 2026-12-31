@@ -14,18 +14,14 @@ Get the files from https://antimatter.rip/downloads
 
 ## Source code
 
-Every Minecraft version and mod loader has a branch of its own that builds by itself. The README of each branch says how to build it and where things are.
+Every Minecraft version has a branch of its own, with the editions for Fabric, NeoForge and without a mod loader in it. What they share is there once. The README of each branch says how to build it and where things are.
 
-| Branch | Minecraft | Mod loader | Version |
+| Branch | Minecraft | Editions | Version |
 |---|---|---|---|
-| [`26.4.1-neoforge`](../../tree/26.4.1-neoforge) | 26.4.1 | NeoForge | 0.6.3 |
-| [`26.4.1-fabric`](../../tree/26.4.1-fabric) | 26.4.1 | Fabric | 0.6.3 |
-| [`26.4.1-standalone`](../../tree/26.4.1-standalone) | 26.4.1 | none, a double-click installer | 0.6.3 |
-| [`1.21.1-neoforge`](../../tree/1.21.1-neoforge) | 1.21.1 | NeoForge | 0.6.3 |
-| [`1.21.1-fabric`](../../tree/1.21.1-fabric) | 1.21.1 | Fabric | 0.6.3 |
-| [`1.21.1-standalone`](../../tree/1.21.1-standalone) | 1.21.1 | none, a double-click installer | 0.6.3 |
+| [`26.4.1`](../../tree/26.4.1) | 26.4.1 | Fabric, NeoForge, and a double-click installer without a mod loader | 0.6.3 |
+| [`1.21.1`](../../tree/1.21.1) | 1.21.1 | Fabric, NeoForge, and a double-click installer without a mod loader | 0.6.3 |
 
-What changed from version to version is in the [changelog](CHANGELOG.md).
+The branches are ahead of the released version. What is new in them stands under "Next version" in the [changelog](CHANGELOG.md), and everything else that changed is below it.
 
 The shader add-on is at [vancevoj/antimatter-shaders](https://github.com/vancevoj/antimatter-shaders), the plugin for Calcite servers at [vancevoj/antimatter-server](https://github.com/vancevoj/antimatter-server).
 

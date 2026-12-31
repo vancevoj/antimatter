@@ -1,5 +1,9 @@
 # Antimatter changelog
 
+## Next version | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- Distant Land: floating islands, sky builds and bridges hang in the air in the distance, with the land below them. Until now everything thicker than four blocks was drawn as a pillar down to the ground, and thinner things were missing. Pillars that are already stored disappear when you come near them once. ([#10](https://github.com/vancevoj/antimatter/issues/10))
+
 ## 0.6.3 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
 
 - New presets: Performance, Default and Best Graphics, with a small button for Custom. Default is what a new player starts with. It looks like normal Minecraft and draws every picture in full size. In a test, less than 3 in 100 pixels could be told apart from Minecraft without Antimatter, nearly all of them inside trees.
