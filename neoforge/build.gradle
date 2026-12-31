@@ -1,0 +1,155 @@
+plugins {
+    id 'java-library'
+    id 'idea'
+    id 'net.neoforged.moddev' version '2.0.141'
+}
+
+group = 'ee.vance.antimatter'
+version = "${minecraft_version}-${mod_version}"
+base {
+    archivesName = 'antimatter'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+repositories {
+    mavenCentral()
+}
+
+neoForge {
+    version = neoforge_version
+
+    parchment {
+        minecraftVersion = parchment_minecraft
+        mappingsVersion = parchment_version
+    }
+
+    runs {
+        client {
+            client()
+            jvmArgument '-Xmx3G'
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+// The early part (instant home screen) runs in FML's service layer, before any mod exists: its own source set, its own
+// jar. In development it goes on the launch class path; in the release jar it is the outer jar and the mod is nested.
+sourceSets {
+    early
+}
+sourceSets.early.compileClasspath = configurations.compileClasspath
+// The loading screen of the early window is drawn before the mod's own assets can be read: its two shaders lie in both parts.
+tasks.named('processEarlyResources') {
+    from('src/main/resources/assets/antimatter/shaders/gpu') {
+        include 'loading.vsh', 'loading.fsh'
+        into 'antimatter-loading'
+    }
+}
+sourceSets.main.compileClasspath += sourceSets.early.output
+
+// The service layer cannot load the mod's classes while Minecraft is starting.
+// Give it only the labels and switch defaults it needs to draw the same menu.
+def videoLabels = tasks.register('videoLabels') {
+    def en = file('src/main/resources/assets/antimatter/lang/en_us.json')
+    def features = file('src/main/java/ee/vance/antimatter/core/Feature.java')
+    def catalog = layout.buildDirectory.file('video/antimatter-video.tsv')
+    inputs.files(en, features)
+    outputs.file(catalog)
+    doLast {
+        def defaults = [:]
+        features.eachLine('UTF-8') { line ->
+            def m = line =~ /^\s*[A-Z0-9_]+\("([^"]+)",\s*(?:"[^"]*"|null),\s*([^,]+),\s*Tier\./
+            if (m.find()) defaults[m.group(1)] = m.group(2)
+        }
+        catalog.get().asFile.withWriter('UTF-8') { writer ->
+            new groovy.json.JsonSlurper().parse(en).each { k,v ->
+                if (k.startsWith('antimatter.setting.')) {
+                    def key = k.substring('antimatter.setting.'.length())
+                    writer.write(key + '\t' + (defaults[key] ?: '-') + '\t' + v + '\n')
+                }
+            }
+        }
+    }
+}
+tasks.named('processEarlyResources') { from(videoLabels) }
+
+tasks.register('earlyJar', Jar) {
+    archiveClassifier = 'early'
+    destinationDirectory = layout.buildDirectory.dir('early')
+    from sourceSets.early.output
+    manifest.attributes('Automatic-Module-Name': 'antimatter_early', 'FMLModType': 'LIBRARY')
+}
+
+// The run reads the early jar from the launch class path list, so it has to exist before the run starts.
+tasks.matching { it.name == 'runClient' || it.name == 'prepareClientRun' }.configureEach { dependsOn 'earlyJar' }
+
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.3'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    additionalRuntimeClasspath files(tasks.named('earlyJar'))
+}
+
+// Plain unit tests may use Minecraft types that need no bootstrap (interfaces, records, Util helpers).
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.early.output
+// Unit tests for wrapped operations use the same MixinExtras interface supplied by NeoForge.
+sourceSets.test.runtimeClasspath += sourceSets.main.compileClasspath.filter { it.name.startsWith('mixinextras-') }
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+    }
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var props = [
+        mod_id         : mod_id,
+        mod_name       : mod_name,
+        version        : version,
+        loader_range   : loader_range,
+        minecraft_range: minecraft_range,
+        neoforge_range : neoforge_range
+    ]
+    inputs.properties props
+    filesMatching(['META-INF/neoforge.mods.toml']) {
+        expand props
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// Release layout (same as other mods with a service-layer part): the outer jar holds the early classes and FML services,
+// META-INF/jarjar holds the mod itself, which the early part's locator hands to FML. One file in mods/, nothing to set up.
+jar {
+    archiveClassifier = 'mod'
+    destinationDirectory = layout.buildDirectory.dir('modjar')
+}
+
+tasks.register('bundleJar', Jar) {
+    archiveClassifier = ''
+    from sourceSets.early.output
+    from(tasks.named('jar')) {
+        into 'META-INF/jarjar'
+        rename { 'antimatter-mod.jar' }
+    }
+    // Launchers and mod sites read the mod's name, version and logo from here; FML itself loads the nested jar.
+    from(tasks.named('processResources')) {
+        include 'META-INF/neoforge.mods.toml'
+        include 'antimatter-logo.png'
+    }
+    entryCompression = ZipEntryCompression.STORED
+    manifest.attributes('Automatic-Module-Name': 'antimatter_early', 'FMLModType': 'LIBRARY')
+}
+tasks.named('assemble') { dependsOn 'bundleJar' }

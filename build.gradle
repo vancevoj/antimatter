@@ -1,0 +1,45 @@
+import antimatter.build.Edition
+import antimatter.build.Parts
+
+// Three editions out of one source: ./gradlew fabric, ./gradlew neoforge, ./gradlew standalone, or ./gradlew build for all of them.
+// How one is built is in buildSrc/src/main/java/antimatter/build/Edition.java.
+plugins {
+    id 'base'
+    id 'jvm-toolchains'
+}
+
+def jdk = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(java_version as int) }.map { it.metadata.installationPath.asFile.toPath() }
+def root = projectDir.toPath(), out = layout.buildDirectory.get().asFile.toPath()
+
+['fabric', 'neoforge', 'standalone'].each { edition ->
+    def folder = out.resolve(edition)
+    def parts = Parts.of(root, edition).collect { it.toFile() }
+    // An edition that has a build file of its own is a Gradle project.
+    def ownBuild = parts.any { new File(it, 'build.gradle').exists() }
+
+    def join = tasks.register(edition + 'Source') {
+        description = "Puts the source of the ${edition} edition together in build/${edition}."
+        inputs.files(parts.collect { fileTree(it) }).withPathSensitivity(PathSensitivity.RELATIVE)
+        outputs.upToDateWhen { false } // only what has changed is copied
+        doLast { Parts.join(root, edition, folder) }
+    }
+    def made = ownBuild ? tasks.register(edition + 'Jar', GradleBuild) {
+        dependsOn join
+        dir = folder.toFile()
+        tasks = ['build']
+        buildName = 'antimatter-' + edition
+    } : tasks.register(edition + 'Jar') {
+        dependsOn join
+        inputs.files(parts.collect { fileTree(it) }).withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.files(fileTree('buildSrc/src'))
+        outputs.file(folder.resolve('build/addon.json').toFile())
+        doLast { Edition.build(folder, out.resolve('downloads'), jdk.get(), { logger.lifecycle(it) }) }
+    }
+    tasks.register(edition) {
+        group = 'build'
+        description = "Builds the ${edition} edition for Minecraft ${minecraft_version} into build."
+        dependsOn made
+        doLast { Parts.finished(folder.resolve(ownBuild ? 'build/libs' : 'build'), edition, out).each { logger.lifecycle('build/' + it.fileName) } }
+    }
+    tasks.named('assemble') { dependsOn edition }
+}

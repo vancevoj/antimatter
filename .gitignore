@@ -1,4 +1,7 @@
-build/
-__pycache__/
+/build/
+/buildSrc/build/
+.gradle/
+/logs/
+/run/
 .idea/
 *.iml

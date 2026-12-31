@@ -1,0 +1,39 @@
+modLoader = "javafml"
+loaderVersion = "${loader_range}"
+license = "LicenseRef-PolyForm-Shield-1.0.0"
+issueTrackerURL = "https://github.com/vancevoj/antimatter/issues"
+
+[[mods]]
+modId = "${mod_id}"
+version = "${version}"
+displayName = "${mod_name}"
+displayURL = "https://vancevoj.com"
+logoFile = "antimatter-logo.png"
+logoBlur = false
+authors = "vancevoj"
+description = '''
+The fastest your game will ever be. Make Minecraft buttery smooth with higher FPS and faster loading times.
+
+Antimatter replaces the terrain renderer. Chunk meshes use a compact vertex format, share large GPU buffers and are drawn in multi-draw batches, so every frame takes less CPU and GPU work. It also culls hidden entities, batches GUI and text drawing, uses less memory, and speeds up startup, lighting, world generation and game ticks.
+
+On the first start it picks render distance, graphics and other settings for your PC. Render Scale and Distant Terrain lower the load further on integrated graphics.
+
+For shader packs, install Antimatter Shaders. Other performance and shader mods can stay, but they slow Antimatter down, so remove them for full speed.
+'''
+
+[[mixins]]
+config = "antimatter.mixins.json"
+
+[[dependencies.${mod_id}]]
+modId = "neoforge"
+type = "required"
+versionRange = "${neoforge_range}"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.${mod_id}]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft_range}"
+ordering = "NONE"
+side = "CLIENT"
