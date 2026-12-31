@@ -1,0 +1,10 @@
+{
+  "minecraft": "26.4.1",
+  "loader": "neoforge",
+  "java": 25,
+  "version": "0.6.3",
+  "mixinextras": "0.5.3",
+  "mixin": "sponge-mixin:0.16.4+mixin.0.8.7",
+  "neoforge": "26.4.1.7-beta",
+  "neoforgeFrom": "26.4.1.0-beta"
+}
