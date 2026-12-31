@@ -131,6 +131,10 @@ public final class Config {
     public static volatile String shadowQualityMode = "auto";
     /** shaders.fastRendering, one of {@link HardwareDefaults#FAST_MODES}. */
     public static volatile String fastRendering = "auto";
+    /** shaders.shadowReuse: the shadow map of a pack may serve more than one frame while the light moves. */
+    public static volatile boolean shadowReuse = true;
+    /** There were settings of the game before Antimatter's first start here: a player's or a modpack's own. */
+    public static boolean playedBefore;
     /** Upscale sharpening while the render scale is under 100 percent: auto (50), off, or a strength in percent. */
     public static final String SHARPEN_KEY = HardwareDefaults.SHARPEN_KEY;
     public static final List<String> SHARPEN_MODES = List.of("auto", "off", "25", "50", "75", "100");
@@ -183,7 +187,7 @@ public final class Config {
         themeSettings = Boolean.parseBoolean(string("theme.settings", "true", "Antimatter's look for Video Settings and the shader screens."));
         themeGame = Boolean.parseBoolean(string("theme.game", "false", "Antimatter's look for all of Minecraft's menus."));
         loadingScreen = !"minecraft".equalsIgnoreCase(string(ee.vance.antimatter.early.VideoPages.LOADING, "antimatter", "The picture while the game loads: antimatter or minecraft."));
-        videoGoal = string(ee.vance.antimatter.early.Goal.KEY, "none", "What the video settings aim for: fps (the highest frame rate), graphics (the best graphics at the refresh rate of the monitor), custom (your own settings), or none (nothing chosen yet).");
+        videoGoal = string(ee.vance.antimatter.early.Goal.KEY, "none", "What the video settings aim for: fps (the highest frame rate), default (looks like Minecraft), graphics (the best graphics at the refresh rate of the monitor), custom (your own settings), or none (nothing chosen yet).");
         videoGoalValues = string(ee.vance.antimatter.early.Goal.VALUES_KEY, "", "The values video.goal has set. As soon as one of them has another value, your own settings count (custom).");
         videoGoalOwn = string(ee.vance.antimatter.early.Goal.OWN_KEY, "", "Your own settings from before a preset was chosen: a click on Custom brings them back.");
         videoGoalLearned = string("video.goalKnown", "", "Best Graphics: the values this computer came to rest at, by graphics card, window size and refresh rate.");
@@ -240,6 +244,7 @@ public final class Config {
         fastRendering = string(HardwareDefaults.FAST_KEY, "auto",
                 "Fast Rendering of shader packs: auto (chosen for this graphics device), off, or 67, 58, 50, 40, 33 or 25 (percent of the width and height a pack draws; the full picture is put together from several frames).").toLowerCase(java.util.Locale.ROOT);
         if (!HardwareDefaults.FAST_MODES.contains(fastRendering)) fastRendering = "auto";
+        shadowReuse = bool(HardwareDefaults.SHADOW_REUSE_KEY, true, "Shader packs: true draws the shadow map of the land every few frames while the sun and the camera move, false in every frame.");
         sharpenMode = string(SHARPEN_KEY, "auto",
                 "Upscale sharpening while the render scale is under 100 percent (plain world and shader packs): auto (50 percent strength), off (a plain linear upscale), or a strength of 25, 50, 75 or 100 percent.").toLowerCase(java.util.Locale.ROOT);
         if (!SHARPEN_MODES.contains(sharpenMode)) sharpenMode = "auto";
@@ -276,6 +281,7 @@ public final class Config {
         }
         loaded = true;
         path = configDir.resolve(FILE);
+        playedBefore = java.nio.file.Files.isRegularFile(configDir.toAbsolutePath().resolveSibling("options.txt"));
         if (Files.isRegularFile(path)) {
             try {
                 String text = read(path);

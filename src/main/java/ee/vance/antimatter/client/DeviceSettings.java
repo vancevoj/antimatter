@@ -3,6 +3,7 @@ package ee.vance.antimatter.client;
 import ee.vance.antimatter.core.Config;
 import ee.vance.antimatter.core.Log;
 import ee.vance.antimatter.early.DeviceTable;
+import ee.vance.antimatter.early.Goal;
 import ee.vance.antimatter.early.HardwareDefaults;
 import ee.vance.antimatter.machine.Machine;
 import net.minecraft.client.CloudStatus;
@@ -23,8 +24,8 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * The recommended video settings for this device ({@link DeviceTable}): applied once at the first start in an
- * instance, and again from the High FPS button in Video Settings. Settings
+ * The recommended video settings for this device ({@link DeviceTable}): applied from the buttons Performance and Default in Video Settings, Default also once at the first start in an
+ * instance. Settings
  * that cost frame time change, the frame rate limit becomes Unlimited and VSync turns off on every device; comfort and
  * gameplay settings (view bobbing, field of view, GUI scale, menu blur, chat, accessibility, sound, controls, smooth
  * lighting) and the fullscreen resolution stay as they are.
@@ -43,6 +44,11 @@ public final class DeviceSettings {
                 Machine.vramKb, Machine.THREADS, Machine.TOTAL_RAM, Machine.MAX_HEAP);
     }
 
+    /** What a preset sets here: the row of the table for Performance, Minecraft's own look for Default. */
+    static DeviceTable table(String goal) {
+        return goal.equals(Goal.DEFAULT) ? DeviceTable.plain(table(), Machine.TOTAL_RAM, Machine.MAX_HEAP) : table();
+    }
+
     /** The class of this device in the table, for the report of the benchmark. */
     public static String row() {
         return tier().name();
@@ -50,8 +56,11 @@ public final class DeviceSettings {
 
     /** Where the settings differ from the table's row for this device: name and value in use. */
     public static Map<String, Integer> changed(Minecraft mc) {
+        return changed(mc, table());
+    }
+
+    private static Map<String, Integer> changed(Minecraft mc, DeviceTable t) {
         Map<String, Integer> out = new TreeMap<>();
-        DeviceTable t = table();
         if (t == null) return out;
         Options o = mc.options;
         differs(out, "renderDistance", o.renderDistance().get(), t.renderDistance());
@@ -64,10 +73,10 @@ public final class DeviceSettings {
         return out;
     }
 
-    /** Everything is as this computer gets it by default. */
-    static boolean asDefault(Minecraft mc) {
+    /** The game's own settings are as this preset sets them here. */
+    static boolean as(Minecraft mc, String goal) {
         Options o = mc.options;
-        return table() != null && changed(mc).isEmpty() && o.framerateLimit().get() == DeviceTable.framerateLimit() && o.enableVsync().get() == DeviceTable.vsync();
+        return table() != null && changed(mc, table(goal)).isEmpty() && o.framerateLimit().get() == DeviceTable.framerateLimit() && o.enableVsync().get() == DeviceTable.vsync();
     }
 
     private static void differs(Map<String, Integer> out, String name, int now, int row) {
@@ -82,8 +91,8 @@ public final class DeviceSettings {
     /**
      * Apply the table to the game's options, return Antimatter's hardware settings to Auto, and save options.txt. Returns the names of the vanilla settings that changed.
      */
-    public static List<String> apply(Minecraft mc) {
-        return apply(mc, Set.of());
+    public static List<String> apply(Minecraft mc, String goal) {
+        return apply(mc, goal, Set.of());
     }
 
     /** The early menus of this start: what the player changed there (options.txt and Antimatter keys). */
@@ -98,11 +107,11 @@ public final class DeviceSettings {
                 || k.equals(HardwareDefaults.FAR_TERRAIN_MODE_KEY) || k.equals(ee.vance.antimatter.core.Feature.FAR_TERRAIN.id));
     }
 
-    /** As {@link #apply(Minecraft)}, leaving out the settings in {@code keep} (options.txt keys and Antimatter keys). */
-    static List<String> apply(Minecraft mc, Set<String> keep) {
+    /** As {@link #apply(Minecraft, String)}, leaving out the settings in {@code keep} (options.txt keys and Antimatter keys). */
+    static List<String> apply(Minecraft mc, String goal, Set<String> keep) {
         Options o = mc.options;
         List<String> changed = new ArrayList<>();
-        DeviceTable t = table();
+        DeviceTable t = table(goal);
         if (t != null) {
             set(keep, "renderDistance", o.renderDistance(), t.renderDistance(), "render distance", changed);
             set(keep, "simulationDistance", o.simulationDistance(), t.simulationDistance(), "simulation distance", changed);
@@ -110,8 +119,8 @@ public final class DeviceSettings {
             boolean fancy = t.graphics() != DeviceTable.FAST;
             TextureFilteringMethod filtering = o.textureFiltering().get();
             set(keep, "cutoutLeaves", o.cutoutLeaves(), true, "see-through leaves", changed); // on every device
-            // Off on every device: a second picture of the sky for the fog, 6 percent of the frames on a Meteor Lake laptop, and at noon and at sunset nobody sees it.
-            set(keep, "improvedFog", o.improvedFog(), false, "improved fog", changed);
+            // The game has it on. For Performance it is off on every device: a second picture of the sky for the fog, 6 percent of the frames on a Meteor Lake laptop, and at noon and at sunset nobody sees it.
+            set(keep, "improvedFog", o.improvedFog(), goal.equals(Goal.DEFAULT), "improved fog", changed);
             set(keep, "improvedTransparency", o.improvedTransparency(), false, "improved transparency", changed);
             // The game's own default. RGSS reads the texture four times for every pixel, 12 percent of the frames there, for a far ground that looks the same.
             set(keep, "textureFiltering", o.textureFiltering(), TextureFilteringMethod.NONE, "texture filtering", changed);
@@ -144,12 +153,13 @@ public final class DeviceSettings {
         set(keep, "maxFps", o.framerateLimit(), DeviceTable.framerateLimit(), "max framerate", changed);
         set(keep, "enableVsync", o.enableVsync(), DeviceTable.vsync(), "VSync", changed);
         if (!touchesRecommended(keep)) Config.restoreRecommended();
+        Goals.look(mc, goal, keep);
         if (!"false".equals(Config.firstBoot) && !Config.overridden(Config.FIRST_BOOT_KEY)) {
             Config.set(Config.FIRST_BOOT_KEY, "done");
             Config.firstBoot = "done";
         }
         o.save();
-        Goals.defaults(mc, keep);
+        Goals.defaults(mc, goal, keep);
         return changed;
     }
 
@@ -160,13 +170,17 @@ public final class DeviceSettings {
         if (Objects.equals(option.get(), value)) changed.add(name);
     }
 
-    /** What the log and the confirmation screen say about this device. */
-    static String summary() {
-        DeviceTable t = table();
+    /** What the log says about this device. */
+    static String summary(String goal) {
+        DeviceTable t = table(goal);
         return t == null ? tier().label + ": distances and quality settings unchanged" : tier().label + ": " + t.describe();
     }
 
     // ------------------------------------------------------------------ first start
+
+    /** The game's own settings of the picture. Where somebody has played before, or a modpack brought its own, the first start leaves them alone. */
+    private static final Set<String> PICTURE = Set.of("renderDistance", "simulationDistance", "graphicsMode", "renderClouds", "particles", "entityDistanceScaling", "biomeBlendRadius", "mipmapLevels",
+            "cutoutLeaves", "improvedFog", "improvedTransparency", "textureFiltering", "vignette", "weatherRadius");
 
     /** pending (or true from the command line): apply now; done or false: never again. */
     static boolean wanted(String firstBoot, boolean safe) {
@@ -182,7 +196,7 @@ public final class DeviceSettings {
         if (firstStartChecked) return;
         if (!Machine.ready() || mc.gui.overlay() != null || mc.options == null) return;
         firstStartChecked = true;
-        if (!Config.videoGoal.equals(ee.vance.antimatter.early.Goal.NONE)) {   // a preset was chosen in the early menus: that was the first start
+        if (!Config.videoGoal.equals(Goal.NONE)) {   // a preset was chosen in the early menus: that was the first start
             if ("pending".equals(Config.firstBoot)) Config.set(Config.FIRST_BOOT_KEY, Config.firstBoot = "done");
             return;
         }
@@ -190,9 +204,15 @@ public final class DeviceSettings {
             return;
         }
         try {
-            List<String> changed = apply(mc, Set.copyOf(EARLY_EDITS));
+            Set<String> keep = new HashSet<>(EARLY_EDITS);
+            if (Config.playedBefore) {
+                keep.addAll(PICTURE);
+                DeviceTable t = table(Goal.DEFAULT);
+                if (t != null && mc.options.simulationDistance().get() > t.simulationDistance()) keep.remove("simulationDistance"); // nobody sees how far away animals still move
+            }
+            List<String> changed = apply(mc, Goal.DEFAULT, keep);
             if (!EARLY_EDITS.isEmpty()) Log.info("First start: kept the settings changed in the early menus: " + EARLY_EDITS);
-            Log.info("First start: applied recommended settings for " + summary()
+            Log.info("First start: applied Default for " + summary(Goal.DEFAULT) + (Config.playedBefore ? "; the picture settings that were there stay" : "")
                     + "; max framerate Unlimited and VSync off"
                     + (changed.isEmpty() ? "; every value was already set" : "; changed " + String.join(", ", changed)));
             if (mc.gui.screen() instanceof VideoSettingsScreen open) {

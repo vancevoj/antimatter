@@ -135,10 +135,13 @@ public final class SettingsScreen {
             case "land.speed" -> land ? LandOptions.speed().createButton(options, 0, 0, 150) : null;
             case HardwareDefaults.SCALE_KEY -> RenderScaleOption.option().createButton(options, 0, 0, 150);
             case HardwareDefaults.SHARPEN_KEY -> SharpenOption.option().createButton(options, 0, 0, 150);
-            case HardwareDefaults.SHADOW_KEY -> shaderPacksInstalled() ? ShadowQualityOption.option().createButton(options, 0, 0, 310) : null;
+            case HardwareDefaults.SHADOW_KEY -> shaderPacksInstalled() ? ShadowQualityOption.option().createButton(options, 0, 0, 150) : null;
+            case HardwareDefaults.SHADOW_REUSE_KEY -> shaderPacksInstalled() ? plainRow("Shadow Reuse", "Shader packs draw the shadows of the land every few frames while the sun and you move, which is faster. OFF draws them in every frame, so shadows move without steps.",
+                    () -> status(Config.shadowReuse), () -> shadowReuse(!Config.shadowReuse)).sign(HardwareDefaults.SHADOW_KEY) : null;
             case HardwareDefaults.FAST_KEY -> FastRenderingOption.there() ? FastRenderingOption.option().createButton(options, 0, 0, 150) : null;
             case "terrain.occlusion" -> switched(Feature.TERRAIN_OCCLUSION, "Terrain Culling");
             case "render.entityCull" -> switched(Feature.ENTITY_CULL, "Entity Culling");
+            case "cosmetics.tabStar" -> explained(switched(Feature.TAB_STAR, "Player List Star"), "Shows a star in the player list in front of everybody who plays with Antimatter, and shows yours to them. For this the game sends scrambled forms of your player ID and of those in the list to vancevoj.com. OFF sends nothing and removes yours.");
             case "terrain.leafCull" -> switched(Feature.LEAF_CULL, "Leaf Culling");
             case "terrain.fogCull" -> switched(Feature.TERRAIN_FOG_CULL, "Fog Culling");
             case "inventory.blur" -> InventoryBlur.option().createButton(options, 0, 0, 150);
@@ -200,6 +203,11 @@ public final class SettingsScreen {
     private void nextSize() {
         Config.hudSize = next(SIZES, Config.hudSize);
         Config.set("hud.size", Config.hudSize);
+    }
+
+    static void shadowReuse(boolean on) {
+        if (!Config.overridden(HardwareDefaults.SHADOW_REUSE_KEY)) Config.shadowReuse = on;
+        Config.set(HardwareDefaults.SHADOW_REUSE_KEY, String.valueOf(on));
     }
 
     private Row plainRow(String name, String help, Supplier<String> value, Runnable action) {

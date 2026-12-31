@@ -513,11 +513,12 @@ public final class Glow {
         sign(c, sign, x + (w - 11) / 2, y + (h - 11) / 2, QUIET + (TEXT - QUIET) * Math.max(on, s.hover), on, s);
     }
 
-    /** One of the few large buttons: its words half as large again. The chosen one stands in the light of an open page. */
+    /** One of the few large buttons, with its sign above the words where there is room for it. The chosen one stands in the light of an open page. */
     public static void goal(Canvas c, State s, float x, float y, float w, float h, String name, String sign, float k, boolean chosen, boolean hot) {
         settle(s, chosen, hot, 0);
         plate(c, s, x, y, w, h, true, false);
-        float on = s.on, icon = sign == null ? 0 : 16, room = icon + c.width(name) * k, left = x + (w - room) / 2, middle = y + h / 2;
+        boolean high = sign != null && h >= 34;
+        float on = s.on, left = x + (w - c.width(name) * k) / 2, middle = high ? y + h - 11.5f : y + h / 2;
         if (on > .01f) {
             c.quad(x, y, x + w, y + h, white(.03f * on), white(.03f * on), white(.2f * on), white(.2f * on));
             edge(c, x, y, w, h, .75f * on, 0);
@@ -525,8 +526,8 @@ public final class Glow {
             box(c, x, y + h - 2, x + w, y + h, white(on));
         }
         float light = QUIET + (TEXT - QUIET) * Math.max(on, s.hover);
-        if (sign != null) sign(c, sign, left, middle - 5.5f, light, on, s);
-        text(c, name, left + icon, middle - 4 * k + .5f, k, light, .3f + .6f * on);
+        if (high) sign(c, sign, Math.round(x + (w - 11) / 2), y + 8, light, on, s);
+        text(c, name, left, middle - 4 * k + .5f, k, light, .3f + .6f * on);
     }
 
     // ---- sliders

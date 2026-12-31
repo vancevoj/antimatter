@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The recommended vanilla video settings for a device class, applied once at the first start in an instance and by
- * the High FPS button in Video Settings. Only settings that cost frame time are part of it, plus
+ * The recommended vanilla video settings for a device class, set by the button Performance in Video
+ * Settings; {@link #plain} is what the button Default sets, and what a first start gives. Only settings that cost frame time are part of it, plus
  * the frame rate limit (always Unlimited) and VSync (always off) on every device class; view bobbing, field of view,
  * GUI scale, menu blur, chat, accessibility, sound, controls, smooth lighting and the fullscreen resolution are never
  * changed.
@@ -14,7 +14,7 @@ import java.util.Locale;
  * <p>This is the starting table the Benchmark refines: each row is a first estimate per device class, and a measured
  * result for the actual renderer replaces it where the Benchmark has one (render scale and shadow quality today).
  *
- * <p>The defaults are for frames first: a high frame rate and high lows on every class, also far
+ * <p>This table is for frames first: a high frame rate and high lows on every class, also far
  * above what a screen shows, in trade for details one hardly misses, never for something ugly. No default goes beyond
  * render distance 12 and simulation distance 10; the land behind that is Distant Land's, at a fraction of the cost.
  *
@@ -126,6 +126,18 @@ public record DeviceTable(Tier tier, int renderDistance, int simulationDistance,
     public static DeviceTable of(HardwareDefaults.GpuKind kind, String vendor, String renderer, long vramKb, int threads,
                                  long ram, long heap) {
         return of(kind, HardwareDefaults.classOf(kind, vendor, renderer), renderer, vramKb, threads, ram, heap);
+    }
+
+    /**
+     * What the preset Default sets on this device: Minecraft's own look. The distances stay below what its memory holds, and the simulation, which nobody sees, is the one of {@link #of}. Null for
+     * {@link Tier#UNKNOWN}, as there.
+     */
+    public static DeviceTable plain(DeviceTable row, long ram, long heap) {
+        if (row == null) return null;
+        int far = MOST_RENDER_DISTANCE;
+        if (heap > 0 && heap < TINY_HEAP) far = 8;
+        else if (heap > 0 && heap < SMALL_HEAP || ram > 0 && ram < LOW_RAM) far = 10;
+        return new DeviceTable(row.tier, far, row.simulationDistance, FANCY, CLOUDS_FANCY, PARTICLES_ALL, 100, 4, 2);
     }
 
     static DeviceTable of(HardwareDefaults.GpuKind kind, HardwareDefaults.GpuClass cls, String renderer, long vramKb,

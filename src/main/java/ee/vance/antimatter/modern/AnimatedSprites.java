@@ -53,14 +53,15 @@ public final class AnimatedSprites {
             layout(location = 2) in vec4 Extent;
             layout(location = 0) out vec2 texel;
             layout(location = 1) flat out vec4 frames;
-            layout(location = 2) flat out vec3 extent;
+            layout(location = 2) flat out vec4 extent;
             const vec2[] corners = vec2[](vec2(0, 0), vec2(1, 0), vec2(0, 1), vec2(0, 1), vec2(1, 0), vec2(1, 1));
             void main() {
                 vec2 at = corners[gl_VertexIndex];
                 gl_Position = vec4(Place.xy + Place.zw * at, 0.0, 1.0);
                 texel = (Extent.xy + 2.0 * Extent.z) * at - Extent.z;
                 frames = Frames;
-                extent = vec3(Extent.xy, Extent.w / 1000.0);
+                float level = floor((Extent.w + 0.5) / 1000.0);
+                extent = vec4(Extent.xy, Extent.w / 1000.0 - level, level);
             }
             """, FRAGMENT = """
             #version 330
@@ -68,12 +69,13 @@ public final class AnimatedSprites {
             uniform sampler2D Sprite;
             layout(location = 0) in vec2 texel;
             layout(location = 1) flat in vec4 frames;
-            layout(location = 2) flat in vec3 extent;
+            layout(location = 2) flat in vec4 extent;
             layout(location = 0) out vec4 fragColor;
             void main() {
                 ivec2 at = ivec2(clamp(floor(texel), vec2(0.0), extent.xy - 1.0));
-                vec4 now = texelFetch(Sprite, at + ivec2(frames.xy), 0);
-                fragColor = extent.z == 0.0 ? now : mix(now, texelFetch(Sprite, at + ivec2(frames.zw), 0), extent.z);
+                int level = int(extent.w + 0.5);
+                vec4 now = texelFetch(Sprite, at + ivec2(frames.xy), level);
+                fragColor = extent.z < 0.0005 ? now : mix(now, texelFetch(Sprite, at + ivec2(frames.zw), level), extent.z);
             }
             """;
     private static PipelineCache compiled;
@@ -111,7 +113,11 @@ public final class AnimatedSprites {
         private final List<SpriteContents.AnimationState> made;
         private final List<Moving> sprites = new ArrayList<>();
         private GpuTexture texture;
-        private GpuTextureView[] views = {};
+        /**
+         * All sizes at once, and the shader names the one it wants. With a view of one size it would ask for the first of that view: OpenGL counts from there, but Intel's drivers
+         * for Windows and Macs count from the first of the texture, and everything but the largest size was wrong (Antimatter Shaders issue 3, benchmark reports).
+         */
+        private GpuTextureView view;
         private boolean usable;
         /** The sprites are in place; if not, the game has to draw them. */
         public boolean drew;
@@ -122,9 +128,9 @@ public final class AnimatedSprites {
         }
 
         public void close() {
-            for (GpuTextureView v : views) v.close();
+            if (view != null) view.close();
             if (texture != null) texture.close();
-            views = new GpuTextureView[0];
+            view = null;
             texture = null;
             usable = false;
         }
@@ -188,7 +194,6 @@ public final class AnimatedSprites {
         GpuDevice d = RenderSystem.getDevice();
         if (high == 0 || high >= 1 << 15 || Math.max(wide, high) > d.getDeviceInfo().limits().maxTextureSizeForFormat(GpuFormat.RGBA8_UNORM)) return s;
         s.texture = d.createTexture(() -> "Antimatter moving sprites", GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING, GpuFormat.RGBA8_UNORM, wide, high, 1, levels);
-        s.views = new GpuTextureView[levels];
         CommandEncoder e = d.createCommandEncoder();
         for (int l = 0; l < levels; l++) {
             try (NativeImage image = new NativeImage(wide >> l, high >> l, true)) {
@@ -205,8 +210,8 @@ public final class AnimatedSprites {
                 }
                 image.writeToGpuTexture(e, s.texture, l, 0, 0, 0);
             }
-            s.views[l] = d.createTextureView(s.texture, l, 1);
         }
+        s.view = d.createTextureView(s.texture, 0, levels);
         s.usable = true;
         return s;
     }
@@ -238,7 +243,7 @@ public final class AnimatedSprites {
                 }
                 put(p, (sprite.getX() >> l) / wide * 2 - 1, (sprite.getY() >> l) / high * 2 - 1, (w + 2 * pad) / wide * 2, (h + 2 * pad) / high * 2);
                 put(p + 16, (from & 0xffff) >> l, (from >>> 16) >> l, (next & 0xffff) >> l, (next >>> 16) >> l);
-                put(p + 32, w, h, pad, progress);
+                put(p + 32, w, h, pad, progress + 1000 * l);
                 p += SIZE;
             }
         }
@@ -249,7 +254,7 @@ public final class AnimatedSprites {
                 CompiledRenderPipeline c = compiled.get(PIPELINE, pass.activeSubpass());
                 if (c == null) throw new IllegalStateException("the shader does not compile");
                 pass.setPipeline(c);
-                pass.setUniform("Sprite", s.views[l], RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+                pass.setUniform("Sprite", s.view, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST, true));
                 pass.setVertexBuffer(0, slice.slice((long) l * n * SIZE, (long) n * SIZE));
                 pass.draw(6, n, 0, 0);
             }
