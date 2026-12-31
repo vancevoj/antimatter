@@ -17,6 +17,7 @@ final class CapeProtocol {
     private static final String API = SITE + "/api/capes/v1/";
     // v3 lookups return the classic 16x16 grid, a 32x32 grid (4096 bytes), or that grid and an inside of its own (6656 bytes).
     private static final String DESIGNS = SITE + "/api/capes/v3/designs/";
+    private static final String STARS = SITE + "/api/star/v1";
     private static final HexFormat HEX = HexFormat.of();
 
     @FunctionalInterface interface Proof {
@@ -37,6 +38,40 @@ final class CapeProtocol {
 
     static String designKey(UUID id) {
         return digest("antimatter-cape-v1:" + id.toString().replace("-", ""));
+    }
+
+    /** Another key than the one of the cape, and only the first part: who sees one of them learns nothing about the other. */
+    static String starKey(UUID id) {
+        return digest("antimatter-star-v1:" + id.toString().replace("-", "")).substring(0, 16);
+    }
+
+    /** Says that {@code me} (or nobody: null) has Antimatter, and asks which of these players have it: their places in the list. */
+    static int[] stars(UUID me, java.util.List<UUID> ask) throws IOException {
+        return stars(me, ask, body -> request(URI.create(STARS), body, null));
+    }
+
+    @FunctionalInterface interface Post {
+        byte[] send(String body) throws IOException;
+    }
+
+    static int[] stars(UUID me, java.util.List<UUID> ask, Post post) throws IOException {
+        var body = new StringBuilder("{");
+        if (me != null) body.append("\"me\":\"").append(starKey(me)).append("\",");
+        body.append("\"ask\":[");
+        for (int i = 0; i < ask.size(); i++) body.append(i == 0 ? "\"" : ",\"").append(starKey(ask.get(i))).append('"');
+        byte[] got = post.send(body.append("]}").toString());
+        try {
+            var list = JsonParser.parseString(new String(got, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("stars");
+            int[] out = new int[list.size()];
+            for (int i = 0; i < out.length; i++) out[i] = list.get(i).getAsInt();
+            return out;
+        } catch (RuntimeException e) {
+            throw new IOException("Invalid answer");
+        }
+    }
+
+    static void noStar(UUID me) throws IOException {
+        request(URI.create(STARS), "{\"off\":\"" + starKey(me) + "\"}", null);
     }
 
     static String serverId(String challenge, String nonce) {

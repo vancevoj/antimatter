@@ -175,6 +175,16 @@ public final class AnimTex {
                 atlasCleared(blocks);
             }
             resetVisibility();
+            // Another mod has its own way of uploading animated pictures (Kerria). One that is held back is missing in its books, and after that every picture is read from the wrong
+            // place, new letters in menus too.
+            // written out in full: the build translates whole names for Fabric, not pieces of them
+            String counted = ee.vance.antimatter.fx.Foreign.touchingAny(java.util.Set.of(), "net.minecraft.client.renderer.texture.SpriteContents$AnimatedTexture",
+                    "net.minecraft.client.renderer.texture.SpriteContents$InterpolationData", "net.minecraft.client.renderer.texture.SpriteContents$Ticker");
+            if (counted == null) counted = ee.vance.antimatter.fx.Foreign.touchingAny(java.util.Set.of("upload", "_upload"), "com.mojang.blaze3d.platform.NativeImage");
+            if (counted != null) {
+                Guard.disable(Feature.ANIM_TEX, "another mod changes how animated textures are uploaded (" + counted + ")");
+                return;
+            }
             List<SpriteState> list = new ArrayList<>();
             for (TextureAtlasSprite sp : animated) {
                 SpriteContents c = sp.contents();
