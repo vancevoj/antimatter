@@ -129,6 +129,7 @@ public enum Feature {
     FAR_TERRAIN("terrain.farTerrain", null, true, Tier.T3, "Allows Distant Terrain to draw terrain beyond two thirds of the render distance with fewer polygons by leaving out small plants and unlit cave surfaces; terrain.farTerrainMode chooses Auto (simplified on integrated graphics), Full or Simplified."),
     DISTANT_LAND("terrain.distantLand", null, false, Tier.T3, "Shows the land beyond your render distance, as far and as fine as this computer can."),
     // Its default depends on the computer (HardwareDefaults.capeFits). The switch is on the page Antimatter Capes.
+    TAB_STAR("cosmetics.tabStar", "tabstar", false, Tier.T3, "Shows the Antimatter star in the player list in front of everybody who plays with Antimatter, and shows yours to them. For this the game sends scrambled forms of your player ID and of those in the list to vancevoj.com. OFF sends nothing and takes yours back."),
     CAPE_PHYSICS("cosmetics.capePhysics", "capemotion", true, Tier.T3, "Capes swing and bend with the player's movement instead of turning as one stiff board. Every cape up to 32 blocks away, Antimatter's own and Minecraft's; elytra keep the game's movement."),
     COMPACT_INDICES("terrain.compactGeo", null, true, Tier.T1, "Use smaller face indices where the entire section fits."),
     FIXED_SLOTS("terrain.flightSlabs", null, true, Tier.T1, "Reduce copying while flying. May need more draw calls and memory."),

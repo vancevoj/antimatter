@@ -45,7 +45,7 @@ public final class Reaching {
         PLAYING, URGENT, JOINING, MENU;
 
         boolean may(Ladder.Knob k) {
-            return k.live() || this == MENU || this == URGENT && k.programs(1) || this == JOINING && !LOADS.contains(k.key());
+            return k.live() || this == MENU || this == URGENT && k.slow() || this == JOINING && !LOADS.contains(k.key());
         }
     }
 
@@ -228,7 +228,7 @@ public final class Reaching {
             if (when != When.PLAYING && when.may(knob)) continue;
             int now = knob.of(values.get(knob.key()).get().get());
             if (now < 0 && knob.live()) now = 0; // Auto is one of the smaller sizes
-            if (now >= 0 && !knob.smooth(now, at[i])) at[i] = now; // it changes in the next menu
+            if (now >= 0 && !knob.live()) at[i] = now; // it changes in the next menu
         }
         reach = new Reach(ladder, at);
         calmFrom = System.nanoTime() + ARRIVING;

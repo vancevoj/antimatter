@@ -92,8 +92,10 @@ public final class ClientSetup {
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> RivalsNotice.tick());
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> ee.vance.antimatter.land.Land.tick());
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> Live.tick());
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> ee.vance.antimatter.capes.TabStars.tick());
         Live.after = f -> {
             Minecraft mc = Minecraft.getInstance();
+            if (f == Feature.TAB_STAR) ee.vance.antimatter.capes.TabStars.switched();
             if (f == Feature.LEAF_CULL) LeafCulling.changed(mc);
             // which blocks hide what is behind them is written down while a section is built
             else if (f == Feature.ENTITY_CULL && f.on() && mc.level != null && Feature.SECTION_LISTS.on()) SectionDraws.again();

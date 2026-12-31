@@ -1,10 +1,10 @@
 # Antimatter 26.4.1 for NeoForge
 
-A performance mod for Minecraft Java 26.4.1. Version 0.6.2. This branch holds the edition for NeoForge; every Minecraft version and mod loader has a branch of its own, [`main`](https://github.com/vancevoj/antimatter) lists them and has the changelog.
+A performance mod for Minecraft Java 26.4.1. Version 0.6.3. This branch holds the edition for NeoForge; every Minecraft version and mod loader has a branch of its own, [`main`](https://github.com/vancevoj/antimatter) lists them and has the changelog.
 
 ## Use
 
-Put `antimatter-neoforge-26.4.1-0.6.2.jar` in the `mods` folder of a Minecraft 26.4.1 instance with NeoForge 26.4.1.0-beta or newer.
+Put `antimatter-neoforge-26.4.1-0.6.3.jar` in the `mods` folder of a Minecraft 26.4.1 instance with NeoForge 26.4.1.0-beta or newer.
 
 When Antimatter is the only mod (Antimatter Shaders may be next to it), it uses more CPU cores for drawing mobs and runs faster still.
 
@@ -16,7 +16,7 @@ JDK 25 or newer and Python 3.10 or newer, then:
 python3 build.py
 ```
 
-The first run downloads Minecraft, the build tools and the loader into `build/deps`. The jar ends up in `build/antimatter-neoforge-26.4.1-0.6.2.jar`.
+The first run downloads Minecraft, the build tools and the loader into `build/deps`. The jar ends up in `build/antimatter-neoforge-26.4.1-0.6.3.jar`.
 
 ## Where things are
 

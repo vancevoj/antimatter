@@ -650,7 +650,7 @@ public final class Land {
             LandPiece p = pieces.get(key);
             if (p != null && p.ready) continue;
             // The server is still to say what is there. Until then coarser land stands in for it.
-            if (server != null && !server.answered(key) && !store.any(key) || !claimed.add(key)) continue;
+            if (server != null && !server.enough(key, store) || !claimed.add(key)) continue;
             make(mesher, key);
             return true;
         }

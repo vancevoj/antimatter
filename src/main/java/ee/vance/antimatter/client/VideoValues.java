@@ -2,6 +2,8 @@ package ee.vance.antimatter.client;
 
 import ee.vance.antimatter.api.PackLevels;
 import ee.vance.antimatter.core.Config;
+import ee.vance.antimatter.core.Feature;
+import ee.vance.antimatter.core.Live;
 import ee.vance.antimatter.early.Goal;
 import ee.vance.antimatter.early.HardwareDefaults;
 import net.minecraft.client.CloudStatus;
@@ -62,6 +64,10 @@ final class VideoValues {
             Config.set(HardwareDefaults.SHADOW_KEY, v);
         }));
         m.put(HardwareDefaults.FAST_KEY, new Value(() -> Config.fastRendering, FastRenderingOption::apply));
+        m.put(HardwareDefaults.SHADOW_REUSE_KEY, new Value(() -> String.valueOf(Config.shadowReuse), v -> SettingsScreen.shadowReuse(Boolean.parseBoolean(v))));
+        for (Feature f : new Feature[]{Feature.TERRAIN_SURFACE, Feature.LEAF_CULL, Feature.TERRAIN_FOG_CULL}) {
+            m.put(f.id, new Value(() -> String.valueOf(Config.fileValue(f)), v -> Live.choose(java.util.List.of(f), Boolean.parseBoolean(v))));
+        }
         var packs = PackLevels.source();
         if (packs != null) for (String p : packs.chosen().keySet()) m.put(Goal.PACK + p, new Value(() -> packs.chosen().getOrDefault(p, ""), v -> packs.choose(p, v)));
     }

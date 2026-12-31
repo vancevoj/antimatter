@@ -64,7 +64,8 @@ public final class Menus {
     static boolean packs(Path game) {
         if (Menus.class.getClassLoader().getResource("ee/vance/amshaders/AmShaders.class") != null) return true;
         try (var files = Files.newDirectoryStream(game.resolve("mods"), "antimatter-shaders*.jar")) {
-            return files.iterator().hasNext();
+            for (Path file : files) if (AddOnFile.fits(file)) return true;
+            return false;
         } catch (java.io.IOException none) {
             return false;
         }

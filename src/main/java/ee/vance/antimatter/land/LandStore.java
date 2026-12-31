@@ -161,6 +161,13 @@ public final class LandStore {
         }
     }
 
+    /** Whether every column of a piece is known. */
+    public boolean whole(long key) {
+        synchronized (lock(key)) {
+            return !holes(known(key));
+        }
+    }
+
     /** Says whether a chunk is loaded. */
     public interface Held {
         boolean test(int chunkX, int chunkZ);
