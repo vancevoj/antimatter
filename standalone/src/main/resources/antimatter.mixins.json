@@ -1,0 +1,51 @@
+{
+ "required": true,
+ "minVersion": "0.8.5",
+ "package": "ee.vance.antimatter.mixin",
+ "plugin": "ee.vance.antimatter.core.Patches",
+ "compatibilityLevel": "JAVA_8",
+ "client": [
+  "animtex.TextureMapMixin",
+  "base.WorldRendererMixin",
+  "builders.DispatcherMixin",
+  "clouds.RenderGlobalMixin",
+  "entitycull.RenderGlobalMixin",
+  "gl.BlockEntityMixin",
+  "gl.EnderDragonEyesMixin",
+  "gl.EndermanEyesMixin",
+  "gl.ItemMixin",
+  "gl.RenderManagerMixin",
+  "gl.ShadowMixin",
+  "gl.SignMixin",
+  "gl.SpiderEyesMixin",
+  "gl.UploaderMixin",
+  "gl.VertexFormatMixin",
+  "loop.MinecraftMixin",
+  "mesher.RenderChunkMixin",
+  "mesher.RenderGlobalMixin",
+  "models.ModelRendererMixin",
+  "particles.EffectRendererMixin",
+  "particles.EntityFXMixin",
+  "settings.MinecraftMixin",
+  "shading.CloseMixin",
+  "shading.SkyMixin",
+  "shading.WorldPassMixin",
+  "sort.WorldRendererMixin",
+  "terrain.CompiledChunkMixin",
+  "terrain.DispatcherMixin",
+  "terrain.RenderChunkMixin",
+  "terrain.RenderGlobalMixin",
+  "terrain.WorkerMixin",
+  "text.FontMixin",
+  "text.SignRendererMixin",
+  "window.FramebufferMixin",
+  "window.MinecraftMixin",
+  "window.ScreenShotMixin"
+ ],
+ "injectors": {
+  "defaultRequire": 1
+ },
+ "overwrites": {
+  "requireAnnotations": false
+ }
+}

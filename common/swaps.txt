@@ -1,0 +1,2 @@
+net/minecraft/util/EnumFacing ee/vance/antimatter/entity/Shared facings
+net/minecraft/util/EnumWorldBlockLayer ee/vance/antimatter/entity/Shared layers

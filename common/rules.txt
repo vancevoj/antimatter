@@ -1,0 +1,17 @@
+# What Antimatter uses of Minecraft 1.8.9 directly: "class member..." (* = all of them, + in front: no longer final). Opened, never changed.
+net/minecraft/client/model/ModelBox quadList
+net/minecraft/client/model/TexturedQuad invertNormal
+net/minecraft/client/renderer/RenderGlobal * +
+net/minecraft/client/renderer/RenderGlobal$ContainerLocalRenderInformation *
+net/minecraft/client/renderer/ViewFrustum *
+net/minecraft/client/renderer/chunk/RenderChunk *
+net/minecraft/client/renderer/chunk/ChunkRenderDispatcher *
+net/minecraft/client/renderer/chunk/ChunkCompileTaskGenerator *
+net/minecraft/client/renderer/chunk/CompiledChunk *
+net/minecraft/client/renderer/culling/Frustum clippingHelper
+net/minecraft/client/renderer/WorldRenderer isDrawing
+net/minecraft/client/renderer/texture/TextureMap listAnimatedSprites
+net/minecraft/client/renderer/texture/TextureAtlasSprite *
+net/minecraft/client/renderer/texture/TextureUtil bindTexture
+net/minecraft/client/gui/GuiVideoSettings parentGuiScreen
+net/minecraft/client/Minecraft timer

@@ -1,0 +1,14 @@
+[
+ {
+  "modid": "antimatter",
+  "name": "Antimatter",
+  "description": "Optimizes rendering and memory on the client.",
+  "version": "0.6.3",
+  "mcversion": "1.8.9",
+  "url": "https://vancevoj.com",
+  "authorList": [
+   "vancevoj"
+  ],
+  "logoFile": "antimatter-icon-128.png"
+ }
+]
