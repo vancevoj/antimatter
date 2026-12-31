@@ -294,7 +294,17 @@ public final class ShaderBridge {
     public static int fastRendering() {
         if (!ee.vance.antimatter.early.HardwareDefaults.fastFits(ee.vance.antimatter.machine.Machine.gpuKind)) return 0;
         String mode = ee.vance.antimatter.core.Config.fastRendering;
-        return mode.equals("off") ? 0 : mode.equals("auto") ? 1 : Integer.parseInt(mode);
+        // Whoever turned Render Scale off wants every pixel, with a shader pack too: Auto is off then.
+        if (mode.equals("off") || mode.equals("auto") && !ee.vance.antimatter.core.Config.fileValue(ee.vance.antimatter.core.Feature.RENDER_SCALE)) return 0;
+        return mode.equals("auto") ? 1 : Integer.parseInt(mode);
+    }
+
+    /**
+     * Whether the shadow map of a pack may be shown for more than one frame while the sun or the camera moves. False: it is drawn in every frame, with that frame's own light, as Iris and
+     * OptiFine do it. May be asked every frame.
+     */
+    public static boolean shadowReuse() {
+        return ee.vance.antimatter.core.Config.shadowReuse;
     }
 
     /**

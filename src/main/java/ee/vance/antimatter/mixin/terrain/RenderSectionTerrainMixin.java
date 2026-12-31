@@ -45,6 +45,9 @@ abstract class RenderSectionTerrainMixin implements TerrainSection {
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void antimatter$tag(CallbackInfo ci) {
+        if (TerrainSection.View.making == 0) {
+            return; // made by another mod, which draws it itself (ViewSectionsMixin)
+        }
         SectionRenderDispatcher.RenderSection self = (SectionRenderDispatcher.RenderSection) (Object) this;
         if (self instanceof SectionBuffers.Slot slot && slot.antimatter$layers() != null) {
             return; // The layer factory tags its own results before the first worker can see them.

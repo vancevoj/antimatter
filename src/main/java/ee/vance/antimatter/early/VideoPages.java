@@ -33,7 +33,7 @@ public final class VideoPages {
             if (os.startsWith("windows")) display.add("preferDXGIPresent");
             if (os.startsWith("mac")) display.add("macFullscreenMenuVisibility");
         }
-        display.addAll(List.of("resolution", "#" + VideoTabs.RESOLUTION, HardwareDefaults.SCALE_KEY, HardwareDefaults.SHARPEN_KEY));
+        display.addAll(List.of("resolution", "#" + VideoTabs.RESOLUTION, HardwareDefaults.SCALE_KEY, HardwareDefaults.FAST_KEY, HardwareDefaults.SHARPEN_KEY));
 
         List<String> graphics = new ArrayList<>(List.of("#" + VideoTabs.QUALITY));
         graphics.addAll(modern
@@ -41,7 +41,7 @@ public final class VideoPages {
                         "improvedFog", "improvedTransparency", "textureFiltering", "maxAnisotropyBit", "mipmapLevels", "biomeBlendRadius")
                 : List.of("graphicsMode", "ao", "entityShadows", "entityDistanceScaling", "mipmapLevels", "biomeBlendRadius"));
         graphics.addAll(List.of("#" + VideoTabs.LAND, "land.distance", "land.detail", "land.speed",
-                "#" + VideoTabs.SHADER_PACKS, HardwareDefaults.SHADOW_KEY,
+                "#" + VideoTabs.SHADER_PACKS, HardwareDefaults.SHADOW_KEY, HardwareDefaults.SHADOW_REUSE_KEY,
                 "#" + VideoTabs.CULLING, "terrain.occlusion", "render.entityCull", "terrain.fogCull", "terrain.leafCull"));
         if (!modern) graphics.add("terrain.farTerrain");
 
@@ -50,11 +50,11 @@ public final class VideoPages {
         effects.addAll(List.of("glintStrength", "glintSpeed", "menuBackgroundBlurriness"));
         if (modern) effects.add("chunkSectionFadeInTime");
         effects.addAll(List.of("inventory.blur", "inventory.dimming",
-                "#" + VideoTabs.GUI, "theme.settings", "theme.game", LOADING, "hud.fps", "hud.corner", "hud.size", "attackIndicator", "showAutosaveIndicator"));
+                "#" + VideoTabs.GUI, "theme.settings", "theme.game", LOADING, "hud.fps", "hud.corner", "hud.size", "cosmetics.tabStar", "attackIndicator", "showAutosaveIndicator"));
 
         List<String> advanced = new ArrayList<>(List.of(BENCHMARK, "#" + VideoTabs.RENDERING, "prioritizeChunkUpdates"));
         if (!modern) advanced.add("frame.generation");
-        advanced.addAll(List.of(HardwareDefaults.FAST_KEY, "#" + VideoTabs.FEATURES, GROUPS));
+        advanced.addAll(List.of("#" + VideoTabs.FEATURES, GROUPS));
 
         return List.of(List.of("#" + VideoTabs.PRESETS, GOAL, "renderDistance", "simulationDistance", "terrain.distantLand", "gamma",
                 "renderClouds", "particles", "fullscreen", "guiScale", SHOW_FPS, PACKS), List.copyOf(display), List.copyOf(graphics), List.copyOf(effects), List.copyOf(advanced));
@@ -91,7 +91,9 @@ public final class VideoPages {
             case "render.scale" -> "render scale resolution upscale internal";
             case HardwareDefaults.SHARPEN_KEY -> "upscale sharpening render scale resolution sharpness sharpen cas";
             case HardwareDefaults.SHADOW_KEY -> "shadow quality shadow map resolution distance";
-            case HardwareDefaults.FAST_KEY -> "fast rendering shader packs resolution upscale internal";
+            case HardwareDefaults.FAST_KEY -> "shader upscaling fast rendering shader packs resolution upscale internal render scale";
+            case HardwareDefaults.SHADOW_REUSE_KEY -> "shadow reuse shadow map cache update every frame shader packs";
+            case "cosmetics.tabStar" -> "player list star tab names who uses antimatter";
             case "terrain.occlusion" -> "terrain culling";
             case "render.entityCull" -> "entity culling";
             case "terrain.fogCull" -> "fog culling";

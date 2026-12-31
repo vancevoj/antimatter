@@ -59,7 +59,7 @@ public record HardwareDefaults(boolean limitWorkers, boolean longerReuse, boolea
     public static final int GAME_RAISES_ABOVE = 4;
 
     // Scale up on high-core systems. Never enlarge an already smaller game pool.
-    // On two cores with four threads the game takes three: with the picture, the world and Java's own work that is one too many, and the picture waits.
+    // On two cores with four threads the game takes three: with the picture, the world and Java's own work that is one too many, and the picture waits. One worker on two threads was tried too (December, two runs each): better in flight, worse with many mobs and in new land.
     public static int workerLimit(int threads) {
         return threads <= DeviceTable.FEW_THREADS ? 2 : Math.max(4, (threads + 3) / 4);
     }
@@ -104,7 +104,9 @@ public record HardwareDefaults(boolean limitWorkers, boolean longerReuse, boolea
      * real play on the same laptop at its native 1920 by 1200 with Fancy graphics scaling helps clearly (less fill and
      * bandwidth inside the shared power budget), and 75 percent is the better of the two reduced steps, so plain
      * rendering starts at {@link #PLAIN_MID_PERCENT} on normal and large displays. Small displays stay at full
-     * resolution, and discrete graphics are never scaled automatically.
+     * resolution on the mid class. The low class is bound by its pixels there too (a Benchmark report, December: UHD 600 at 1366 by 768, the graphics unit
+     * was the slower side in three of four frames, with three times the work of the processor), so it may go down as well, and only while that is so
+     * ({@code RenderScale.adaptiveOnDevice}). Discrete graphics are never scaled automatically. All of this is the preset Performance; the others draw every pixel.
      * The user setting and the Benchmark's measured choice override this table.
      */
     public static final int PLAIN_MID_PERCENT = 75;
@@ -122,7 +124,7 @@ public record HardwareDefaults(boolean limitWorkers, boolean longerReuse, boolea
                 default -> new int[]{PLAIN_MID_PERCENT, 50};
             };
             case IGPU_LOW -> switch (size) {
-                case 0 -> new int[]{100, 66};
+                case 0 -> new int[]{PLAIN_LOW_PERCENT, 66};
                 case 1 -> new int[]{PLAIN_LOW_PERCENT, 50};
                 default -> new int[]{PLAIN_LOW_LARGE_PERCENT, 50};
             };
@@ -164,6 +166,14 @@ public record HardwareDefaults(boolean limitWorkers, boolean longerReuse, boolea
     /** The explicit levels of the setting: 75% resolution with a 96 block cap, 50% with a 64 block cap. */
     public static final int SHADOW_75_DISTANCE = 96;
     public static final int SHADOW_50_DISTANCE = 64;
+
+    /**
+     * Whether the shadow map of a shader pack may be used for more than one frame while the sun and the camera move on. Off draws it in every frame, as the pack was made for: shadows
+     * then follow the sun without steps. On is faster.
+     */
+    public static final String SHADOW_REUSE_KEY = "shaders.shadowReuse";
+    /** Features that change the picture and belong to the presets: distant terrain drawn a few frames ago, leaves hidden by leaves, land behind the fog. */
+    public static final String SURFACE_KEY = "terrain.surface", LEAF_KEY = "terrain.leafCull", FOG_KEY = "terrain.fogCull";
 
     /** Fast Rendering of shader packs: auto, off or the part of the width and height a pack draws, in percent. */
     public static final String FAST_KEY = "shaders.fastRendering";

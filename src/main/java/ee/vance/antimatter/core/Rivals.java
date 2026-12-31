@@ -10,11 +10,14 @@ import java.util.Map;
  * Other mods that do Antimatter's work. The game starts with them, and Antimatter's own part for the same job steps back or
  * runs next to theirs: slower than alone, and with nobody having tried every pair. So every start says which ones are there
  * (client/RivalsNotice) and what they cost.
+ *
+ * <p>FerriteCore and ModernFix are not among them. A pack with hundreds of mods needs less memory with them than with Antimatter alone, and whoever took them out for Antimatter ran into the limit
+ * of the memory: ATM10 then kept a tenth more, and with 6 GB there was a frame every half second.
  */
 public final class Rivals {
     /** The job both do. The word is the end of the key antimatter.rivals.JOB. */
     public enum Job {
-        LAND, SHADERS, SCREEN, HIDDEN, MEMORY, LOADING, TICKS, LIGHT, WORLDGEN, PARTICLES, BLOCKS;
+        LAND, SHADERS, SCREEN, HIDDEN, LOADING, TICKS, LIGHT, WORLDGEN, PARTICLES, BLOCKS;
 
         public String key() {
             return "antimatter.rivals." + name().toLowerCase(java.util.Locale.ROOT);
@@ -38,8 +41,7 @@ public final class Rivals {
         add(Job.HIDDEN, "entityculling", "EntityCulling", "moreculling", "More Culling");
         add(Job.SCREEN, "immediatelyfast", "ImmediatelyFast", "exordium", "Exordium");
         add(Job.TICKS, "lithium", "Lithium", "radium", "Radium", "canary", "Canary", "badoptimizations", "BadOptimizations", "fastsuite", "FastSuite");
-        add(Job.MEMORY, "ferritecore", "FerriteCore");
-        add(Job.LOADING, "modernfix", "ModernFix", "smoothboot", "Smooth Boot", "lazydfu", "LazyDFU");
+        add(Job.LOADING, "smoothboot", "Smooth Boot", "lazydfu", "LazyDFU");
         add(Job.LIGHT, "scalablelux", "ScalableLux", "starlight", "Starlight", "phosphor", "Phosphor");
         add(Job.WORLDGEN, "c2me", "C2ME", "noisium", "Noisium", "noisiumed", "Noisiumed", "moonrise", "Moonrise", "vmp", "Very Many Players");
         add(Job.BLOCKS, "enhancedblockentities", "Enhanced Block Entities");

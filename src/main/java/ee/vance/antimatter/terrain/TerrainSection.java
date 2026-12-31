@@ -9,4 +9,12 @@ public interface TerrainSection {
     long antimatter$compiledSeq();
 
     void antimatter$compiledSeq(long seq);
+
+    /** Render thread: more than 0 while the view around the player makes its sections. */
+    final class View {
+        public static int making;
+
+        private View() {
+        }
+    }
 }

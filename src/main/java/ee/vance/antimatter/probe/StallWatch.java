@@ -425,9 +425,12 @@ public final class StallWatch {
         }
     }
 
+    private static final ee.vance.antimatter.memory.MemoryFull FULL = new ee.vance.antimatter.memory.MemoryFull();
+
     private static void onGc(GarbageCollectionNotificationInfo info) {
         try {
             var gi = info.getGcInfo();
+            if (FULL.pause(System.nanoTime(), gi.getDuration(), heap(gi.getMemoryUsageAfterGc()), Runtime.getRuntime().maxMemory())) ee.vance.antimatter.client.MemoryNotice.full();
             if (gi.getDuration() < GC_LOG_MS) {
                 return;
             }

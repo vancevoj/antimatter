@@ -58,7 +58,9 @@ public final class ClientSetup {
             Minecraft mc = Minecraft.getInstance();
             // chunks are built with or without the sides between leaves
             if (f == ee.vance.antimatter.core.Feature.LEAF_CULL && mc.level != null) mc.levelRenderer.allChanged();
+            if (f == ee.vance.antimatter.core.Feature.TAB_STAR) ee.vance.antimatter.capes.TabStars.switched();
         };
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> ee.vance.antimatter.capes.TabStars.tick());
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> {
             if (ee.vance.antimatter.core.Config.showCapes && ++capeTicks >= 200) {
                 capeTicks = 0;

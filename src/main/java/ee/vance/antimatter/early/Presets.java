@@ -4,7 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Which of the three presets counts: High FPS, Best Graphics, or the player's own settings. A preset owns the settings it has set. As soon as one of them
+ * Which of the presets counts: Performance, Default, Best Graphics, or the player's own settings. A preset owns the settings it has set. As soon as one of them
  * has another value, and it was not the preset itself that changed it, all of them are the player's own and nothing adjusts itself any more.
  */
 public final class Presets {
@@ -32,12 +32,12 @@ public final class Presets {
     }
 
     public static boolean preset(String goal) {
-        return goal.equals(Goal.FPS) || goal.equals(Goal.GRAPHICS);
+        return goal.equals(Goal.FPS) || goal.equals(Goal.DEFAULT) || goal.equals(Goal.GRAPHICS);
     }
 
-    /** The button that is lit. Nobody has chosen anything yet: settings that are exactly this computer's defaults are High FPS, all others the player's own. */
+    /** The button that is lit. Nobody has chosen anything yet: settings that are exactly what a first start gives are Default, all others the player's own. */
     public String lit(boolean defaults) {
-        return preset(goal) || goal.equals(Goal.CUSTOM) ? goal : defaults ? Goal.FPS : Goal.CUSTOM;
+        return preset(goal) || goal.equals(Goal.CUSTOM) ? goal : defaults ? Goal.DEFAULT : Goal.CUSTOM;
     }
 
     /** Before a preset sets anything: the player's own settings are kept for the way back. */

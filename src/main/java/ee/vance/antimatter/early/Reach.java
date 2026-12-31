@@ -124,7 +124,7 @@ public final class Reach {
         int best = -1;
         for (int i = 0; i < at.length; i++) {
             Ladder.Knob k = ladder.knobs.get(i);
-            if (at[i] == 0 || !k.programs(at[i])) continue;
+            if (at[i] == 0 || !k.slow()) continue;
             at[i]--;
             double saved = now - Math.max(c0 * ladder.work(at, 0), g0 * ladder.work(at, 1));
             at[i]++;
@@ -157,7 +157,7 @@ public final class Reach {
             double least = Double.MAX_VALUE;
             for (int i = 0; i < at.length; i++) {
                 Ladder.Knob k = ladder.knobs.get(i);
-                if (at[i] == 0 || !k.smooth(at[i], at[i] - 1)) continue;
+                if (at[i] == 0 || !k.live()) continue;
                 at[i]--;
                 double saved = now - Math.max(c0 * ladder.work(at, 0), g0 * ladder.work(at, 1));
                 at[i]++;
@@ -186,7 +186,7 @@ public final class Reach {
         double most = 0, now = load(time);
         for (int i = 0; i < at.length; i++) {
             Ladder.Knob k = ladder.knobs.get(i);
-            if (at[i] + 1 >= k.values().length || !k.smooth(at[i], at[i] + 1) || seconds < until[i][at[i] + 1] || k.slow() && seconds - moved[i] < SLOW) continue;
+            if (at[i] + 1 >= k.values().length || !k.live() || seconds < until[i][at[i] + 1] || k.slow() && seconds - moved[i] < SLOW) continue;
             at[i]++;
             double then = load(time);
             at[i]--;
