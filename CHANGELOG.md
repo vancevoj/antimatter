@@ -1,5 +1,26 @@
 # Antimatter changelog
 
+## 0.6.3 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- New presets: Performance, Default and Best Graphics, with a small button for Custom. Default is what a new player starts with. It looks like normal Minecraft and draws every picture in full size. In a test, less than 3 in 100 pixels could be told apart from Minecraft without Antimatter, nearly all of them inside trees.
+- Upscaling is off in Default and in Best Graphics. Only Performance, which was High FPS before, still uses it where it helps. If you had High FPS, you are on Performance now and nothing changes.
+- Best Graphics draws every picture in full size and all leaves of a tree. If your computer is too slow for that, it leaves out the hidden leaves.
+- The first start leaves your graphics and distances alone if you have played there before or a modpack brought its own. Before, it could raise the render distance of a modpack.
+- New setting Player List Star, off by default. It shows a star in the player list in front of everybody who plays with Antimatter and has it on too. For this the game sends a scrambled form of your account ID to vancevoj.com when you join a server, and of the IDs of the players in the list when you look at it: no names, no token, no server address. While it is off nothing is sent, and when you turn it off your entry is deleted.
+- Large modpacks: FerriteCore and ModernFix can stay. Antimatter told you to remove them, but packs with hundreds of mods need the memory they save. Without them All the Mods 10 did not fit into 6 GB, and frames came seconds apart. With both and Antimatter it needs slightly less memory than before.
+- If the memory of the game is full, Antimatter says so and how much to allow in your launcher.
+- Ships from Sable and Create Aeronautics no longer crash the game on 1.21.1. ([#3](https://github.com/vancevoj/antimatter/issues/3))
+- With the mod Kerria, new letters in menus came out blank or as noise on 1.21.1. Fixed. ([#3](https://github.com/vancevoj/antimatter/issues/3))
+- Distant Land is finer on every computer. It gets finer first and only then reaches farther, and it starts finer than before.
+- Distant Land from a server no longer has holes when you fly very fast. ([#7](https://github.com/vancevoj/antimatter/issues/7))
+- On NeoForge 26.4.1, a parrot no longer crashes the game on servers without NeoForge, such as Paper. This happened without Antimatter too. ([#6](https://github.com/vancevoj/antimatter/issues/6))
+- If the file of Antimatter Shaders is for another mod loader, Antimatter says so and which one you need. Until now a button for shader packs was there for a moment and disappeared. ([Antimatter Shaders #3](https://github.com/vancevoj/antimatter-shaders/issues/3))
+- Copying the picture of a benchmark no longer starts PowerShell on Windows or a script on macOS. Antimatter uses the clipboard of the system directly.
+- From your Benchmark reports: in Performance, the weakest integrated graphics may draw a smaller picture on small screens too, but only while they are the limit.
+- From your Benchmark reports: Best Graphics starts much lower on integrated graphics and goes up from what it measures. On a Mac from 2012 it began with 18 chunks. ([#2](https://github.com/vancevoj/antimatter/issues/2))
+- On 26.4.1 with OpenGL, moving textures such as water and fire are drawn in one step on Intel graphics too. Until now this was switched off there.
+- What has changed for shader packs is in the [changelog of Antimatter Shaders](https://github.com/vancevoj/antimatter-shaders/blob/main/CHANGELOG.md).
+
 ## 0.6.2 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
 
 - Distant Land has real trees. Near the real chunks a crown hangs over its trunk with ground and shade below, farther away a tree is dark below its crown. Leaves and bark show the game's own textures.

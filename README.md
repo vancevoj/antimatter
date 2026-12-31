@@ -18,12 +18,12 @@ Every Minecraft version and mod loader has a branch of its own that builds by it
 
 | Branch | Minecraft | Mod loader | Version |
 |---|---|---|---|
-| [`26.4.1-neoforge`](../../tree/26.4.1-neoforge) | 26.4.1 | NeoForge | 0.6.2 |
-| [`26.4.1-fabric`](../../tree/26.4.1-fabric) | 26.4.1 | Fabric | 0.6.2 |
-| [`26.4.1-standalone`](../../tree/26.4.1-standalone) | 26.4.1 | none, a double-click installer | 0.6.2 |
-| [`1.21.1-neoforge`](../../tree/1.21.1-neoforge) | 1.21.1 | NeoForge | 0.6.2 |
-| [`1.21.1-fabric`](../../tree/1.21.1-fabric) | 1.21.1 | Fabric | 0.6.2 |
-| [`1.21.1-standalone`](../../tree/1.21.1-standalone) | 1.21.1 | none, a double-click installer | 0.6.2 |
+| [`26.4.1-neoforge`](../../tree/26.4.1-neoforge) | 26.4.1 | NeoForge | 0.6.3 |
+| [`26.4.1-fabric`](../../tree/26.4.1-fabric) | 26.4.1 | Fabric | 0.6.3 |
+| [`26.4.1-standalone`](../../tree/26.4.1-standalone) | 26.4.1 | none, a double-click installer | 0.6.3 |
+| [`1.21.1-neoforge`](../../tree/1.21.1-neoforge) | 1.21.1 | NeoForge | 0.6.3 |
+| [`1.21.1-fabric`](../../tree/1.21.1-fabric) | 1.21.1 | Fabric | 0.6.3 |
+| [`1.21.1-standalone`](../../tree/1.21.1-standalone) | 1.21.1 | none, a double-click installer | 0.6.3 |
 
 What changed from version to version is in the [changelog](CHANGELOG.md).
 
@@ -31,7 +31,7 @@ The shader add-on is at [vancevoj/antimatter-shaders](https://github.com/vancevo
 
 ## Compatibility
 
-Antimatter does the same jobs as Sodium, Lithium, FerriteCore, ModernFix and a few others. The game starts with them, but they slow Antimatter down, so remove them for full speed. Most other mods should work. If something breaks, please create an [issue report](https://github.com/vancevoj/antimatter/issues/new/choose).
+Antimatter does the same jobs as Sodium, Lithium and a few others. The game starts with them, but they slow Antimatter down, so remove them for full speed. FerriteCore and ModernFix can stay: they save memory that large modpacks need. Most other mods should work. If something breaks, please create an [issue report](https://github.com/vancevoj/antimatter/issues/new/choose).
 
 ## License
 
