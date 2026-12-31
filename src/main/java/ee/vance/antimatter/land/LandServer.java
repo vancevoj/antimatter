@@ -203,9 +203,13 @@ public final class LandServer {
             return session == from;
         }
 
-        /** The server has said what it knows of this piece, also when that is nothing. */
-        boolean answered(long key) {
-            return answered.contains(key);
+        /**
+         * Whether a piece can be made already: the server has said what it knows of it, or all of it was seen anyway. Somebody who flies fast sees a few
+         * chunks of a piece long before the answer comes. Made from those alone it would be a hole with an island in it, and take the place of
+         * coarser land that is complete. Only when the server has said nothing at all for long, what there is has to do.
+         */
+        boolean enough(long key, LandStore store) {
+            return answered.contains(key) || store.whole(key) || System.nanoTime() - heard > SILENCE && store.any(key);
         }
 
         /** Time to look whether the answers are there: a question can get lost, and somebody who stands still gives no other reason to ask again. */

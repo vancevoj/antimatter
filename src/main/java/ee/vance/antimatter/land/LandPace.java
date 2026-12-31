@@ -4,7 +4,7 @@ package ee.vance.antimatter.land;
  * Fits the land to the computer while the game runs. Two things are measured, nothing is guessed from names:
  * <ul>
  * <li>what drawing the land costs in a frame. Above the allowance the land gets coarser and then shorter, far below it
- * finer and longer;</li>
+ * finer first and then longer;</li>
  * <li>what making the land costs. The workers rest for a moment again and again, and the frames with and without them
  * are compared. When their work can be felt there are fewer of them, otherwise more.</li>
  * </ul>
@@ -17,7 +17,7 @@ public final class LandPace {
     private int wishRange;
     private double wishPixels;
     private int wishSpeed;
-    private final double finest, firstPixels;
+    private final double finest, fine, firstPixels;
     private final int firstRange;
     // drawing
     private double pixels;
@@ -35,28 +35,34 @@ public final class LandPace {
 
     /**
      * @param pixels    how wide a column may be on the screen at the start
+     * @param fine      the land gets this fine before it goes farther than at the start: what is near is seen most
      * @param finest    and how fine it may get
      * @param range     how far the land goes at the start, in blocks
      * @param mostRange and how far it may go
      */
-    public LandPace(double pixels, double finest, int range, int mostRange, int mostWorkers) {
+    public LandPace(double pixels, double fine, double finest, int range, int mostRange, int mostWorkers) {
         this.pixels = firstPixels = pixels;
+        this.fine = fine;
         this.finest = finest;
         this.range = firstRange = range;
         this.mostRange = mostRange;
         this.mostWorkers = Math.max(1, mostWorkers);
     }
 
-    /** What a computer starts with. The rest it finds out itself. */
+    LandPace(double pixels, double finest, int range, int mostRange, int mostWorkers) {
+        this(pixels, pixels, finest, range, mostRange, mostWorkers);
+    }
+
+    /** What a computer starts with. The rest it finds out itself: a card that is too slow for it has coarser land after a few seconds. */
     public static LandPace forCard(boolean integrated, long videoMemoryKb, int threads, long heap) {
         int most = Math.max(1, Math.min(threads / 2 - 1, heap < 3L << 30 ? 2 : 8));
-        return (integrated ? new LandPace(5, 3, 2048, 4096, most) : videoMemoryKb > 0 && videoMemoryKb < 5L << 20 ? new LandPace(4, 2.5, 4096, 8192, most) : new LandPace(3, 2, 4096, 16384, most)).begin(threads);
+        return (integrated ? new LandPace(4, 3, 2.2, 2048, 4096, most) : videoMemoryKb > 0 && videoMemoryKb < 5L << 20 ? new LandPace(3, 2.2, 1.7, 4096, 8192, most) : new LandPace(2.2, 1.8, 1.3, 4096, 16384, most)).begin(threads);
     }
 
     /** With a shader pack every pixel of land costs many times as much, and every piece is a draw of its own. */
     public static LandPace forPack(boolean integrated, int threads, long heap) {
         int most = Math.max(1, Math.min(threads / 2 - 1, heap < 3L << 30 ? 2 : 8));
-        return (integrated ? new LandPace(7, 6, 2048, 2048, most) : new LandPace(5, 4, 4096, 8192, most)).begin(threads);
+        return (integrated ? new LandPace(6, 5, 2048, 2048, most) : new LandPace(4, 3, 4096, 8192, most)).begin(threads);
     }
 
     /** One worker for every six threads of the processor: they hardly miss it, and the land stands in seconds. If frames do feel it, there are fewer soon ({@link #judge}). */
@@ -72,9 +78,9 @@ public final class LandPace {
         wishSpeed = speed;
     }
 
-    /** Seven parts of a hundred of the frame. At a thousand frames a second a little more, else there would be next to nothing to see. */
+    /** Nine parts of a hundred of the frame. At a thousand frames a second a little more, else there would be next to nothing to see. */
     public static long allowance(long frame) {
-        return Math.clamp(frame * 7 / 100, 110_000L, 700_000L);
+        return Math.clamp(frame * 9 / 100, 140_000L, 900_000L);
     }
 
     /** Set while the player wants the best picture at a fixed rate: what the land may cost then, in nanoseconds. 0: {@link #allowance}, less than 0: nothing changes now. */
@@ -147,7 +153,7 @@ public final class LandPace {
         }
         if (++calm < 2) return;
         calm = 0;
-        if (pixels <= 5 && range < mostRange) {
+        if (pixels <= Math.max(fine, wishPixels) && range < mostRange) {
             range = Math.min(mostRange, range * 2);
             return;
         }

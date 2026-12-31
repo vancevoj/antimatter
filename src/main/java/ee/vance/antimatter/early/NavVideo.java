@@ -220,13 +220,13 @@ final class NavVideo extends Nav.Screen {
     }
 
     private static boolean wide(String key) {
-        return key.equals("resolution") || key.equals(VideoPages.LOADING) || key.equals("hud.fps") || key.equals("terrain.farTerrain") || key.equals(HardwareDefaults.SHADOW_KEY) || key.equals(VideoPages.BENCHMARK);
+        return key.equals("resolution") || key.equals(VideoPages.LOADING) || key.equals("hud.fps") || key.equals("terrain.farTerrain") || key.equals(VideoPages.BENCHMARK);
     }
 
     private boolean there(String key) {
         return switch (key) {
             case "land.distance", "land.detail", "land.speed" -> land();
-            case HardwareDefaults.SHADOW_KEY, VideoPages.PACKS -> packOptions;
+            case HardwareDefaults.SHADOW_KEY, HardwareDefaults.SHADOW_REUSE_KEY, VideoPages.PACKS -> packOptions;
             case HardwareDefaults.FAST_KEY -> packOptions && fastFits;
             case "macFullscreenMenuVisibility" -> false; // only the game has it
             default -> true;
@@ -257,9 +257,9 @@ final class NavVideo extends Nav.Screen {
         }
     }
 
-    // ---- the presets: two large buttons and a small one, over two rows or in one, as in the game (client/GoalRow)
+    // ---- the presets: three large buttons and a small one, over two rows or in one, as in the game (client/GoalRow)
 
-    private static final Glow.State[] GOALS = {new Glow.State(), new Glow.State(), new Glow.State()};
+    private static final Glow.State[] GOALS = {new Glow.State(), new Glow.State(), new Glow.State(), new Glow.State()};
 
     private void goal() {
         List<W> all = new ArrayList<>(), lower = new ArrayList<>();
@@ -272,9 +272,9 @@ final class NavVideo extends Nav.Screen {
         if (!low) list.entries.add(row(lower));
     }
 
-    private OptionRow row(List<W> three) {
-        OptionRow row = new OptionRow(width, three.get(0), three.get(1));
-        row.children.add(three.get(2));
+    private OptionRow row(List<W> four) {
+        OptionRow row = new OptionRow(width, four.get(0), four.get(1));
+        row.children.addAll(four.subList(2, four.size()));
         return row;
     }
 
@@ -389,7 +389,8 @@ final class NavVideo extends Nav.Screen {
         if (HardwareDefaults.SCALE_KEYS.contains(key) && nav.videoEdits.containsKey(HardwareDefaults.RESET_KEY)) {
             return nav.videoEdits.getOrDefault(key, def);
         }
-        return nav.videoEdits.getOrDefault(key, saved.getProperty(key, def));
+        // Before the first start of all nothing is saved yet: what it is going to set.
+        return nav.videoEdits.getOrDefault(key, saved.getProperty(key, saved.isEmpty() && nav.goal().equals(Goal.DEFAULT) ? Goal.plain().getOrDefault(key, def) : def));
     }
 
     private W setting(Setting o) {
@@ -459,13 +460,13 @@ final class NavVideo extends Nav.Screen {
             });
             case HardwareDefaults.SHADOW_KEY -> new Button(() -> "Shadow Quality: " + switch (get(key, "auto")) {
                 case "auto" -> "Auto";
-                case "off" -> "Off";
+                case "off" -> "Full";
                 default -> get(key, "auto") + "%";
             }, w, b -> {
                 List<String> order = List.of("auto", "off", "75", "50");
                 nav.videoEdits.put(key, order.get((order.indexOf(get(key, "auto")) + 1) % order.size()));
             });
-            case HardwareDefaults.FAST_KEY -> new Button(() -> "Fast Rendering: " + switch (get(key, "auto")) {
+            case HardwareDefaults.FAST_KEY -> new Button(() -> "Shader Upscaling: " + switch (get(key, "auto")) {
                 case "auto" -> "Auto";
                 case "off" -> "Off";
                 default -> get(key, "auto") + "%";
@@ -479,7 +480,9 @@ final class NavVideo extends Nav.Screen {
             }
             case VideoPages.PACKS -> later("Shader Packs...", w);
             case VideoPages.BENCHMARK -> later(VideoTabs.BENCHMARK, w);
+            case HardwareDefaults.SHADOW_REUSE_KEY -> cycle(key, "Shadow Reuse", w, "true", "true", "false");
             case "terrain.fogCull" -> cycle(key, "Fog Culling", w, "true", "true", "false");
+            case "cosmetics.tabStar" -> cycle(key, "Player List Star", w, "false", "true", "false");
             case "terrain.leafCull" -> cycle(key, "Leaf Culling", w, "true", "true", "false");
             case "terrain.distantLand" -> {
                 Button b = cycle(key, "Distant Land", w, landStart(), "true", "false");

@@ -2,6 +2,7 @@ package ee.vance.antimatter.client;
 
 import ee.vance.antimatter.core.Log;
 import ee.vance.antimatter.core.Rivals;
+import ee.vance.antimatter.early.AddOnFile;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConfirmScreen;
@@ -32,13 +33,22 @@ public final class RivalsNotice {
     public static void tick() {
         if (done) return;
         List<Rivals.Rival> found = Rivals.found();
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.gui.overlay() != null) return; // still loading
+        if (!looked) {
+            looked = true;
+            wrong = AddOnFile.wrong(FMLPaths.GAMEDIR.get().resolve("mods"));
+            if (wrong != null) Log.warn("Antimatter Shaders does not run: " + wrong + " is not the file for " + (AddOnFile.loader() == null ? "playing without a mod loader" : AddOnFile.loader()));
+        }
+        Screen now = mc.gui.screen();
+        if (wrong != null) {
+            wrongFile(mc, now);
+            return;
+        }
         if (found.isEmpty()) {
             done = true;
             return;
         }
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.gui.overlay() != null) return; // still loading
-        Screen now = mc.gui.screen();
         if (mc.level != null) {
             if (mc.player == null || now != null) return;
             done = true;
@@ -49,6 +59,26 @@ public final class RivalsNotice {
                 if (folder) open();
                 else Minecraft.getInstance().gui.setScreen(now);
             }, Component.translatable("antimatter.rivals.title").withStyle(ChatFormatting.RED), text(found), Component.translatable("antimatter.rivals.folder"), Component.translatable("gui.continue")));
+        }
+    }
+
+    private static boolean looked;
+    /** The shader add-on's file when it is the one for another way to play: nothing in the game would say why it is missing. */
+    private static String wrong;
+
+    private static void wrongFile(Minecraft mc, Screen now) {
+        String loader = AddOnFile.loader();
+        Component text = loader == null ? Component.translatable("antimatter.addon.plain", wrong) : Component.translatable("antimatter.addon.loader", wrong, loader);
+        if (mc.level != null) {
+            if (mc.player == null || now != null) return;
+            wrong = null;
+            mc.player.sendSystemMessage(Component.translatable("antimatter.addon.title").append(". ").append(text).withStyle(ChatFormatting.RED));
+        } else if (now instanceof TitleScreen || now instanceof SelectWorldScreen || now instanceof JoinMultiplayerScreen) {
+            wrong = null;
+            mc.gui.setScreen(new ConfirmScreen(folder -> {
+                if (folder) open();
+                else Minecraft.getInstance().gui.setScreen(now);
+            }, Component.translatable("antimatter.addon.title").withStyle(ChatFormatting.RED), text, Component.translatable("antimatter.rivals.folder"), Component.translatable("gui.continue")));
         }
     }
 

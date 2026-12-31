@@ -2,6 +2,7 @@ package ee.vance.antimatter.bench;
 
 import ee.vance.antimatter.core.Log;
 import ee.vance.antimatter.early.GlowBench;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -42,15 +43,25 @@ public final class Shot {
         return CompletableFuture.supplyAsync(() -> {
             try {
                 byte[] png = png(mc, r);
-                Path f = Files.createDirectories(mc.gameDirectory.toPath().resolve(".antimatter").resolve("benchmark")).resolve("benchmark.png");
-                Files.write(f, png);
-                if (Clip.put(f)) return "The picture is on your clipboard.";
+                if (clipboard(mc, png)) return "The picture is on your clipboard.";
                 store(mc, png);
                 return "The clipboard did not take the picture, so it is in your screenshots folder.";
             } catch (IOException | RuntimeException | LinkageError e) {
                 return failed(e);
             }
         });
+    }
+
+    /** Not on the render thread. */
+    private static boolean clipboard(Minecraft mc, byte[] png) throws IOException {
+        String os = System.getProperty("os.name", "");
+        if (Clip.direct(os)) {
+            Picture.Image image = Picture.Image.read(new ByteArrayInputStream(png));
+            return mc.submit(() -> Clip.direct(os, png, image)).join();
+        }
+        Path f = Files.createDirectories(mc.gameDirectory.toPath().resolve(".antimatter").resolve("benchmark")).resolve("benchmark.png");
+        Files.write(f, png);
+        return Clip.offer(f);
     }
 
     public static CompletableFuture<String> save(Result r) {

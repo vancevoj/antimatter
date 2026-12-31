@@ -58,6 +58,7 @@ shaders.programCache	true	Shader program cache
 terrain.directSolids	false	Direct terrain draws
 terrain.faceSkip	true	Skip hidden faces
 terrain.distantLand	false	Distant Land
+cosmetics.tabStar	false	Player List Star
 cosmetics.capePhysics	true	Cape Physics
 terrain.fogCull	true	Fog Culling
 render.scale	true	Render scale

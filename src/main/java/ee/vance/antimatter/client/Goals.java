@@ -33,7 +33,7 @@ public final class Goals {
 
     /** The preset whose button is lit. */
     public static String chosen(Minecraft mc) {
-        return presets().lit(defaults(mc));
+        return presets().lit(standard(mc, Goal.DEFAULT));
     }
 
     static boolean graphics() {
@@ -52,7 +52,7 @@ public final class Goals {
         return out;
     }
 
-    /** Settings High FPS returns to Auto that have no place in {@link VideoValues}. */
+    /** Settings Performance returns to Auto that have no place in {@link VideoValues}. */
     private static Map<String, String> autos() {
         Map<String, String> m = new LinkedHashMap<>();
         m.put(HardwareDefaults.SHARPEN_KEY, Config.sharpenMode);
@@ -60,7 +60,7 @@ public final class Goals {
         return m;
     }
 
-    /** All that a click on High FPS changes, for the way back: also the capes. Distant Land is a matter of its own, no preset touches it. */
+    /** All that a click on Performance or Default changes, for the way back: also the capes. Distant Land is a matter of its own, no preset touches it. */
     private static Map<String, String> all(Minecraft mc) {
         Map<String, String> m = now(mc);
         m.putAll(autos());
@@ -69,17 +69,41 @@ public final class Goals {
         return m;
     }
 
-    /** Whether everything is as this computer gets it, also the quality of our own packs. */
-    private static boolean defaults(Minecraft mc) {
-        if (!DeviceSettings.asDefault(mc)) return false;
+    /** Whether everything is as this preset sets it on this computer, also the quality of our own packs. */
+    private static boolean standard(Minecraft mc, String goal) {
+        if (!DeviceSettings.as(mc, goal)) return false;
+        Map<String, String> now = now(mc);
+        for (var e : looks(goal).entrySet()) if (now.containsKey(e.getKey()) && !e.getValue().equals(now.get(e.getKey()))) return false;
         var packs = PackLevels.source();
         if (packs != null) for (var e : packs.chosen().entrySet()) if (!e.getValue().equals(packs.standard(e.getKey()))) return false;
         return true;
     }
 
+    /** Antimatter's own settings that change the picture, as this preset wants them. What is hidden stays out in both. */
+    private static Map<String, String> looks(String goal) {
+        Map<String, String> m = new LinkedHashMap<>();
+        if (goal.equals(Goal.DEFAULT)) m.putAll(Goal.plain());
+        else {
+            m.put(HardwareDefaults.SHADOW_REUSE_KEY, "true");
+            m.put(HardwareDefaults.SURFACE_KEY, "true");
+        }
+        m.put(HardwareDefaults.LEAF_KEY, "true");
+        m.put(HardwareDefaults.FOG_KEY, "true");
+        return m;
+    }
+
+    /** Sets them, all but those the player has just chosen in the early menu. */
+    static void look(Minecraft mc, String goal, Set<String> keep) {
+        var values = VideoValues.all(mc);
+        looks(goal).forEach((k, v) -> {
+            if (!keep.contains(k) && values.containsKey(k) && !values.get(k).get().get().equals(v)) values.get(k).set().accept(v);
+        });
+        if (goal.equals(Goal.DEFAULT) && !keep.contains(HardwareDefaults.FAR_TERRAIN_MODE_KEY) && !keep.contains(Feature.FAR_TERRAIN.id)) StartupVideo.apply(Map.of(HardwareDefaults.FAR_TERRAIN_MODE_KEY, "full"));
+    }
+
     /** One click. */
     public static void choose(Minecraft mc, String goal) {
-        boolean defaults = defaults(mc);
+        boolean defaults = standard(mc, Goal.DEFAULT);
         if (goal.equals(Goal.CUSTOM)) {
             Map<String, String> back = presets().custom(defaults);
             save();
@@ -92,10 +116,10 @@ public final class Goals {
                 Reaching.chosen(mc);
                 VideoValues.settle(mc, before);
             } else {
-                DeviceSettings.apply(mc);
+                DeviceSettings.apply(mc, goal);
                 var packs = PackLevels.source();
                 if (packs != null) for (String p : packs.chosen().keySet()) packs.choose(p, packs.standard(p));
-                took(mc);
+                took(mc, goal);
             }
             save();
         }
@@ -103,10 +127,10 @@ public final class Goals {
         Log.info("Video Settings: " + Goal.name(goal) + "; " + Goal.text(now(mc)));
     }
 
-    private static void took(Minecraft mc) {
+    private static void took(Minecraft mc, String goal) {
         Map<String, String> values = now(mc);
         values.putAll(autos());
-        presets().took(Goal.FPS, values);
+        presets().took(goal, values);
     }
 
     /** The player's own settings again, those that differ. */
@@ -151,9 +175,9 @@ public final class Goals {
     }
 
     /** The first start has set this computer's defaults, all but what the player had already changed in the early menu. */
-    static void defaults(Minecraft mc, Set<String> kept) {
-        took(mc);
-        if (kept.stream().anyMatch(Goal.OWNED::contains)) presets().stop();
+    static void defaults(Minecraft mc, String goal, Set<String> kept) {
+        took(mc, goal);
+        if (kept.stream().anyMatch(Goal.OWNED::contains) && !standard(mc, goal)) presets().stop();
         save();
     }
 
@@ -168,6 +192,11 @@ public final class Goals {
 
     /** Once a tick. A setting of the preset that the player has changed: from now on all of them are the player's own. */
     public static void tick(Minecraft mc) {
+        // From before there were presets, with everything as Antimatter had set it: that is Performance now.
+        if (!started && presets().goal().equals(Goal.NONE) && "done".equals(Config.firstBoot) && !Config.safeMode() && Machine.ready() && standard(mc, Goal.FPS)) {
+            took(mc, Goal.FPS);
+            save();
+        }
         if (Presets.preset(presets().goal()) && !Config.safeMode()) {
             Map<String, String> now = now(mc);
             now.putAll(autos());
@@ -186,8 +215,6 @@ public final class Goals {
     /** What may be raised on this computer now. */
     static Ladder ladder(Minecraft mc) {
         boolean pack = Reaching.pack();
-        var recommended = Config.hardware();
-        return new Ladder(DeviceSettings.table(), VideoValues.MODERN, pack, Config.fileValue(Feature.DISTANT_LAND), Machine.MAX_HEAP,
-                pack ? recommended.packScale() : recommended.worldScale(), pack && FastRenderingOption.there(), pack ? Reaching.ours() : null);
+        return new Ladder(DeviceSettings.table(), VideoValues.MODERN, pack, Config.fileValue(Feature.DISTANT_LAND), Machine.MAX_HEAP, pack ? Reaching.ours() : null);
     }
 }

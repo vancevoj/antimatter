@@ -47,7 +47,7 @@ public final class Nav {
     /** The preset whose button is lit. A setting of it that was changed since makes it Custom, with a note for the game: the preset first, then only these changes. */
     String goal() {
         String g = videoEdits.getOrDefault(Goal.KEY, saved.getProperty(Goal.KEY, Goal.NONE)), from = videoEdits.get(Goal.FROM_KEY);
-        if (!Presets.preset(g) && from == null) return g.equals(Goal.NONE) && saved.isEmpty() ? Goal.FPS : g;
+        if (!Presets.preset(g) && from == null) return g.equals(Goal.NONE) && saved.isEmpty() ? Goal.DEFAULT : g;
         Map<String, String> now = new TreeMap<>();
         for (String k : Goal.OWNED) now.put(k, videoEdits.getOrDefault(k, saved.getProperty(k, "")) + " " + opts.get(k, ""));
         if (goalBase == null) goalBase = now;
@@ -59,7 +59,7 @@ public final class Nav {
         return Goal.CUSTOM;
     }
 
-    /** A click on one of the three. The game does the rest as soon as it is there: only then it is known what this computer has. */
+    /** A click on one of the four. The game does the rest as soon as it is there: only then it is known what this computer has. */
     void goal(String goal) {
         if (goal.equals(goal())) return;
         videoEdits.put(Goal.KEY, goal);
