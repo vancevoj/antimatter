@@ -1,0 +1,13 @@
+{
+  "minecraft": "1.20.1",
+  "loader": "forge",
+  "java": 17,
+  "version": "0.6.3",
+  "jar": "antimatter-forge-1.20.1-0.6.3.jar",
+  "mixinextras": "0.5.3",
+  "mixin": "org.spongepowered:mixin:0.8.5",
+  "forge": "1.20.1-47.4.29",
+  "mcp": "20230612.114412",
+  "packFormat": 15,
+  "mixinextrasForge": "0.4.1"
+}

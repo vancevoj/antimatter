@@ -1,0 +1,8 @@
+Manifest-Version: 1.0
+Implementation-Title: Antimatter
+Implementation-Version: 0.6.3
+Fabric-Jar-Type: classes
+Fabric-Mapping-Namespace: intermediary
+Fabric-Minecraft-Version: 1.20.1
+Fabric-Loom-Mixin-Remap-Type: static
+

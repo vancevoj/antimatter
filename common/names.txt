@@ -1,0 +1,58 @@
+# What Minecraft 1.20.1 calls differently from the version the shared source is written for (1.21.1).
+# The game's classes get these names when its jar is made on the player's PC, so one source fits both.
+class net/minecraft/client/renderer/chunk/ChunkRenderDispatcher net/minecraft/client/renderer/chunk/SectionRenderDispatcher
+class net/minecraft/client/renderer/chunk/ChunkRenderDispatcher$ChunkTaskResult net/minecraft/client/renderer/chunk/SectionRenderDispatcher$SectionTaskResult
+class net/minecraft/client/renderer/chunk/ChunkRenderDispatcher$CompiledChunk net/minecraft/client/renderer/chunk/SectionRenderDispatcher$CompiledSection
+class net/minecraft/client/renderer/chunk/ChunkRenderDispatcher$RenderChunk net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection
+class net/minecraft/client/renderer/chunk/ChunkRenderDispatcher$RenderChunk$ChunkCompileTask net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$CompileTask
+class net/minecraft/client/renderer/chunk/ChunkRenderDispatcher$RenderChunk$RebuildTask net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$RebuildTask
+class net/minecraft/client/renderer/chunk/ChunkRenderDispatcher$RenderChunk$ResortTransparencyTask net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$ResortTransparencyTask
+class net/minecraft/client/renderer/chunk/ChunkRenderDispatcher$RenderChunk$RebuildTask$CompileResults net/minecraft/client/renderer/chunk/SectionCompiler$Results
+class net/minecraft/client/renderer/ChunkBufferBuilderPack net/minecraft/client/renderer/SectionBufferBuilderPack
+class net/minecraft/client/renderer/LevelRenderer$RenderChunkInfo net/minecraft/client/renderer/SectionOcclusionGraph$Node
+class net/minecraft/client/renderer/LevelRenderer$RenderChunkStorage net/minecraft/client/renderer/SectionOcclusionGraph$GraphStorage
+class net/minecraft/client/renderer/LevelRenderer$RenderInfoMap net/minecraft/client/renderer/SectionOcclusionGraph$SectionToNodeMap
+class com/mojang/blaze3d/vertex/BufferBuilder$RenderedBuffer com/mojang/blaze3d/vertex/MeshData
+class com/mojang/blaze3d/vertex/BufferBuilder$DrawState com/mojang/blaze3d/vertex/MeshData$DrawState
+class com/mojang/blaze3d/vertex/BufferBuilder$SortState com/mojang/blaze3d/vertex/MeshData$SortState
+class net/minecraft/client/gui/screens/OptionsScreen net/minecraft/client/gui/screens/options/OptionsScreen
+class net/minecraft/client/gui/screens/OptionsSubScreen net/minecraft/client/gui/screens/options/OptionsSubScreen
+class net/minecraft/client/gui/screens/SkinCustomizationScreen net/minecraft/client/gui/screens/options/SkinCustomizationScreen
+class net/minecraft/client/gui/screens/VideoSettingsScreen net/minecraft/client/gui/screens/options/VideoSettingsScreen
+class net/minecraft/world/level/block/entity/EnchantmentTableBlockEntity net/minecraft/world/level/block/entity/EnchantingTableBlockEntity
+class net/minecraft/network/protocol/game/ClientboundDisconnectPacket net/minecraft/network/protocol/common/ClientboundDisconnectPacket
+class net/minecraft/network/protocol/game/ClientboundKeepAlivePacket net/minecraft/network/protocol/common/ClientboundKeepAlivePacket
+class net/minecraft/world/level/chunk/ChunkStatus net/minecraft/world/level/chunk/status/ChunkStatus
+
+# the renderer's sections
+field net/minecraft/client/renderer/LevelRenderer renderChunksInFrustum visibleSections
+field net/minecraft/client/renderer/LevelRenderer chunkRenderDispatcher sectionRenderDispatcher
+method net/minecraft/client/renderer/LevelRenderer getChunkRenderDispatcher * getSectionRenderDispatcher
+method net/minecraft/client/renderer/LevelRenderer getChunkStatistics * getSectionStatistics
+method net/minecraft/client/renderer/LevelRenderer hasRenderedAllChunks * hasRenderedAllSections
+method net/minecraft/client/renderer/LevelRenderer isChunkCompiled * isSectionCompiled
+method net/minecraft/client/renderer/LevelRenderer compileChunks * compileSections
+method net/minecraft/client/renderer/LevelRenderer renderChunkLayer * renderSectionLayer
+method net/minecraft/client/renderer/LevelRenderer addRecentlyCompiledChunk * addRecentlyCompiledSection
+method net/minecraft/client/renderer/LevelRenderer countRenderedChunks * countRenderedSections
+field net/minecraft/client/renderer/ViewArea chunks sections
+field net/minecraft/client/renderer/ViewArea chunkGridSizeX sectionGridSizeX
+field net/minecraft/client/renderer/ViewArea chunkGridSizeY sectionGridSizeY
+field net/minecraft/client/renderer/ViewArea chunkGridSizeZ sectionGridSizeZ
+method net/minecraft/client/renderer/ViewArea createChunks * createSections
+method net/minecraft/client/renderer/ViewArea getChunkIndex * getSectionIndex
+method net/minecraft/client/renderer/ViewArea getRenderChunkAt * getRenderSectionAt
+field net/minecraft/client/renderer/LevelRenderer$RenderChunkInfo chunk section
+field net/minecraft/client/renderer/LevelRenderer$RenderChunkStorage renderChunks renderSections
+field net/minecraft/client/renderer/LevelRenderer$RenderChunkStorage renderInfoMap sectionToNodeMap
+field net/minecraft/client/renderer/LevelRenderer$RenderInfoMap infos nodes
+method net/minecraft/client/renderer/chunk/ChunkRenderDispatcher uploadChunkLayer * uploadSectionLayer
+method net/minecraft/client/renderer/chunk/ChunkRenderDispatcher rebuildChunkSync * rebuildSectionSync
+method net/minecraft/client/renderer/chunk/ChunkRenderDispatcher$RenderChunk getCompiledChunk * getCompiled
+method net/minecraft/client/renderer/chunk/ChunkRenderDispatcher$RenderChunk rebuildChunkAsync * rebuildSectionAsync
+field net/minecraft/client/renderer/chunk/ChunkRenderDispatcher$RenderChunk$ResortTransparencyTask compiledChunk compiledSection
+
+# elsewhere
+method net/minecraft/util/random/WeightedEntry$Wrapper getData * data
+method net/minecraft/world/item/ItemStack isSameItemSameTags * isSameItemSameComponents
+method net/minecraft/client/MouseHandler turnPlayer ()V handleAccumulatedMovement

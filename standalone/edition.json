@@ -1,0 +1,9 @@
+{
+  "minecraft": "1.20.1",
+  "loader": "none",
+  "java": 17,
+  "version": "0.6.3",
+  "jar": "antimatter-1.20.1-0.6.3-standalone.jar",
+  "mixinextras": "0.5.3",
+  "mixin": "sponge-mixin:0.16.4+mixin.0.8.7"
+}

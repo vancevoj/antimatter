@@ -1,0 +1,188 @@
+package ee.vance.antimatter.land;
+
+import java.util.Arrays;
+
+/**
+ * Chooses the pieces of distant land for one place of the eye. A piece is split into four finer ones while its columns
+ * would be wider on the screen than wanted. A coarse piece stays on the screen until all four that replace it are
+ * there, so the land never has holes while it is refined, and the horizon stands after a handful of pieces.
+ */
+public final class LandView {
+    /** Pieces up to this level can be cut out chunk by chunk (LandMesher), so only they lie near the real chunks. */
+    public static final int CUT_LEVEL = 2;
+    private static final int MOST = 1 << 15;
+
+    public interface Pieces {
+        /** On the graphics card, or known to be empty. */
+        boolean ready(long key);
+    }
+
+    /**
+     * @param reach  distance in blocks from which on a column one block wide is as small as wanted
+     * @param range  how far the land goes
+     * @param near   how far the real chunks go
+     * @param finest the finest level of this computer
+     */
+    public record Eye(double x, double y, double z, double lookX, double lookZ, double reach, int range, int near, int finest) {
+    }
+
+    /** What to draw, near to far, and what is missing, most urgent first. */
+    public record Choice(long[] draw, long[] missing, int wanted) {
+        public static final Choice NOTHING = new Choice(new long[0], new long[0], 0);
+    }
+
+    private final Pieces pieces;
+    private final Eye eye;
+    private long[] draw = new long[2048], missing = new long[2048];
+    private double[] urgency = new double[2048];
+    private int drawn, lacking, wanted;
+
+    private LandView(Pieces pieces, Eye eye) {
+        this.pieces = pieces;
+        this.eye = eye;
+    }
+
+    public static Choice choose(Eye eye, Pieces pieces) {
+        LandView v = new LandView(pieces, eye);
+        int top = topLevel(eye.range), width = LandKey.width(top);
+        int x0 = floor((eye.x - eye.range) / width), x1 = floor((eye.x + eye.range) / width);
+        int z0 = floor((eye.z - eye.range) / width), z1 = floor((eye.z + eye.range) / width);
+        for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) v.visit(top, top, x, z);
+        return new Choice(v.nearFirst(), v.urgentFirst(), v.wanted);
+    }
+
+    /** About four of the coarsest pieces from the eye to the edge. */
+    static int topLevel(int range) {
+        int level = 0;
+        while (level < LandKey.TOP_LEVEL && LandKey.width(level) * 4 < range) level++;
+        return level;
+    }
+
+    /** True when the piece's area is covered by what was added to the list. */
+    private boolean visit(int top, int level, int x, int z) {
+        double d = distance(level, x, z);
+        if (flatDistance(level, x, z) > eye.range) return true;
+        long key = LandKey.of(level, x, z);
+        boolean ready = pieces.ready(key);
+        wanted++;
+        // First the coarsest ones, so there is land everywhere. Then what stands at the edge of the real chunks: only pieces that can be cut
+        // chunk by chunk meet them without a gap.
+        if (!ready) lack(key, level == top ? 1e9 : (1 << level) / Math.max(8, d) * (ahead(level, x, z) ? 4 : 1) * (level == CUT_LEVEL && flatDistance(level, x, z) <= eye.near ? 1000 : 1));
+        if (splits(level, d) || level > CUT_LEVEL && flatDistance(level, x, z) <= eye.near) {
+            int mark = drawn;
+            boolean all = true;
+            for (int i = 0; i < 4; i++) all &= visit(top, level - 1, x * 2 + (i & 1), z * 2 + (i >> 1));
+            if (all || !ready) return all;
+            drawn = mark;
+            show(key);
+            return true;
+        }
+        if (ready) {
+            show(key);
+            return true;
+        }
+        return finer(level, key);
+    }
+
+    /** The eye has moved away, or the land gets coarser: finer pieces are still there. Whatever is there is shown, a hole would be worse. */
+    private boolean finer(int level, long key) {
+        if (level <= eye.finest) return false;
+        boolean all = true;
+        for (int i = 0; i < 4; i++) {
+            long child = LandKey.child(key, i);
+            if (pieces.ready(child)) show(child);
+            else all &= finer(level - 1, child);
+        }
+        return all;
+    }
+
+    /**
+     * How far columns of half this level's width go, in reaches. If columns grew exactly with the distance, all land would look equally
+     * coarse. They grow slower at first and faster later: land right behind the real chunks is one and a half times as fine, the
+     * horizon coarser, and the number of columns stays about the same.
+     * <p>Every level ends six percent nearer than it did before the woods had their trees everywhere: the number of rectangles goes
+     * with the square of that, and the trees had brought an eighth more of them.
+     */
+    private static final double[] FAR = new double[LandKey.TOP_LEVEL + 1];
+
+    static {
+        for (int level = 0; level < FAR.length; level++) FAR[level] = .94 * Math.pow(2, .74 * level + .91);
+    }
+
+    private boolean splits(int level, double d) {
+        return level > eye.finest && d < eye.reach * FAR[level] / flat(d);
+    }
+
+    /**
+     * Ground seen under a flat angle is pressed together to lines: columns may be up to two and a half times as wide there, and only
+     * the outline of hills would tell.
+     */
+    private double flat(double d) {
+        double height = Math.max(32, Math.abs(eye.y - 64));
+        return ee.vance.antimatter.plain.Old.clamp(1 + (d / height - 12) / 40, 1, 2.5);
+    }
+
+    private double distance(int level, int x, int z) {
+        double width = LandKey.width(level), dx = outside(eye.x, x * width, width), dz = outside(eye.z, z * width, width);
+        // From high above everything is far away. Up to the height of mountains the height does not count.
+        double dy = Math.max(0, eye.y - 200);
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    /** How far the land goes does not depend on the height of the eye. */
+    private double flatDistance(int level, int x, int z) {
+        double width = LandKey.width(level);
+        return Math.hypot(outside(eye.x, x * width, width), outside(eye.z, z * width, width));
+    }
+
+    private static double outside(double at, double from, double width) {
+        return at < from ? from - at : at > from + width ? at - from - width : 0;
+    }
+
+    /** Roughly in front of the eye. */
+    private boolean ahead(int level, int x, int z) {
+        double width = LandKey.width(level), dx = (x + .5) * width - eye.x, dz = (z + .5) * width - eye.z;
+        return dx * eye.lookX + dz * eye.lookZ > .5 * Math.sqrt(dx * dx + dz * dz) - width;
+    }
+
+    private void show(long key) {
+        if (drawn == draw.length) draw = Arrays.copyOf(draw, drawn * 2);
+        draw[drawn++] = key;
+    }
+
+    private void lack(long key, double how) {
+        if (lacking == MOST) return;
+        if (lacking == missing.length) {
+            missing = Arrays.copyOf(missing, lacking * 2);
+            urgency = Arrays.copyOf(urgency, lacking * 2);
+        }
+        missing[lacking] = key;
+        urgency[lacking++] = how;
+    }
+
+    private long[] nearFirst() {
+        double[] far = new double[drawn];
+        for (int i = 0; i < drawn; i++) far[i] = distance(LandKey.level(draw[i]), LandKey.x(draw[i]), LandKey.z(draw[i]));
+        return sorted(draw, far, drawn);
+    }
+
+    private long[] urgentFirst() {
+        for (int i = 0; i < lacking; i++) urgency[i] = -urgency[i];
+        return sorted(missing, urgency, lacking);
+    }
+
+    private static long[] sorted(long[] keys, double[] by, int count) {
+        long[] order = new long[count], out = new long[count];
+        for (int i = 0; i < count; i++) {
+            int bits = Float.floatToIntBits((float) by[i]);
+            order[i] = (long) (bits < 0 ? ~(bits & Integer.MAX_VALUE) : bits) << 32 | i;
+        }
+        Arrays.sort(order);
+        for (int i = 0; i < count; i++) out[i] = keys[(int) order[i]];
+        return out;
+    }
+
+    private static int floor(double v) {
+        return (int) Math.floor(v);
+    }
+}

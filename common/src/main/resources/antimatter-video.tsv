@@ -1,0 +1,151 @@
+ui.snappy	true	Instant menus
+ui.instantKeys	true	Shortcut response
+join.prefetch	false	Preload world classes
+ui.shotWork	true	Screenshots without a pause
+hud	true	In-game overlay support
+probe	true	Frame and GPU timing
+probe.forensics	true	Stall reports
+msf.clock	true	Motion timing
+mouse.resample	true	Mouse resampling
+pacing.metronome	true	Frame pacing
+pacing.presentLock	false	Consistent presentation timing
+pacing.antiLag	false	Reduce GPU queue latency
+entity.lazyNames	true	Lazy entity names
+pacing.fence	false	Limit queued frames
+replay.be	true	Reuse block entity rendering
+render.batch	false	Entity batching
+render.emptyBatch	false	Skip empty buffer flushes
+gui.atlas	true	Inventory icon atlas
+frame.governor	true	Frame scheduling
+present.direct	false	Direct screen drawing
+chunks.uploadBudget	true	Spread uploads across frames
+threads.distant	false	Limit Distant Horizons workers
+threads.distantPacing	false	Adaptive Distant Horizons pacing
+threads.hygiene	true	Background thread priority
+threads.limitWorkers	false	Limit background workers
+boot.probe	true	Loading statistics
+join.fastExit	true	Shorter terrain loading screen
+join.firstView	true	First view
+join.sectionBuffers	true	Section buffers on demand
+join.strongholdRings	true	Background stronghold search
+join.biomeTree	true	Build the biome index faster
+world.templateCache	true	World template cache
+boot.prefetch	true	Class preloading
+boot.stitchFast	true	Texture atlas stitching
+boot.shapeMemo	true	Reuse shape calculations
+boot.classcache	false	Class cache
+render.modelFast	true	Model drawing
+render.entityCull	true	Entity culling
+render.animTex	true	Animated textures
+tick.ambientBiomes	true	Ambient biome effects
+render.crowd	false	Entity drawing on several cores
+render.itemLists	true	Whole item drawing
+render.quadFast	true	Quad drawing
+render.particleFast	true	Particle drawing
+drc.latch	false	Late camera sampling
+drc.points	false	Camera updates between frames
+boot.needTime	true	Loading time estimates
+sim.registryLookups	false	Reuse registry lookups
+sim.chunkAccess	true	Chunk access
+sim.entityFluid	true	Entity fluid checks
+sim.brain	true	Mob behavior
+boot.fade	true	Short loading fade
+mem.probe	true	Memory statistics
+mem.jij	true	Nested library storage
+mem.shapes	true	Share block shapes
+mem.models	true	Shared model data
+mem.multipart	true	Multipart model sharing
+terrain.regions	true	Terrain renderer
+shaders.programCache	true	Shader program cache
+terrain.surface	true	Distant terrain reuse
+terrain.longerReuse	false	Extended terrain reuse
+terrain.directSolids	false	Direct solid terrain draws
+terrain.compact	true	Compact terrain vertices
+terrain.indirect	false	Indirect terrain draws
+terrain.pageDraws	true	Batched terrain pages
+terrain.faceSkip	true	Skip hidden faces
+terrain.mergeFaces	false	Merge block faces
+terrain.distantLand	false	Distant land
+cosmetics.tabStar	false	Player List Star
+cosmetics.capePhysics	true	Cape Physics
+terrain.compactGeo	true	Compact terrain indices
+terrain.flightSlabs	true	Stable terrain storage
+terrain.faceBands	false	Cull angled faces
+terrain.deviceTerrain	false	GPU visibility reset
+syncTrim	false	Reduce GPU waits
+frame.sync	true	Single frame fence
+frame.pollWide	true	Single input poll
+render.sameBytes	true	Keep identical vertex data
+render.skyTable	true	Sky colour table
+animTex.menu	false	Defer menu animations
+shaders.dhLighting	true	DH sky and lighting
+shaders.dhBlend	true	DH fog transition
+shaders.packInputs	true	Skip unused shader inputs
+shaders.packMipmaps	true	Reuse shader mipmaps
+terrain.earlyDepth	false	Draw nearby solids first
+terrain.mergeBlended	false	Group transparent surfaces
+terrain.resortSkip	true	Reuse sorted geometry
+terrain.builders	false	Terrain builders
+terrain.drawId	false	Draw identifiers
+terrain.uboOffsets	false	Uniform buffer offsets
+terrain.shrink	true	Shrink terrain buffers
+terrain.occlusion	true	Terrain culling
+terrain.dirtyMesh	true	Selective chunk updates
+light.probe	false	Lighting statistics
+light.remesh	false	Light update merging
+light.packetMarks	true	Chunk lighting updates
+light.rowDiff	true	Compare light by row
+light.engine.block	true	Block light
+light.engine.sky	true	Sky light
+light.engine.remesh	true	Light-based mesh updates
+light.engine.client	true	Background lighting
+light.snapshots	true	Lighting updates
+sim.stats	true	Singleplayer tick statistics
+sim.entityQuery	true	Entity lookups
+sim.sectionIndex	true	Index entity searches
+sim.beDispatch	true	Block entity ticks
+sim.collide	true	Collision checks
+sim.fluidSpread	true	Water and lava at rest
+sim.chunkTick	true	Chunk ticking
+chunks.paletteReads	true	Block and biome lookups
+chunks.clientIndex	true	Chunk lookups
+chunks.packFast	true	Chunk saving
+chunks.regionCopies	true	Reuse section snapshots
+worldgen.densityReuse	false	Reuse terrain points
+worldgen.lean	true	World generation allocations
+worldgen.aquifer	true	Aquifer calculations
+terrain.mesher	true	Terrain mesh builder
+particles.collide	true	Particle collisions
+particles.light	true	Particle lighting
+text.tagBatch	true	Name tag batching
+render.sortRadix	true	Geometry sorting
+text.layout	true	Text layout
+render.weatherCache	true	Weather cache
+render.skyColor	true	Sky and fog colors
+terrain.sectionPick	true	Fast view check
+terrain.wholeView	true	No missing ground after a teleport
+render.sectionLists	true	Visible chunk lists
+frame.windowClear	true	Window clearing
+frame.lessGarbage	true	Reduce frame allocations
+gui.vignetteSkip	true	Vignette drawing
+chunks.layerBits	true	Layer lookups
+render.clouds	true	Cloud culling
+worldgen.parallelFeatures	true	Parallel terrain features
+worldgen.moreAtOnce	true	More new chunks at once
+terrain.packDepth	true	Land depth first with shaders
+terrain.sortSkip	true	Smarter sorting
+chunks.buildOrder	false	Visible chunk priority
+terrain.stagedUploads	false	Staged terrain uploads
+render.mapAtlas	true	Map atlas
+gui.spriteBatch	true	Batch HUD sprites
+render.core	true	Rendering state cache
+terrain.leafCull	false	Leaf culling
+terrain.indoor	false	Skip distant terrain indoors
+oled.sky	true	Sky and weather visibility
+oled.particles	true	Particle visibility
+oled.entities	true	Entity work visibility
+boot.gridUnion	true	Faster block shape loading
+boot.shapeOnce	true	Shared support shapes
+probe.stallThresholdMs	-	Stall threshold (ms)
+threads.workerNice	-	Worker priority offset
+mouse.mode	-	Mouse resampling mode

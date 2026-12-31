@@ -1,0 +1,96 @@
+# What Antimatter needs from Minecraft 1.20.1 without a mod loader.
+open net/minecraft/client/OptionInstance caption
+open net/minecraft/client/Options$FieldAccess *
+open net/minecraft/client/Options processOptions +keyMappings
+open net/minecraft/client/KeyMapping CATEGORY_SORT_ORDER key
+open net/minecraft/world/level/biome/Biome climateSettings
+open net/minecraft/world/level/biome/Biome$ClimateSettings
+open net/minecraft/client/renderer/texture/TextureAtlas texturesByName
+open net/minecraft/client/renderer/RenderStateShard *
+open net/minecraft/client/renderer/RenderStateShard$EmptyTextureStateShard *
+open net/minecraft/client/renderer/RenderStateShard$ShaderStateShard *
+open net/minecraft/client/renderer/RenderStateShard$TransparencyStateShard *
+open net/minecraft/client/renderer/RenderStateShard$LightmapStateShard *
+open net/minecraft/client/renderer/RenderType create
+open net/minecraft/client/renderer/RenderType$CompositeState *
+open net/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder *
+open net/minecraft/client/renderer/block/model/ItemOverrides overrides
+open net/minecraft/client/renderer/block/model/ItemOverrides$BakedOverride *
+open net/minecraft/client/renderer/texture/SpriteContents byMipLevel originalImage
+open net/minecraft/client/particle/ParticleEngine$SpriteParticleRegistration
+open net/minecraft/client/resources/model/MultiPartBakedModel selectors
+open net/minecraft/client/gui/screens/Screen addRenderableWidget removeWidget addWidget
+open net/minecraft/client/Minecraft itemColors
+field net/minecraft/client/renderer/RenderType chunkLayerId I -1
+iface net/minecraft/client/renderer/RenderType ee/vance/antimatter/plain/ext/ExtRenderType
+iface net/minecraft/client/resources/model/BakedModel ee/vance/antimatter/plain/ext/ExtBakedModel
+iface net/minecraft/client/renderer/chunk/RenderChunkRegion ee/vance/antimatter/plain/ext/ExtRegion
+iface net/minecraft/client/renderer/blockentity/BlockEntityRenderer ee/vance/antimatter/plain/ext/ExtBlockEntityRenderer
+iface net/minecraft/client/Minecraft ee/vance/antimatter/plain/ext/ExtMinecraft
+iface net/minecraft/client/Camera ee/vance/antimatter/plain/ext/ExtCamera
+iface net/minecraft/world/phys/AABB ee/vance/antimatter/plain/ext/ExtBox
+open com/mojang/blaze3d/platform/GlStateManager BLEND DEPTH CULL POLY_OFFSET COLOR_LOGIC STENCIL SCISSOR COLOR_MASK
+open com/mojang/blaze3d/platform/GlStateManager$BlendState *
+open com/mojang/blaze3d/platform/GlStateManager$DepthState *
+open com/mojang/blaze3d/platform/GlStateManager$CullState *
+open com/mojang/blaze3d/platform/GlStateManager$PolygonOffsetState *
+open com/mojang/blaze3d/platform/GlStateManager$ColorLogicState *
+open com/mojang/blaze3d/platform/GlStateManager$StencilState *
+open com/mojang/blaze3d/platform/GlStateManager$StencilFunc *
+open com/mojang/blaze3d/platform/GlStateManager$ScissorState *
+open com/mojang/blaze3d/platform/GlStateManager$ColorMask *
+open com/mojang/blaze3d/platform/GlStateManager$BooleanState enabled
+call com/mojang/blaze3d/platform/GlStateManager _backupGlState (Lnet/neoforged/neoforge/client/GlStateBackup;)V ee/vance/antimatter/plain/GlState
+call com/mojang/blaze3d/platform/GlStateManager _restoreGlState (Lnet/neoforged/neoforge/client/GlStateBackup;)V ee/vance/antimatter/plain/GlState
+call com/mojang/blaze3d/systems/RenderSystem backupGlState (Lnet/neoforged/neoforge/client/GlStateBackup;)V ee/vance/antimatter/plain/GlState
+call com/mojang/blaze3d/systems/RenderSystem restoreGlState (Lnet/neoforged/neoforge/client/GlStateBackup;)V ee/vance/antimatter/plain/GlState
+ctor net/minecraft/client/renderer/ShaderInstance (Lnet/minecraft/server/packs/resources/ResourceProvider;Lnet/minecraft/resources/ResourceLocation;Lcom/mojang/blaze3d/vertex/VertexFormat;)V (Lnet/minecraft/server/packs/resources/ResourceProvider;Ljava/lang/String;Lcom/mojang/blaze3d/vertex/VertexFormat;)V
+ctor net/minecraft/client/renderer/block/model/BakedQuad ([IILnet/minecraft/core/Direction;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;ZZ)V ([IILnet/minecraft/core/Direction;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;Z)V
+iface com/mojang/blaze3d/vertex/VertexConsumer ee/vance/antimatter/plain/ext/ExtVertexConsumer
+iface net/minecraft/client/renderer/chunk/RenderRegionCache ee/vance/antimatter/plain/ext/ExtRegionCache
+
+# ---- what 1.20.1 lacks and the shared source asks for
+field com/mojang/blaze3d/vertex/VertexFormat antimatter$layout Ljava/lang/Object; -
+iface com/mojang/blaze3d/vertex/VertexFormat ee/vance/antimatter/plain/ext/ExtVertexFormat
+iface com/mojang/blaze3d/vertex/VertexFormatElement ee/vance/antimatter/plain/ext/ExtVertexElement
+iface com/mojang/blaze3d/vertex/PoseStack$Pose ee/vance/antimatter/plain/ext/ExtPose
+iface com/mojang/blaze3d/vertex/PoseStack ee/vance/antimatter/plain/ext/ExtPoseStack
+open com/mojang/blaze3d/vertex/PoseStack$Pose *
+iface net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection ee/vance/antimatter/plain/ext/ExtSection
+iface net/minecraft/client/renderer/SectionBufferBuilderPack ee/vance/antimatter/plain/ext/ExtPack
+iface net/minecraft/client/renderer/ShaderInstance ee/vance/antimatter/plain/ext/ExtShader
+iface net/minecraft/client/renderer/texture/TextureAtlasSprite ee/vance/antimatter/plain/ext/ExtAtlasSprite
+iface net/minecraft/client/renderer/ViewArea ee/vance/antimatter/plain/ext/ExtViewArea
+iface net/minecraft/client/model/geom/ModelPart$Cube ee/vance/antimatter/plain/ext/ExtCube
+iface net/minecraft/world/item/ItemStack ee/vance/antimatter/plain/ext/ExtStack
+open net/minecraft/client/renderer/ViewArea level
+call net/minecraft/resources/ResourceLocation fromNamespaceAndPath (Ljava/lang/String;Ljava/lang/String;)Lnet/minecraft/resources/ResourceLocation; ee/vance/antimatter/plain/Ids
+call net/minecraft/resources/ResourceLocation parse (Ljava/lang/String;)Lnet/minecraft/resources/ResourceLocation; ee/vance/antimatter/plain/Ids
+call net/minecraft/resources/ResourceLocation withDefaultNamespace (Ljava/lang/String;)Lnet/minecraft/resources/ResourceLocation; ee/vance/antimatter/plain/Ids
+call net/minecraft/nbt/NbtAccounter unlimitedHeap ()Lnet/minecraft/nbt/NbtAccounter; ee/vance/antimatter/plain/Ids
+call net/minecraft/world/level/entity/EntityTypeTest forExactClass (Ljava/lang/Class;)Lnet/minecraft/world/level/entity/EntityTypeTest; ee/vance/antimatter/plain/Ids
+open net/minecraft/client/Minecraft pause pausePartialTick
+field com/mojang/blaze3d/vertex/PoseStack$Pose trustedNormals Z 1
+call net/minecraft/util/FastColor$ABGR32 fromArgb32 (I)I ee/vance/antimatter/plain/Ids
+open net/minecraft/world/phys/shapes/VoxelShape getCoords
+open net/minecraft/client/renderer/RenderType sortOnUpload
+open net/minecraft/client/OptionInstance$OptionInstanceSliderButton
+open net/minecraft/client/renderer/texture/SpriteContents animatedTexture
+# classes the name table puts into another package still reach these (check/Access.java lists them)
+open net/minecraft/client/gui/screens/PopupScreen <init>
+open net/minecraft/client/gui/screens/Screen minecraft
+# rows of two free widgets in the settings list (plain/WidgetList)
+open net/minecraft/client/gui/components/OptionsList$Entry <init>
+open net/minecraft/client/gui/screens/ReceivingLevelScreen oneTickSkipped
+# made by Shape; patches of the editions for a mod loader read it from the class itself
+open net/minecraft/client/renderer/LevelRenderer sectionOcclusionGraph
+# Singleplayer feature generation dispatches both types of local task.
+open net/minecraft/world/level/chunk/status/ChunkStatus$GenerationTask doWork
+open net/minecraft/world/level/chunk/status/ChunkStatus$LoadingTask doWork
+
+# What Forge 1.20.1 changes in plain/versions/1.20.1/rules.txt: "- text" drops the rules that start so, the rest is added.
+open net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$CompileTask modelData
+field net/minecraft/client/renderer/chunk/RenderChunkRegion antimatter$models Ljava/util/Map; -
+open net/minecraft/client/renderer/RenderType chunkLayerId
+# in place of mixin/sortradix/VertexSortingMixin: Mixin 0.8.5 cannot patch static methods of interfaces
+after com/mojang/blaze3d/vertex/VertexSorting byDistance (Lcom/mojang/blaze3d/vertex/VertexSorting$DistanceFunction;)Lcom/mojang/blaze3d/vertex/VertexSorting; ee/vance/antimatter/forge/AfterCalls sorting

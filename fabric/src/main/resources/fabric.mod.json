@@ -1,0 +1,32 @@
+{
+ "schemaVersion": 1,
+ "id": "antimatter",
+ "version": "0.6.3",
+ "name": "Antimatter",
+ "description": "Optimizes rendering, loading and memory on the client.",
+ "authors": [
+  "vancevoj"
+ ],
+ "license": "LicenseRef-PolyForm-Shield-1.0.0",
+ "contact": {
+  "homepage": "https://vancevoj.com",
+  "issues": "https://github.com/vancevoj/antimatter/issues"
+ },
+ "icon": "antimatter-icon-128.png",
+ "environment": "client",
+ "entrypoints": {
+  "preLaunch": [
+   "ee.vance.antimatter.fabric.PreLaunch"
+  ]
+ },
+ "mixins": [
+  "antimatter-rules.mixins.json",
+  "antimatter-plain.mixins.json",
+  "antimatter.mixins.json"
+ ],
+ "depends": {
+  "fabricloader": ">=0.16.10",
+  "minecraft": "1.20.1",
+  "java": ">=17"
+ }
+}

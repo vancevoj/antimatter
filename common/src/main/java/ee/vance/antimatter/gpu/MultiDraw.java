@@ -1,0 +1,83 @@
+package ee.vance.antimatter.gpu;
+
+import org.lwjgl.PointerBuffer;
+import org.lwjgl.system.MemoryUtil;
+
+import java.nio.IntBuffer;
+
+/**
+ * A reusable list of indexed draws, kept off-heap in the struct-of-arrays form glMultiDrawElementsBaseVertex takes,
+ * so executing it costs one call and no copying. Fill, draw, {@link #clear()}, repeat; grows only when it must.
+ */
+public final class MultiDraw implements AutoCloseable {
+    private IntBuffer counts;
+    private PointerBuffer offsets;
+    private IntBuffer baseVertices;
+    private int size;
+
+    public MultiDraw(int capacity) {
+        alloc(Math.max(1, capacity));
+    }
+
+    private void alloc(int cap) {
+        IntBuffer c = MemoryUtil.memAllocInt(cap);
+        PointerBuffer o = MemoryUtil.memAllocPointer(cap);
+        IntBuffer b = MemoryUtil.memAllocInt(cap);
+        if (counts != null) {
+            for (int i = 0; i < size; i++) {
+                c.put(i, counts.get(i));
+                o.put(i, offsets.get(i));
+                b.put(i, baseVertices.get(i));
+            }
+            free();
+        }
+        counts = c;
+        offsets = o;
+        baseVertices = b;
+    }
+
+    /** One draw: {@code count} indices starting {@code indexByteOffset} bytes into the index buffer. */
+    public void add(int count, long indexByteOffset, int baseVertex) {
+        if (size == counts.capacity()) {
+            alloc(size * 2);
+        }
+        counts.put(size, count);
+        offsets.put(size, indexByteOffset);
+        baseVertices.put(size, baseVertex);
+        size++;
+    }
+
+    public int size() {
+        return size;
+    }
+
+    public void clear() {
+        size = 0;
+    }
+
+    public long countsAddress() {
+        return MemoryUtil.memAddress(counts);
+    }
+
+    public long offsetsAddress() {
+        return MemoryUtil.memAddress(offsets);
+    }
+
+    public long baseVerticesAddress() {
+        return MemoryUtil.memAddress(baseVertices);
+    }
+
+    private void free() {
+        MemoryUtil.memFree(counts);
+        MemoryUtil.memFree(offsets);
+        MemoryUtil.memFree(baseVertices);
+    }
+
+    @Override
+    public void close() {
+        if (counts != null) {
+            free();
+            counts = null;
+        }
+    }
+}
