@@ -1,5 +1,6 @@
 package ee.vance.antimatter.frame;
 
+import ee.vance.antimatter.early.FpsCap;
 import ee.vance.antimatter.core.Feature;
 import ee.vance.antimatter.core.Guard;
 import net.minecraft.client.Minecraft;
@@ -106,7 +107,7 @@ public final class Metronome {
     /** A voluntary yield can put the render thread behind a burst of terrain jobs.
      * Respect the actual limiter even if another mod changed the effective frame rate. */
     static boolean keepYield(int cap, boolean vsync, boolean customPresentation) {
-        return limited || cap < 260 || vsync || customPresentation;
+        return limited || FpsCap.limits(cap) || vsync || customPresentation;
     }
 
     public static boolean uncappedPlay(Minecraft mc) {

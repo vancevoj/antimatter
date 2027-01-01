@@ -570,7 +570,7 @@ public final class ShaderBridge {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         int hz = ee.vance.antimatter.machine.Machine.refreshHz > 0 ? ee.vance.antimatter.machine.Machine.refreshHz : 60;
         int cap = mc.options.framerateLimit().get();
-        if (cap > 0 && cap < 260 && !(mc.options.enableVsync().get() && cap > hz)) {
+        if (ee.vance.antimatter.early.FpsCap.limits(cap) && !(mc.options.enableVsync().get() && cap > hz)) {
             hz = cap;
         }
         return 1e9 / hz;

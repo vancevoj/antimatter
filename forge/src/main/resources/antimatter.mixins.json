@@ -423,6 +423,8 @@
     "textorder.MutableComponentOrderAccess",
     "terrain.RenderSectionSortMixin",
     "terrain.CompiledSectionSortAccess",
+    "settings.FpsCapMixin",
+    "settings.FpsCapOptionMixin",
     "buildorder.CompileTaskOrderMixin",
     "buildorder.DispatcherOrderMixin",
     "buildorder.LevelRendererOrderMixin",
