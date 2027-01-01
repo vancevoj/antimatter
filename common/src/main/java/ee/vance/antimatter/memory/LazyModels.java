@@ -422,11 +422,13 @@ public final class LazyModels {
                             .findFirst().orElseThrow()
                             .getDeclaredConstructor(net.minecraft.resources.ResourceLocation.class, com.mojang.math.Transformation.class, boolean.class);
                     key.setAccessible(true);
+                    ModelKeys variants = ModelKeys.start(pure, key.getDeclaringClass());
                     for (int i = 0; i < order.length; i++) {
                         if (!impure[i]) {
-                            staticKeys(top.get(order[i]), key, i);
+                            staticKeys(top.get(order[i]), key, i, variants);
                         }
                     }
+                    if (variants != null) variants.report();
                 } catch (ReflectiveOperationException e) {
                     throw new IllegalStateException(e);
                 }
@@ -456,14 +458,15 @@ public final class LazyModels {
         }
 
         /** The bake cache keys a pure model asks for: its variants (location, rotation, uv lock) and its item overrides. */
-        private void staticKeys(UnbakedModel u, java.lang.reflect.Constructor<?> key, int index) throws ReflectiveOperationException {
+        private void staticKeys(UnbakedModel u, java.lang.reflect.Constructor<?> key, int index, ModelKeys variants) throws ReflectiveOperationException {
             if (u instanceof net.minecraft.client.renderer.block.model.MultiVariant mv) {
                 for (net.minecraft.client.renderer.block.model.Variant v : mv.getVariants()) {
+                    if (variants != null && variants.indexed(v, key, earliestPure)) continue;
                     earliestPure.putIfAbsent(key.newInstance(v.getModelLocation(), v.getRotation(), v.isUvLocked()), index);
                 }
             } else if (u instanceof net.minecraft.client.renderer.block.model.multipart.MultiPart mp) {
                 for (net.minecraft.client.renderer.block.model.multipart.Selector sel : mp.getSelectors()) {
-                    staticKeys(sel.getVariant(), key, index);
+                    staticKeys(sel.getVariant(), key, index, variants);
                 }
             } else if (u instanceof net.minecraft.client.renderer.block.model.BlockModel bm) {
                 for (net.minecraft.client.renderer.block.model.ItemOverride o : bm.getOverrides()) {

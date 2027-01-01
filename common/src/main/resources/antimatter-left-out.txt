@@ -4,7 +4,6 @@ boot.joinOverlap
 boot.mixinFast
 boot.mixinFixed
 boot.modOrder
-boot.modelKeys
 boot.parallel
 boot.setupLock
 boot.split
