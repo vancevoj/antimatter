@@ -90,6 +90,8 @@ public final class ModOrder implements IDependencyLocator {
         try {
             Map<String, IModInfo> byId = new HashMap<>();
             for (IModFile f : loadedMods) {
+                // A library can have an id too (KotlinLangForge), but it is not among the mods FML sorts, and FML warns the player about an entry for something it does not find there.
+                if (f.getType() != IModFile.Type.MOD) continue;
                 for (IModInfo mi : f.getModInfos()) {
                     byId.put(mi.getModId(), mi);
                 }
