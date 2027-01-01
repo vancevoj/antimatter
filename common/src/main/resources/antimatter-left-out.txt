@@ -19,7 +19,6 @@ chunks.pace
 events.compiled
 events.route
 gc.g1Room
-gl.fullContext
 join.advancements
 join.keyPair
 mem.dfu

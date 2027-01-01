@@ -7,10 +7,6 @@ import ee.vance.antimatter.client.FullContext;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-import java.util.function.IntSupplier;
-import java.util.function.LongSupplier;
-import java.util.function.Supplier;
-
 /** The game window's context request (see {@link FullContext}). */
 @Mixin(Window.class)
 public abstract class WindowFullContextMixin {
@@ -21,8 +17,8 @@ public abstract class WindowFullContextMixin {
     }
 
     @WrapOperation(method = "<init>", at = @At(value = "INVOKE",
-            target = "Lnet/neoforged/fml/loading/ImmediateWindowHandler;setupMinecraftWindow(Ljava/util/function/IntSupplier;Ljava/util/function/IntSupplier;Ljava/util/function/Supplier;Ljava/util/function/LongSupplier;)J"))
-    private long antimatter$window(IntSupplier width, IntSupplier height, Supplier<String> title, LongSupplier monitor, Operation<Long> original) {
-        return FullContext.create(() -> original.call(width, height, title, monitor));
+            target = "Lorg/lwjgl/glfw/GLFW;glfwCreateWindow(IILjava/lang/CharSequence;JJ)J"))
+    private long antimatter$window(int width, int height, CharSequence title, long monitor, long share, Operation<Long> original) {
+        return FullContext.create(() -> original.call(width, height, title, monitor, share));
     }
 }
