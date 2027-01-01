@@ -24,7 +24,11 @@ public final class GridUnion {
     private GridUnion() {
     }
 
-    static void start() {
+    static {
+        start();
+    }
+
+    private static void start() {
         if (!Feature.BOOT_GRID_UNION.on()) {
             return;
         }
