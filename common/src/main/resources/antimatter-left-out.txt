@@ -18,7 +18,6 @@ events.compiled
 events.route
 gc.g1Room
 join.advancements
-join.keyPair
 mem.lazyModels
 mem.lazyPrebake
 quit.guard

@@ -24,6 +24,7 @@ public final class Antimatter {
                 e -> ee.vance.antimatter.boot.ModOrderProbe.check("common setup"));
         Config.load(FMLPaths.CONFIGDIR.get());
         BootClock.mark("mod.antimatter");
+        ee.vance.antimatter.join.KeyPairs.prefetch();
         ee.vance.antimatter.memory.Memory.init();
         ee.vance.antimatter.sim.SimSetup.init();
         ee.vance.antimatter.events.FastBus.init();

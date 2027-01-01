@@ -350,6 +350,7 @@
     "settings.InventoryDimmingMixin",
     "settings.BlurResourcesMixin",
     "settings.LoadingLookMixin",
+    "keypair.ServerKeyPairMixin",
     "memdfu.StructureTemplateManagerMixin",
     "memstates.BlockStateBaseMixin",
     "memstates.BlockStateCacheMixin",
