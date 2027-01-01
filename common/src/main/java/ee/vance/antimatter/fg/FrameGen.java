@@ -328,6 +328,10 @@ public final class FrameGen {
             FgPresenter.unavailable = "the present thread stalled for a second";
             return FgPresenter.unavailable;
         }
+        if (FgPresenter.running && FgPresenter.starved(System.nanoTime())) {
+            FgPresenter.unavailable = "no frame reached the screen for a second";
+            return FgPresenter.unavailable;
+        }
         return null;
     }
 
