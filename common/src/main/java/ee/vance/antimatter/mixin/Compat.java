@@ -66,6 +66,20 @@ final class Compat {
             Guard.disable(Feature.TERRAIN_OLED, "another renderer owns terrain");
             Guard.disable(Feature.LEAF_CULL, "another renderer owns terrain"); // it has its own setting for leaves
         }
+        if (portals()) {
+            // For every portal in view the world is drawn once more within the frame, from another place and often of another
+            // dimension: what counts on one view in a frame, or on one world, leaves the drawing to the game.
+            for (Feature f : new Feature[]{Feature.TERRAIN, Feature.DIRTY_MESH, Feature.TERRAIN_OLED, Feature.UPLOAD_BUDGET, Feature.ENTITY_CULL, Feature.SECTION_LISTS,
+                    Feature.SECTION_PICK, Feature.WHOLE_VIEW, Feature.CHUNK_LAYER_BITS, Feature.JOIN_FIRST_VIEW, Feature.CLOUDS, Feature.PRESENT_DIRECT, Feature.RENDER_SCALE,
+                    Feature.FRAME_GARBAGE, Feature.WINDOW_CLEAR, Feature.WEATHER_CACHE, Feature.SKY_COLOR, Feature.DISTANT_LAND, Feature.FRAMEGEN, Feature.CROWD}) {
+                Guard.disable(f, "a portal mod draws the world several times in a frame");
+            }
+        }
+    }
+
+    /** Immersive Portals and BrokenPortals: portals one looks and walks through. */
+    static boolean portals() {
+        return present("immersive_portals") || present("immersive_portals_core") || present("imm_ptl") || present("brokenportals");
     }
 
     /** A ModernFix mixin option the player set to true in config/modernfix-mixins.properties. */
