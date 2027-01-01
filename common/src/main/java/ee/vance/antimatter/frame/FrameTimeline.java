@@ -8,6 +8,7 @@ package ee.vance.antimatter.frame;
  * pipeline latency (present minus begin). No hardware assumptions: everything is measured on this machine.
  */
 public final class FrameTimeline {
+    public static java.util.function.LongConsumer watcher;
     private static long frameIndex;
     private static long begin;
     private static long submit;
@@ -61,6 +62,7 @@ public final class FrameTimeline {
         presents++;
         if (presents >= 2) {
             double interval = now - prevPresent;
+            if (watcher != null) watcher.accept((long) interval);
             if (emaInterval == 0) {
                 emaInterval = interval;
             } else {

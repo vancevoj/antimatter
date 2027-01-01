@@ -255,6 +255,11 @@ public enum Feature {
         this.on = defaultOn;
     }
 
+    /** Temporary state during a benchmark. Never save it or override a failed check. */
+    public void duringBenchmark(boolean value) {
+        if (!value || canTurnOnNow()) on = value;
+    }
+
     public boolean on() {
         return on;
     }

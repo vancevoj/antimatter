@@ -104,6 +104,13 @@ public final class SettingsScreen {
         this.options = options;
     }
 
+    private Button benchmark() {
+        return explained(Button.builder(Component.literal(VideoTabs.BENCHMARK), x -> {
+            list.applyUnsavedChanges();
+            Minecraft.getInstance().setScreen(BenchmarkScreen.start(parent, null));
+        }).width(310).build(), "Measures your frame rate in a few tests, with or without shaders, and makes a picture of the result.");
+    }
+
     public static Button packsButton(Screen parent, Runnable before, int width) {
         if (shaderPacks == null) return null;
         return Button.builder(Component.literal("Shader Packs..."), b -> {
@@ -130,6 +137,7 @@ public final class SettingsScreen {
     AbstractWidget control(String key) {
         boolean land = Config.fileValue(Feature.DISTANT_LAND);
         return switch (key) {
+            case VideoPages.BENCHMARK -> benchmark();
             case VideoPages.SHOW_FPS -> plainRow("Show FPS", VideoPages.help(key), () -> status(FpsOverlay.mode() != FpsOverlay.Mode.OFF), SettingsScreen::showFps).sign(key);
             case VideoPages.PACKS -> explained(packsButton(parent, list::applyUnsavedChanges, 150), VideoPages.help(key));
             case "terrain.distantLand" -> explained(switched(Feature.DISTANT_LAND, "Distant Land"), VideoPages.help(key));

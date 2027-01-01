@@ -274,6 +274,10 @@ public final class FpsOverlay {
     }
 
     public static void render(GuiGraphics g, DeltaTracker delta) {
+        if (ee.vance.antimatter.bench.Bench.running()) {
+            ee.vance.antimatter.client.GlowUi.benchmark(g);
+            return;
+        }
         Mode m = active();
         if (m == Mode.OFF) {
             return;

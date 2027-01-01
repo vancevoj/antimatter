@@ -48,6 +48,14 @@ public final class DeviceSettings {
         return goal.equals(Goal.DEFAULT) ? DeviceTable.plain(table(), Machine.TOTAL_RAM, Machine.MAX_HEAP) : table();
     }
 
+    public static String row() {
+        return tier().name();
+    }
+
+    public static Map<String, Integer> changed(Minecraft mc) {
+        return changed(mc, table());
+    }
+
     private static Map<String, Integer> changed(Minecraft mc, DeviceTable t) {
         Map<String, Integer> out = new TreeMap<>();
         if (t == null) return out;

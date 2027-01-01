@@ -445,7 +445,7 @@ public final class ShaderBridge {
 
     /** Since 0.5.20. The game measures itself (Antimatter Benchmark): what can wait should not begin now. */
     public static boolean measuring() {
-        return false;
+        return ee.vance.antimatter.bench.Bench.running();
     }
 
     /** One line for logs: programs loaded from disk and compiled this session. */

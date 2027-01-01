@@ -47,6 +47,10 @@ public final class ClientSetup {
     public static void init(IEventBus modBus) {
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ScreenEvent.Init.Post.class,
                 ee.vance.antimatter.capes.CapeScreen::attach);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class,
+                event -> ee.vance.antimatter.bench.Bench.tick());
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre.class,
+                event -> ee.vance.antimatter.bench.Bench.beforeFrame());
         // First start in this instance: the recommended video settings for this device, once.
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> DeviceSettings.tick());
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> RivalsNotice.tick());

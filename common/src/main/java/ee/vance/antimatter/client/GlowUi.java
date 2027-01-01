@@ -133,6 +133,25 @@ public final class GlowUi {
         g.flush();
     }
 
+    private static Pen debug;
+
+    /** For what lies over the world at the scale of the pose. */
+    static Glow.Canvas over(GuiGraphics g) {
+        float pixel = (float) (1 / (Minecraft.getInstance().getWindow().getGuiScale() * g.pose().last().pose().m00()));
+        if (debug == null || debug.pixel != pixel) debug = new Pen(pixel, true);
+        debug.g = g;
+        debug.z = 0;
+        return debug;
+    }
+
+    /** How far the benchmark is, over its world. */
+    public static void benchmark(GuiGraphics g) {
+        float part = ee.vance.antimatter.bench.Bench.part();
+        if (part < 0) return;
+        ee.vance.antimatter.early.GlowBench.progress(over(g), ee.vance.antimatter.bench.Bench.words(), part, g.guiWidth());
+        g.flush();
+    }
+
     static Glow.State state(AbstractWidget w) {
         return ((Look) w).antimatter$state();
     }

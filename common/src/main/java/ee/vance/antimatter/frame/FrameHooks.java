@@ -15,6 +15,7 @@ import ee.vance.antimatter.probe.Watch;
 public final class FrameHooks {
     /** This frame issues GPU timer queries (decided at begin, kept for submit so a query is never left open). */
     private static boolean timing;
+    public static volatile boolean wanted;
 
     private FrameHooks() {
     }
@@ -36,7 +37,7 @@ public final class FrameHooks {
             Watch.frame(now, mc.options.renderDebug);
             Governor.vsync = mc.options.enableVsync().get();
             Governor.beginFrame(now);
-            timing = Watch.on() || Feature.ANTI_LAG.on() || Feature.DRC_LATCH.on() || Feature.DRC_POINTS.on() || Feature.FRAMEGEN.on()
+            timing = wanted || Watch.on() || Feature.ANTI_LAG.on() || Feature.DRC_LATCH.on() || Feature.DRC_POINTS.on() || Feature.FRAMEGEN.on()
                     || ee.vance.antimatter.api.ShaderBridge.gpuTiming() || FrameTimeline.worker != null
                     || ee.vance.antimatter.scale.RenderScale.adaptiveTimingDue(FrameTimeline.frameIndex())
                     || ("performance".equals(ee.vance.antimatter.core.Config.hudFps) && Feature.HUD.on()

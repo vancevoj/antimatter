@@ -26,6 +26,11 @@ public final class VideoPages {
         return HERE.get(page);
     }
 
+    /** Whether a page has this setting. */
+    public static boolean has(String key) {
+        return HERE.stream().anyMatch(p -> p.contains(key));
+    }
+
     static List<List<String>> of(boolean modern, String os) {
         List<String> display = new ArrayList<>(List.of("maxFps", "enableVsync"));
         if (modern) {
@@ -52,7 +57,7 @@ public final class VideoPages {
         effects.addAll(List.of("inventory.blur", "inventory.dimming",
                 "#" + VideoTabs.GUI, "theme.settings", "theme.game", LOADING, "ui.loadingFade", "hud.fps", "hud.corner", "hud.size", "cosmetics.tabStar", "attackIndicator", "showAutosaveIndicator"));
 
-        List<String> advanced = new ArrayList<>(List.of("#" + VideoTabs.RENDERING, "prioritizeChunkUpdates"));
+        List<String> advanced = new ArrayList<>(List.of(BENCHMARK, "#" + VideoTabs.RENDERING, "prioritizeChunkUpdates"));
         if (!modern) advanced.add("frame.generation");
         advanced.addAll(List.of("#" + VideoTabs.FEATURES, GROUPS));
 
