@@ -72,7 +72,7 @@ interface Loader {
                     "description", "Makes Minecraft faster: more frames, quicker loading, less memory.", "authors", List.of("vancevoj"), "license", "LicenseRef-PolyForm-Shield-1.0.0",
                     "contact", Edition.map("homepage", "https://vancevoj.com", "issues", "https://github.com/vancevoj/antimatter/issues"), "icon", "antimatter-icon-128.png", "environment", "client",
                     "entrypoints", starts, "mixins", List.of("antimatter-rules.mixins.json", "antimatter-plain.mixins.json", "antimatter.mixins.json"),
-                    "depends", Edition.map("fabricloader", ">=" + edition.getOrDefault("fabricLoaderFrom", "0.16.10"), "minecraft", minecraft, "java", ">=" + edition.get("java")))));
+                    "depends", Edition.map("fabricloader", ">=" + edition.getOrDefault("fabricLoaderFrom", "0.16.10"), "minecraft", edition.getOrDefault("worksOn", minecraft), "java", ">=" + edition.get("java")))));
         }
     }
 
@@ -89,6 +89,11 @@ interface Loader {
             version = (String) edition.get("neoforge");
             home = downloads.neoforge(version);
             universal = home.resolve("libraries/net/neoforged/neoforge/" + version + "/neoforge-" + version + "-universal.jar");
+        }
+
+        /** The Minecraft versions the finished jar runs on, as NeoForge writes them. */
+        private static String worksOn(Map<String, Object> edition) {
+            return edition.get("worksOn") instanceof List<?> all ? String.join(",", all.stream().map(String::valueOf).toList()) : edition.get("minecraft").toString();
         }
 
         @Override
@@ -159,7 +164,7 @@ interface Loader {
                     versionRange = "[@MINECRAFT@]"
                     ordering = "NONE"
                     side = "CLIENT"
-                    """.replace("@VERSION@", edition.get("version").toString()).replace("@FROM@", edition.get("neoforgeFrom").toString()).replace("@MINECRAFT@", edition.get("minecraft").toString()));
+                    """.replace("@VERSION@", edition.get("version").toString()).replace("@FROM@", edition.get("neoforgeFrom").toString()).replace("@MINECRAFT@", worksOn(edition)));
         }
 
         /**
