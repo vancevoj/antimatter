@@ -297,6 +297,10 @@ public final class Prefetch {
                     todo.add(n);
                 }
             }
+            // Antimatter's classes first, then menu mods' classes, then the rest, each in load order.
+            if (Feature.BOOT_MOD_ORDER.on()) {
+                todo = MenuFirst.current().order(todo, n -> n);
+            }
             Prefetch p = new Prefetch(cl, todo, source);
             p.skipped.set(skip);
             int cores = Runtime.getRuntime().availableProcessors();

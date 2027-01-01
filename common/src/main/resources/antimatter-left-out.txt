@@ -1,5 +1,4 @@
 boot.gc
 boot.mixinFast
 boot.mixinFixed
-boot.modOrder
 join.advancements
