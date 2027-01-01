@@ -21,6 +21,8 @@ public final class InstantWindow {
     private final boolean navigation;
     private final boolean themed;
     private final boolean forge;
+    private final String version;
+    private final float panoramaSpeed;
     private final boolean demo;
     private final String splash;
     private final PackTitle pack;
@@ -41,14 +43,17 @@ public final class InstantWindow {
         Instant.log = Log::info;
         Instant.game = game;
         this.files = new StartFiles(game, packs, assets, index, null);
-        this.forge = "Forge".equals(AddOnFile.loader());
+        String loader = AddOnFile.loader();
+        this.forge = "Forge".equals(loader);
+        this.version = "Minecraft 1.20.1" + ("Fabric".equals(loader) ? "/Fabric" : "")
+                + (demo ? " Demo" : " (Modded)");
+        this.panoramaSpeed = speed(files.option("panoramaScrollSpeed", "1.0"));
         this.demo = demo;
         this.navigation = Feature.BOOT_INSTANT_NAV.on();
         this.themed = Config.themeGame;
         this.nav = new Nav(new VanillaTitle(files::asset, files::all), game);
         Instant.preferences = nav.opts.snapshot();
-        String words = files.text("minecraft/texts/splashes.txt");
-        splash = words == null ? "" : words.lines().filter(v -> !v.isBlank() && v.hashCode() != 125780783).findFirst().orElse("");
+        splash = pickSplash(files);
         nav.vt.splash = splash;
         pack = !demo && Feature.BOOT_INSTANT_FANCY.on() ? PackTitle.find(game, nav.vt) : null;
         if (Boolean.parseBoolean(nav.opts.get("onboardAccessibility", "true"))) nav.pushOnboarding();
@@ -91,6 +96,36 @@ public final class InstantWindow {
             if (open != null) open.abandon();
         }
     }
+
+    private static float speed(String option) {
+        try {
+            float speed = Float.parseFloat(option);
+            if (speed >= 0 && speed <= 1) return speed;
+        } catch (NumberFormatException ignored) {}
+        return 1;
+    }
+
+    private static String pickSplash(StartFiles files) {
+        var now = java.time.LocalDate.now();
+        int date = now.getMonthValue() * 100 + now.getDayOfMonth();
+        if (date == 101) return "Happy new year!";
+        if (date == 1224) return "Merry X-mas!";
+        if (date == 1031) return "OOoooOOOoooo! Spooky!";
+        String words = files.text("minecraft/texts/splashes.txt");
+        if (words == null) return "";
+        List<String> choices = words.lines().map(String::trim)
+                .filter(s -> !s.isEmpty() && s.hashCode() != 125780783).toList();
+        if (choices.isEmpty()) return "";
+        return choices.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(choices.size()));
+    }
+
+    /** Hand the first title to the game without choosing a different splash or restarting the panorama. */
+    public static String titleSplash() {
+        InstantWindow e = open;
+        return e == null || e.closed || e.pack != null || e.frames == 0 ? null : e.splash;
+    }
+
+    public static float titleSpin() { return Instant.spin; }
 
     private void first(int width, int height, boolean full) {
         if (width < 1 || height < 1) return;
@@ -303,7 +338,7 @@ public final class InstantWindow {
     private void draw(int target) {
         if (gui == null) gui = NavGui.create(nav.vt);
         long now = System.nanoTime();
-        if (last != 0 && !Instant.paused) Instant.spin += .1f * 20 * Math.min(.2, (now - last) / 1e9);
+        if (last != 0 && !Instant.paused) Instant.spin = (Instant.spin + 2 * panoramaSpeed * Math.min(.2f, (now - last) * 1e-9f)) % 360;
         last = now;
         nav.size(fbW, fbH);
         if (nav.active()) {
@@ -337,12 +372,12 @@ public final class InstantWindow {
         return List.of(
                 new Target("singleplayer", demo ? "menu.playdemo" : "menu.singleplayer", cx - 100, y, 200),
                 new Target("multiplayer", demo ? "menu.resetdemo" : "menu.multiplayer", cx - 100, y + 24, 200),
-                new Target("online", "menu.online", cx - 100, y + 48, forge ? 98 : 200),
+                new Target("online", "menu.online", forge ? cx + 2 : cx - 100, y + 48, forge ? 98 : 200),
                 new Target("language", "icon/language", cx - 124, y + 84, 20),
                 new Target("options", "menu.options", cx - 100, y + 84, 98),
                 new Target("quit", "menu.quit", cx + 2, y + 84, 98),
                 new Target("accessibility", "icon/accessibility", cx + 104, y + 84, 20),
-                new Target("mods", "fml.menu.mods", cx + 2, y + 48, 98));
+                new Target("mods", "fml.menu.mods", cx - 100, y + 48, 98));
     }
 
     private void home() {
@@ -370,7 +405,7 @@ public final class InstantWindow {
             }
         }
         if (!splash.isEmpty() && !"true".equals(nav.opts.get("hideSplashTexts","false"))) gui.splash(splash, w);
-        gui.text("Minecraft 1.20.1" + (demo ? " Demo" : " (Modded)"), 2, h - 10, -1, true);
+        gui.text(version, 2, h - 10, -1, true);
         String copyright = nav.vt.tr("title.credits", "Copyright Mojang AB. Do not distribute!");
         gui.text(copyright, w - gui.width(copyright) - 2, h - 10, -1, true);
     }

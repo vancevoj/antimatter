@@ -405,6 +405,7 @@
     "memids.ResourceLocationMixin",
     "instant.SoundStart",
     "instant.MouseStart",
+    "instant.PanoramaAccess",
     "instant.TitleStart",
     "instant.ClientStart",
     "instant.DisplayStart",
