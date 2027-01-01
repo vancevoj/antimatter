@@ -291,6 +291,11 @@ final class NavUi {
     abstract static class W extends El {
         boolean active = true, visible = true;
 
+        void inRow(int left, int top) {
+            x = left;
+            y = top;
+        }
+
         void render(NavGui g, int mx, int my) {
         }
 
@@ -848,8 +853,7 @@ final class NavUi {
         void place(int top) {
             int x = screenW / 2 - 155;
             for (W c : children) {
-                c.x = x;
-                c.y = top;
+                c.inRow(x, top);
                 x += 160;
             }
         }

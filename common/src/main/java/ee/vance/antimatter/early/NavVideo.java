@@ -271,7 +271,7 @@ final class NavVideo extends Nav.Screen {
         for (int i = 0; i < Goal.ALL.size(); i++) {
             W b = new Big(Goal.ALL.get(i), GOALS[i]);
             all.add(b);
-            lower.add(new Lower(b, Goal.shift(Goal.ALL.get(i))));
+            lower.add(new Lower(b));
         }
         list.entries.add(row(all));
         list.entries.add(row(lower));
@@ -294,10 +294,13 @@ final class NavVideo extends Nav.Screen {
             h = Goal.height(list.itemHeight);
         }
 
-        /** A row has just put it where the third of three wide controls would stand. */
+        // The row can move for a click before its first render.
+        @Override void inRow(int left, int top) {
+            super.inRow(left + Goal.shift(goal), top);
+        }
+
         @Override
         void render(NavGui g, int mx, int my) {
-            x += Goal.shift(goal);
             draw(g, mx, my);
         }
 
@@ -323,21 +326,21 @@ final class NavVideo extends Nav.Screen {
     /** The part of a large button in the row below it. */
     private final class Lower extends W {
         final Big button;
-        final int shift;
 
-        Lower(W button, int shift) {
+        Lower(W button) {
             this.button = (Big) button;
-            this.shift = shift;
             w = button.w;
             h = this.button.h - list.itemHeight;
         }
 
+        @Override void inRow(int left, int top) {
+            button.inRow(left, top - list.itemHeight);
+            super.inRow(button.x, top);
+        }
+
         @Override
         void render(NavGui g, int mx, int my) {
-            x += shift;
             if (y >= list.y) return;   // the row above is still in view and has drawn all of it
-            button.x = x;
-            button.y = y - list.itemHeight;
             button.draw(g, mx, my);
         }
 
