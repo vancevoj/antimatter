@@ -19,7 +19,6 @@ join.advancements
 mem.lazyModels
 mem.lazyPrebake
 quit.guard
-quit.unload
 sim.hopper
 sim.recipes
 terrain.oled

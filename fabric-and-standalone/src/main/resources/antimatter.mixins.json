@@ -350,6 +350,8 @@
     "settings.InventoryDimmingMixin",
     "settings.BlurResourcesMixin",
     "settings.LoadingLookMixin",
+    "unloadyield.ChunkMapUnloadMixin",
+    "unloadyield.ServerUnloadMixin",
     "resolveonce.ModelBakeryResolveMixin",
     "fontprep.FontManagerMixin",
     "keypair.ServerKeyPairMixin",
