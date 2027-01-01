@@ -21,7 +21,6 @@ abstract class ParticleViewMixin {
         if (!Feature.OLED_PARTICLES.on() || !(p instanceof SingleQuadParticle q)) return true;
         var view = ((FrustumAccess) Minecraft.getInstance().levelRenderer).antimatter$view();
         if (view == null) return true;
-        var box = p.getBoundingBox().inflate(Math.max(1.0, q.getQuadSize(partial) * 1.5));
-        return view.isVisible(box) && !OledParticles.hidden(p, box);
+        return OledParticles.visible(p, p.getBoundingBox(), Math.max(1.0, q.getQuadSize(partial) * 1.5), view);
     }
 }
