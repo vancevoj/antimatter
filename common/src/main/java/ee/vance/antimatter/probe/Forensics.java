@@ -160,6 +160,33 @@ public final class Forensics {
         return mod;
     }
 
+    /**
+     * The mod whose work the thread is doing, by id, or null for Minecraft's own. A mod that only wraps a method of the game and has passed
+     * the call on is not it: everything inside would count for it, the drawing of the whole world for example.
+     */
+    public static String worker(StackTraceElement[] stack) {
+        boolean passedOn = false;
+        for (StackTraceElement e : stack) {
+            String m = e.getMethodName();
+            if (m.startsWith("mixinextras$bridge$") || m.contains("$mixinextras$wrapped$")) {
+                passedOn = true;
+                continue;
+            }
+            int dot = e.getClassName().lastIndexOf('.');
+            String mod = modOf(e);
+            if (mod == null && dot > 0 && "antimatter".equals(PACKAGE_TO_MOD.get(e.getClassName().substring(0, dot)))) mod = "antimatter";
+            if (mod == null || mod.equals("java") || mod.equals("fabricloader") || mod.equals("fabric-api") || mod.startsWith("fabric-")) continue;
+            if (!passedOn) return mod;
+            passedOn = false;
+        }
+        return null;
+    }
+
+    /** Learns which package belongs to which mod, if nobody has asked yet. */
+    public static void know() {
+        if (MOD_IDS.isEmpty()) ee.vance.antimatter.platform.Seam.modPackages(Forensics::registerMod);
+    }
+
     /** The first mod in the stack other than Minecraft and NeoForge (Antimatter included), else null. */
     static String owner(StackTraceElement[] stack) {
         for (StackTraceElement e : stack) {

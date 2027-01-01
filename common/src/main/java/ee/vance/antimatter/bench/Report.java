@@ -71,6 +71,8 @@ final class Report {
         fields.put("cpu", label(cpu));
         fields.put("threads", Machine.THREADS);
         if (Machine.TOTAL_RAM > 0) fields.put("ramMiB", Machine.TOTAL_RAM >> 20);
+        long free = freeRam();
+        if (free > 0) fields.put("ramFreeMiB", free >> 20);
         fields.put("heapMiB", Machine.MAX_HEAP >> 20);
         fields.put("gpu", label(Machine.glRenderer));
         fields.put("graphics", Machine.gpuKind.name());
@@ -95,6 +97,11 @@ final class Report {
         fields.put("changed", DeviceSettings.changed(mc));
         fields.put("distantLand", Feature.DISTANT_LAND.on());
         fields.put("resourcePacks", mc.getResourcePackRepository().getSelectedIds().size());
+    }
+
+    /** What the whole computer has left now: with next to nothing the system moves parts of the game to the disk, and frames wait for them. */
+    private static long freeRam() {
+        return java.lang.management.ManagementFactory.getOperatingSystemMXBean() instanceof com.sun.management.OperatingSystemMXBean os ? os.getFreeMemorySize() : 0;
     }
 
     /** The preset the settings are from, as its button is called. */
@@ -153,7 +160,7 @@ final class Report {
     }
 
     /** {@code phase}: the name the site knows for laps of the flight, or null. */
-    void test(String name, String phase, boolean shaders, Samples s, Load load, Causes why, long withPack) {
+    void test(String name, String phase, boolean shaders, Samples s, Load load, Causes why, ModTime mods, long withPack) {
         var row = s.values();
         load.into(row);
         row.putAll(why.values());
@@ -168,13 +175,29 @@ final class Report {
             }
             (shaders ? shaderLaps : laps).add(lap);
         }
+        mods.end();
+        row.put("modTime", mods.values());
         row.put("name", name);
         row.put("shaders", shaders);
         tests.add(row);
     }
 
+    /** What the player can do about a slow game, or null. */
+    String advice(Minecraft mc) {
+        return Advice.of(tests, Machine.MAX_HEAP / 1073741824.0, Machine.TOTAL_RAM / 1073741824.0, mc.options.getEffectiveRenderDistance(), Report::name);
+    }
+
+    private static String name(String mod) {
+        try {
+            return ModList.get().getModContainerById(mod).map(c -> c.getModInfo().getDisplayName()).filter(n -> !n.isBlank() && n.length() <= 40).orElse(mod);
+        } catch (RuntimeException | LinkageError e) {
+            return mod;
+        }
+    }
+
     String json(boolean removed) {
         fields.put("outcome", "complete");
+        fields.put("distance", Minecraft.getInstance().options.getEffectiveRenderDistance()); // 26.4.1 passes the setting on a moment after the world begins
         fields.put("cleanup", removed ? "removed" : "retained");
         fields.put("disabled", Arrays.stream(Feature.values()).filter(Guard::blocked).map(f -> f.id).toList());
         fields.put("failed", Arrays.stream(Feature.values()).filter(Guard::failed).map(f -> f.id).toList());
