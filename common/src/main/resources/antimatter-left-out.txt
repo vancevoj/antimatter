@@ -2,5 +2,4 @@ boot.gc
 boot.mixinFast
 boot.mixinFixed
 boot.modOrder
-boot.parallel
 join.advancements

@@ -43,7 +43,7 @@ interface Loader {
     }
 
     final class Forge implements Loader {
-        private static final List<String> LIBRARIES = List.of("fmlcore", "fmlloader", "eventbus", "forgespi", "mergetool", "securejarhandler", "maven-artifact");
+        private static final List<String> LIBRARIES = List.of("fmlcore", "fmlloader", "eventbus", "forgespi", "mergetool", "securejarhandler", "modlauncher", "maven-artifact");
         private final Path home, libraries;
         private final String forge, mcp;
         private final Map<String, String> fields = new HashMap<>();

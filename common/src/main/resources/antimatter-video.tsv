@@ -180,3 +180,4 @@ boot.split	true	Background loading
 boot.joinOverlap	true	Start joining during loading
 events.compiled	true	Event listeners
 events.route	true	Event routing
+boot.parallel	true	Parallel startup
