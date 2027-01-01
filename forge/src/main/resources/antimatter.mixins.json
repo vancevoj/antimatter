@@ -350,6 +350,7 @@
     "settings.InventoryDimmingMixin",
     "settings.BlurResourcesMixin",
     "settings.LoadingLookMixin",
+    "wgpar.GenerationSteps",
     "quitguard.CloseClient",
     "prewarm.CreativeWarmup",
     "dataload.DataLoadCheckMixin",

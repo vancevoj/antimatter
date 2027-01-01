@@ -2,8 +2,15 @@ package ee.vance.antimatter.worldgen;
 
 import ee.vance.antimatter.core.Feature;
 import ee.vance.antimatter.core.Guard;
+import ee.vance.antimatter.core.Log;
+import ee.vance.antimatter.sim.ForeignMixins;
+import net.minecraft.Util;
+import net.minecraft.world.level.chunk.ChunkAccess;
 
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.LongAdder;
+import java.util.function.Supplier;
 
 /**
  * Vanilla runs every chunk step through one "worldgen" mailbox: one step at a time, machine wide. Only biomes and
@@ -33,8 +40,60 @@ public final class ParallelSteps {
     }
 
     public static final LongAdder INLINE = new LongAdder();
+    private static volatile boolean checked;
 
     private ParallelSteps() {
+    }
+
+    /** Whether the step may leave the mailbox now (feature on, nobody else changes these steps). */
+    public static boolean active() {
+        if (!Feature.WORLDGEN_PARALLEL.on()) {
+            return false;
+        }
+        if (!checked) {
+            check();
+        }
+        return Feature.WORLDGEN_PARALLEL.on();
+    }
+
+    private static synchronized void check() {
+        if (checked) {
+            return;
+        }
+        try {
+            String other = ForeignMixins.touching(TASKS, Set.of("generate"));
+            if (other != null) {
+                Guard.disable(Feature.WORLDGEN_PARALLEL, "another mod changes the surface or carver step (" + other + ")");
+            }
+        } catch (Throwable t) {
+            Guard.fail(Feature.WORLDGEN_PARALLEL, t);
+        }
+        checked = true;
+    }
+
+    /** Structure starts too: needs this feature's mixins and the starts switch. */
+    public static boolean startsActive() {
+        return Feature.WORLDGEN_PARALLEL.on() && active();
+    }
+
+    /**
+     * Runs {@code body} (the vanilla step, which returns an already completed future) on the background pool.
+     * If the pool refuses the task, the step runs inline as vanilla would.
+     */
+    public static <T> CompletableFuture<T> offload(Supplier<CompletableFuture<T>> body, Step step) {
+        try {
+            return CompletableFuture.supplyAsync(() -> {
+                long t0 = System.nanoTime();
+                CompletableFuture<T> f = body.get();
+                step.ns.add(System.nanoTime() - t0);
+                step.count.increment();
+                return f;
+            }, Util.backgroundExecutor()).thenCompose(f -> f);
+        } catch (Throwable t) {
+            Guard.fail(Feature.WORLDGEN_PARALLEL, t);
+            INLINE.increment();
+            return body.get();
+        }
     }
 
     public static String line() {
@@ -49,5 +108,9 @@ public final class ParallelSteps {
             b.append(", inline fallbacks ").append(INLINE.sum());
         }
         return b.toString();
+    }
+
+    static void log(String s) {
+        Log.info(s);
     }
 }

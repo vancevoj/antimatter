@@ -17,4 +17,3 @@ mem.lazyModels
 mem.lazyPrebake
 sim.hopper
 sim.recipes
-worldgen.parallelSteps
