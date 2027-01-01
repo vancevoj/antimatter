@@ -5,10 +5,8 @@ import com.llamalad7.mixinextras.sugar.Local;
 import ee.vance.antimatter.core.Feature;
 import ee.vance.antimatter.cull.EntityCull;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -27,7 +25,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererCullMixin {
     @Shadow @Final private EntityRenderDispatcher entityRenderDispatcher;
-    @Shadow @Final private BlockEntityRenderDispatcher blockEntityRenderDispatcher;
 
     @Inject(method = "renderLevel", at = @At("HEAD"))
     private void antimatter$cullFrame(CallbackInfo ci) {
@@ -43,15 +40,6 @@ public abstract class LevelRendererCullMixin {
     @Inject(method = "renderSectionLayer", at = @At("HEAD"))
     private void antimatter$cullTerrainSeen(CallbackInfo ci) {
         EntityCull.terrainDrawn();
-    }
-
-    /** Block entities in drawn sections: NeoForge's per block entity frustum test, then the terrain layer proof. */
-    @ModifyExpressionValue(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/neoforged/neoforge/client/ClientHooks;isBlockEntityRendererVisible(Lnet/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/client/renderer/culling/Frustum;)Z"), require = 0)
-    private boolean antimatter$cullBlockEntity(boolean draw, @Local BlockEntity be) {
-        if (draw && Feature.ENTITY_CULL.on() && EntityCull.blockEntityHidden((LevelRenderer) (Object) this, blockEntityRenderDispatcher, be)) {
-            return false;
-        }
-        return draw;
     }
 
     @ModifyExpressionValue(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;shouldRender(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/culling/Frustum;DDD)Z"))
