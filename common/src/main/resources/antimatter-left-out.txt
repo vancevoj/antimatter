@@ -20,5 +20,4 @@ quit.guard
 sim.hopper
 sim.recipes
 terrain.oled
-ui.prewarm
 worldgen.parallelSteps

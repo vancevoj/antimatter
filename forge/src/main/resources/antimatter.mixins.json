@@ -350,6 +350,7 @@
     "settings.InventoryDimmingMixin",
     "settings.BlurResourcesMixin",
     "settings.LoadingLookMixin",
+    "prewarm.CreativeWarmup",
     "dataload.DataLoadCheckMixin",
     "dataload.WorldLoadCheckMixin",
     "atlascache.NativeImageAccess",

@@ -163,3 +163,4 @@ boot.resolveOnce	true	Reuse model resolution
 quit.unload	true	Unstick chunk saves
 boot.atlasCache	false	Texture atlas cache
 check.dataLoads	true	Data loading checks
+ui.prewarm	true	Prepare menus during world load
