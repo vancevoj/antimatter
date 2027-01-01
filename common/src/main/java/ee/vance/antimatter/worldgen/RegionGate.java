@@ -119,6 +119,10 @@ public final class RegionGate {
             if (other != null) {
                 Guard.disable(Feature.WORLDGEN_FEATURES, "another mod changes the features, light or spawn step (" + other + ")");
             }
+            String land = ForeignLand.first();
+            if (land != null) {
+                Guard.disable(Feature.WORLDGEN_FEATURES, "another mod has kinds of features or structures of its own (" + land + "), they are placed one after the other as in the game");
+            }
         } catch (Throwable t) {
             Guard.fail(Feature.WORLDGEN_FEATURES, t);
         }
