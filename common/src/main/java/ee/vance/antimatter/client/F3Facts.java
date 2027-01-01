@@ -37,7 +37,8 @@ public final class F3Facts {
         List<Fact> l = new ArrayList<>();
         l.add(new Fact("FPS", String.format(Locale.ROOT, "%.0f, 1%% low %.0f", s.fps(), s.low1())));
         l.add(new Fact("Frame", String.format(Locale.ROOT, "CPU %.2f ms, GPU %.2f ms", s.cpuMs(), s.gpuMs())));
-        l.add(new Fact("Chunks", chunks.get()));
+        String drawn = chunks.get();
+        if (Feature.TERRAIN.on() || !drawn.startsWith("0 ")) l.add(new Fact("Chunks", drawn)); // not when the game or another mod draws them
         if (Feature.ENTITY_CULL.on()) l.add(new Fact("Mobs", mobs.get()));
         l.add(new Fact("Preset", Goal.name(Goals.chosen(mc))));
         int scale = Feature.RENDER_SCALE.on() ? RenderScale.percent(false) : 100;
