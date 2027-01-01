@@ -1,8 +1,10 @@
 package ee.vance.antimatter.mixin.settings;
 
 import ee.vance.antimatter.client.ParentScreen;
+import ee.vance.antimatter.client.VersionLine;
 import ee.vance.antimatter.client.VideoList;
 import net.minecraft.client.Options;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
@@ -57,5 +59,15 @@ public abstract class VideoSettingsScreenMixin extends OptionsSubScreen implemen
     public void tick() {
         super.tick();
         if (list instanceof VideoList video) video.checkLiveOptions();
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.render(g, mouseX, mouseY, partialTick);
+        g.pose().pushPose();
+        g.pose().translate(4, height - 9, 0);
+        g.pose().scale(VersionLine.SIZE, VersionLine.SIZE, 1);
+        g.drawString(font, VersionLine.own(), 0, 0, VersionLine.COLOR, false);
+        g.pose().popPose();
     }
 }
