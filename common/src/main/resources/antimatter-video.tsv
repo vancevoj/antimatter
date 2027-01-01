@@ -158,3 +158,4 @@ mem.templates	true	Shared template positions
 mem.states	true	Block and fluid states
 mem.dfu	true	Cache structure upgrades
 join.keyPair	true	Early server key generation
+boot.fontPrep	true	Font loading

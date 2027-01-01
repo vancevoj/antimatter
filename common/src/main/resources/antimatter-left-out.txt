@@ -1,5 +1,4 @@
 boot.atlasCache
-boot.fontPrep
 boot.gc
 boot.instantFancy
 boot.joinOverlap
