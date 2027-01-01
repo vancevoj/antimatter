@@ -166,7 +166,11 @@ public final class ShaderFile {
                 Identifier id = Identifier.tryParse(x);
                 ShaderSource.CachedIncludeSource c = id == null ? null : source.getInclude(id);
                 if (c == null) return NONE;
-                ByteBuffer b = ShadercIncludeResult.create(c.includeResultPtr()).content();
+                // .content() scans for a NUL with no length bound (memByteBufferNT1),
+                // but the game's include buffers are allocated with memUTF8(..., false):
+                // wrap by the recorded length instead of scanning for a terminator.
+                ShadercIncludeResult r = ShadercIncludeResult.create(c.includeResultPtr());
+                ByteBuffer b = MemoryUtil.memByteBuffer(MemoryUtil.memGetAddress(r.address() + ShadercIncludeResult.CONTENT), (int) r.content_length());
                 return b == null ? NONE : Text.of(MemoryUtil.memUTF8(b));
             });
             if (i == NONE) return false;   // the game's own error message, please
