@@ -350,6 +350,8 @@
     "settings.InventoryDimmingMixin",
     "settings.BlurResourcesMixin",
     "settings.LoadingLookMixin",
+    "eventdispatch.OverlayPosts",
+    "eventdispatch.RenderPosts",
     "bootjoin.ConnectionHoldMixin",
     "bootjoin.JoinStartMixin",
     "bootjoin.WorldOpenJoinMixin",

@@ -178,3 +178,4 @@ boot.instantFancy	true	Early custom title screens
 boot.setupLock	true	Mod setup protection
 boot.split	true	Background loading
 boot.joinOverlap	true	Start joining during loading
+events.compiled	true	Event listeners

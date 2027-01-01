@@ -3,6 +3,5 @@ boot.mixinFast
 boot.mixinFixed
 boot.modOrder
 boot.parallel
-events.compiled
 events.route
 join.advancements
