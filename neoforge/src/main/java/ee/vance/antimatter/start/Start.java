@@ -338,6 +338,26 @@ public final class Start {
         }, readers);
     }
 
+    /** Minecraft 26.4 asks for one value more than 26.4.1 (names for graphics debuggers), so the values are matched by name. */
+    private static GpuDebugOptions debug(int level, boolean validation) {
+        try {
+            var parts = GpuDebugOptions.class.getRecordComponents();
+            Class<?>[] kinds = new Class<?>[parts.length];
+            Object[] values = new Object[parts.length];
+            for (int i = 0; i < parts.length; i++) {
+                kinds[i] = parts[i].getType();
+                values[i] = switch (parts[i].getName()) {
+                    case "logLevel" -> level;
+                    case "useValidationLayers" -> validation;
+                    default -> kinds[i] == int.class ? (Object) 0 : (Object) false;
+                };
+            }
+            return GpuDebugOptions.class.getDeclaredConstructor(kinds).newInstance(values);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("The graphics options of this Minecraft are not known", e);
+        }
+    }
+
     /** SDL as the game starts it (it does so again later, which changes nothing), then the first kind of graphics that works, in the game's order. */
     private void backend() throws Exception {
         RenderSystem.initRenderThread();
@@ -360,7 +380,7 @@ public final class Start {
             try {
                 b.loadLibrary();
                 loaded = true;
-                device = b.createDevice("Minecraft Java Edition", version(), new GpuDebugOptions(files.number("glDebugVerbosity", 1), false, args.containsKey("vulkanValidation"), false, false));
+                device = b.createDevice("Minecraft Java Edition", version(), debug(files.number("glDebugVerbosity", 1), args.containsKey("vulkanValidation")));
                 backend = b;
                 StartLog.log("graphics ready: " + b.getName());
                 Menus.vendor = device.getDeviceInfo().vendorName();

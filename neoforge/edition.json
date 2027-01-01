@@ -6,5 +6,9 @@
   "mixinextras": "0.5.3",
   "mixin": "sponge-mixin:0.16.4+mixin.0.8.7",
   "neoforge": "26.4.1.7-beta",
-  "neoforgeFrom": "26.4.1.0-beta"
+  "neoforgeFrom": "26.4.0.34-beta",
+  "worksOn": [
+    "26.4",
+    "26.4.1"
+  ]
 }
