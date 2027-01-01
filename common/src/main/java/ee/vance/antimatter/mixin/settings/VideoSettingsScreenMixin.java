@@ -1,9 +1,11 @@
 package ee.vance.antimatter.mixin.settings;
 
 import ee.vance.antimatter.client.ParentScreen;
+import ee.vance.antimatter.client.VersionLine;
 import ee.vance.antimatter.client.VideoList;
 import ee.vance.antimatter.early.VideoTabs;
 import net.minecraft.client.Options;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
@@ -55,6 +57,14 @@ abstract class VideoSettingsScreenMixin extends OptionsSubScreen implements Pare
     @Override
     public Screen antimatter$lastScreen() {
         return lastScreen;
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        super.extractRenderState(g);
+        g.pose().pushMatrix().translate(4, height - 9).scale(VersionLine.SIZE);
+        g.text(font, VersionLine.own(), 0, 0, VersionLine.COLOR, false);
+        g.pose().popMatrix();
     }
 
     /** The game writes "restart required" into its own header, which is not shown: ours says it (VideoList.refresh). */
