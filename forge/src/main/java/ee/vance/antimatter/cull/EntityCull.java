@@ -10,7 +10,6 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.ViewArea;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
-import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.core.BlockPos;
@@ -19,11 +18,9 @@ import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.phys.AABB;
 
-import java.lang.reflect.Method;
 
 /**
  * Entity occlusion by the terrain's own visibility ({@code render.entityCull}).
@@ -38,8 +35,8 @@ import java.lang.reflect.Method;
  * <p>Always drawn (vanilla decides alone): entities that can show through walls or beyond their box: glowing
  * (outline pass), custom outline rendering, a custom name (name tags draw see-through), players, the camera entity,
  * leashed entities (the leash reaches the holder), fishing hooks (the line reaches the player), display entities
- * (scaled far beyond their box), {@code noCulling} entities, and every entity whose renderer overrides
- * {@code shouldRender} (beams, attachments, modded visibility rules). A frame without a visible section list (another
+ * (scaled far beyond their box), {@code noCulling} entities, and renderers with custom visibility
+ * tests. The standard MobRenderer test is safe once the leash has been checked. A frame without a visible section list (another
  * terrain renderer, nothing compiled yet) culls nothing.
  */
 public final class EntityCull {
@@ -58,18 +55,6 @@ public final class EntityCull {
     private static long frames;
     private static double lastTested;
     private static double lastCulled;
-
-    private static final ClassValue<Boolean> PLAIN_RENDERER = new ClassValue<>() {
-        @Override
-        protected Boolean computeValue(Class<?> type) {
-            try {
-                Method m = type.getMethod("shouldRender", Entity.class, Frustum.class, double.class, double.class, double.class);
-                return m.getDeclaringClass() == EntityRenderer.class;
-            } catch (Throwable t) {
-                return false;
-            }
-        }
-    };
 
     private EntityCull() {
     }
@@ -102,6 +87,7 @@ public final class EntityCull {
                     ENTITY_RETRY.clear();
                     ENTITY_FAILS.clear();
                 }
+                if (ENTITY_HINT.size() > 4096) ENTITY_HINT.clear();
                 if (BE_RETRY.size() > 16384) {
                     BE_RETRY.clear();
                     BE_FAILS.clear();
@@ -123,7 +109,7 @@ public final class EntityCull {
                 return false;
             }
             frameTested++;
-            if (e.noCulling) {
+            if (e.noCulling || dispatcher.shouldRenderHitBoxes()) {
                 return false;
             }
             AABB box = e.getBoundingBoxForCulling();
@@ -201,17 +187,7 @@ public final class EntityCull {
     private static double lastBeTested;
     private static double lastBeCulled;
     // A renderer with either custom hook may use any distance. Keep its normal occlusion path.
-    private static final ClassValue<Boolean> STANDARD_RANGE = new ClassValue<>() {
-        @Override
-        protected Boolean computeValue(Class<?> type) {
-            try {
-                return type.getMethod("getViewDistance").getDeclaringClass() == BlockEntityRenderer.class
-                        && type.getMethod("shouldRender", BlockEntity.class, Vec3.class).getDeclaringClass() == BlockEntityRenderer.class;
-            } catch (ReflectiveOperationException | LinkageError | SecurityException ignored) {
-                return false;
-            }
-        }
-    };
+    private static final it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap ENTITY_HINT = new it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap();
 
     private static boolean slabStage(EntityRenderDispatcher dispatcher, Entity e, AABB box) {
         int id = e.getId();
@@ -219,11 +195,24 @@ public final class EntityCull {
         if (next != Integer.MIN_VALUE && pass < next) {
             return false;
         }
-        if (kind(dispatcher, e) == NEVER) {
+        int kind = kind(dispatcher, e);
+        if (kind == NEVER) {
             ENTITY_RETRY.put(id, pass + 64);
             return false;
         }
-        if (!prove(box.inflate(0.5))) {
+        // The old layer is only a search hint. Check the current camera, box,
+        // mesh revision and every block again, including immediately after a wall opens.
+        long hint = ENTITY_HINT.get(id);
+        PROOF.hintAxis = (int) (hint >>> 32) - 1;
+        PROOF.hintLayer = (int) hint;
+        boolean hidden;
+        try {
+            hidden = prove(box.inflate(0.5));
+        } finally {
+            PROOF.hintAxis = -1;
+        }
+        if (!hidden) {
+            ENTITY_HINT.remove(id);
             int fails = ENTITY_FAILS.get(id);
             ENTITY_FAILS.put(id, fails + 1);
             ENTITY_RETRY.put(id, pass + backoff(fails, id & 7)); // staggered, backing off
@@ -231,7 +220,10 @@ public final class EntityCull {
         }
         ENTITY_RETRY.remove(id);
         ENTITY_FAILS.remove(id);
-        boolean culled = occluded(dispatcher, e);
+        if (PROOF.wonAxis >= 0) {
+            ENTITY_HINT.put(id, ((long) (PROOF.wonAxis + 1) << 32) | (PROOF.wonLayer & 0xffffffffL));
+        }
+        boolean culled = hide(e, kind);
         if (culled) {
             frameSlabCulled++;
         }
@@ -239,7 +231,7 @@ public final class EntityCull {
     }
 
     static boolean standardRange(Class<?> type) {
-        return STANDARD_RANGE.get(type);
+        return RenderBounds.STANDARD_RANGE.get(type);
     }
 
     private static final int NEVER = 0;
@@ -251,7 +243,10 @@ public final class EntityCull {
      * its box (name tag, leash) when that is all that keeps it from being culled.
      */
     private static boolean occluded(EntityRenderDispatcher dispatcher, Entity e) {
-        int k = kind(dispatcher, e);
+        return hide(e, kind(dispatcher, e));
+    }
+
+    private static boolean hide(Entity e, int k) {
         if (k == CULL) {
             frameCulled++;
             return true;
@@ -357,7 +352,7 @@ public final class EntityCull {
             return false;
         }
         EntityRenderer<?> r = dispatcher.getRenderer(e);
-        return r != null && PLAIN_RENDERER.get(r.getClass()) && !ee.vance.antimatter.oled.OledEntities.sideEffects(r.getClass());
+        return r != null && RenderBounds.ORDINARY.get(r.getClass()) && !ee.vance.antimatter.oled.OledEntities.sideEffects(r.getClass());
     }
 
     /** The mark the last walk wrote into {@link #stamp}, and the list it walked (a still camera walks it once). */
