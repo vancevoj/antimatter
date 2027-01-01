@@ -13,6 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * frame lookups) cost nothing and nothing accumulates.
  */
 public final class Ids {
+    private static final int MAX_NAMESPACES = 8192;
     private static final int MAX_PATHS = 1_000_000;
     private static final ConcurrentHashMap<String, String> NAMESPACES = new ConcurrentHashMap<>();
     private static volatile ConcurrentHashMap<String, String> paths;
@@ -26,6 +27,19 @@ public final class Ids {
     }
 
     private Ids() {
+    }
+
+    public static String namespace(String s) {
+        String c = NAMESPACES.get(s);
+        if (c != null) {
+            return c;
+        }
+        if (NAMESPACES.size() >= MAX_NAMESPACES) {
+            return s;
+        }
+        String canonical = s.intern();
+        String prev = NAMESPACES.putIfAbsent(canonical, canonical);
+        return prev != null ? prev : canonical;
     }
 
     public static String path(String s) {

@@ -153,3 +153,4 @@ frame.blurCache	true	Cached menu blur
 gl.fullContext	false	Full OpenGL context
 boot.instantHome	false	Instant title screen
 boot.instantNav	true	Early menu navigation
+mem.ids	true	Shared identifiers
