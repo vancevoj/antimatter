@@ -1,8 +1,8 @@
 {
   "required": true,
   "minVersion": "0.8.5",
-  "package": "ee.vance.antimatter.mixin",
-  "plugin": "ee.vance.antimatter.mixin.AntimatterMixinPlugin",
+  "package": "rip.antimatter.mixin",
+  "plugin": "rip.antimatter.mixin.AntimatterMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "client": [
     "setuplock.DispenserBlockLockMixin",

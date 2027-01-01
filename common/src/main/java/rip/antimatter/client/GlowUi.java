@@ -1,0 +1,291 @@
+package rip.antimatter.client;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import rip.antimatter.core.Config;
+import rip.antimatter.early.Glow;
+import rip.antimatter.early.GlowSigns;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.OptionInstance;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.SpriteIconButton;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+
+import java.time.Duration;
+
+/** Draws the controls of Video Settings in the look of {@link Glow}. What they do, their keys and the narrator stay the game's. Render thread. */
+public final class GlowUi {
+    /** Our own screens that belong to Video Settings. */
+    public interface Room {
+    }
+
+    /** What every control carries for this look. */
+    public interface Look {
+        Glow.State antimatter$state();
+
+        OptionInstance<?> antimatter$option();
+
+        void antimatter$option(OptionInstance<?> option);
+
+        Tooltip antimatter$tip();
+
+        void antimatter$tip(Tooltip tip);
+    }
+
+    /** A button with several values. */
+    public interface Choice {
+        int antimatter$index();
+
+        int antimatter$count();
+
+        Component antimatter$name();
+    }
+
+    /** The words of an explanation. */
+    public interface Words {
+        Component antimatter$words();
+    }
+
+    private static final Duration DELAY = Duration.ofMillis(420);
+
+    private GlowUi() {
+    }
+
+    public static boolean on() {
+        return on(Minecraft.getInstance().screen);
+    }
+
+    public static boolean on(Screen s) {
+        if (s == null) return false;
+        // the shader add-on's screens open from Video Settings
+        return s instanceof VideoSettingsScreen || s instanceof Room || s.getClass().getName().startsWith("rip.antimatter.shaders.gui.") ? Config.themeSettings : Config.themeGame;
+    }
+
+    private static final class Pen implements Glow.Canvas {
+        private final Font font = Minecraft.getInstance().font;
+        private final float pixel;
+        /** All texts in one draw: over the world, where nothing else comes between. */
+        private final boolean together;
+        GuiGraphics g;
+        float z;
+
+        Pen(float pixel, boolean together) {
+            this.pixel = pixel;
+            this.together = together;
+        }
+
+        @Override
+        public void quad(float x0, float y0, float x1, float y1, int tl, int tr, int bl, int br) {
+            var m = g.pose().last().pose();
+            VertexConsumer v = g.bufferSource().getBuffer(RenderType.gui());
+            v.addVertex(m, x0, y0, z).setColor(tl);
+            v.addVertex(m, x0, y1, z).setColor(bl);
+            v.addVertex(m, x1, y1, z).setColor(br);
+            v.addVertex(m, x1, y0, z).setColor(tr);
+        }
+
+        @Override
+        public void text(String s, float x, float y, float scale, int argb) {
+            if (argb >>> 24 < 5) return;   // the game takes nearly nothing for all of it
+            g.pose().pushPose();
+            g.pose().translate(x, y, z);
+            if (scale != 1) g.pose().scale(scale, scale, 1);
+            if (together) font.drawInBatch(s, 0, 0, argb, false, g.pose().last().pose(), g.bufferSource(), Font.DisplayMode.NORMAL, 0, 15728880, font.isBidirectional());
+            else g.drawString(font, s, 0, 0, argb, false);
+            g.pose().popPose();
+        }
+
+        @Override
+        public int width(String s) {
+            return font.width(s);
+        }
+
+        @Override
+        public float pixel() {
+            return pixel;
+        }
+    }
+
+    private static Pen pen;
+
+    static Glow.Canvas pen(GuiGraphics g, float z) {
+        float pixel = (float) (1 / Minecraft.getInstance().getWindow().getGuiScale());
+        if (pen == null || pen.pixel != pixel) pen = new Pen(pixel, false);
+        pen.g = g;
+        pen.z = z;
+        return pen;
+    }
+
+    private static Pen world;
+
+    /** The performance overlay, drawn where the pose of {@code g} says. {@code scale}: of that pose. */
+    public static void overlay(GuiGraphics g, Glow.Overlay o, float scale) {
+        float pixel = (float) (1 / (Minecraft.getInstance().getWindow().getGuiScale() * scale));
+        if (world == null || world.pixel != pixel) world = new Pen(pixel, true);
+        world.g = g;
+        Glow.overlay(world, o);
+        g.flush();
+    }
+
+    private static Pen debug;
+
+    /** For what lies over the world at the scale of the pose. */
+    static Glow.Canvas over(GuiGraphics g) {
+        float pixel = (float) (1 / (Minecraft.getInstance().getWindow().getGuiScale() * g.pose().last().pose().m00()));
+        if (debug == null || debug.pixel != pixel) debug = new Pen(pixel, true);
+        debug.g = g;
+        debug.z = 0;
+        return debug;
+    }
+
+    /** How far the benchmark is, over its world. */
+    public static void benchmark(GuiGraphics g) {
+        float part = rip.antimatter.bench.Bench.part();
+        if (part < 0) return;
+        rip.antimatter.early.GlowBench.progress(over(g), rip.antimatter.bench.Bench.words(), part, g.guiWidth());
+        g.flush();
+    }
+
+    static Glow.State state(AbstractWidget w) {
+        return ((Look) w).antimatter$state();
+    }
+
+    static boolean hot(AbstractWidget w) {
+        var mc = Minecraft.getInstance();
+        double to = 1 / mc.getWindow().getGuiScale();
+        float x = (float) (mc.mouseHandler.xpos() * to), y = (float) (mc.mouseHandler.ypos() * to);
+        Glow.pointer(x, y, mc.isWindowActive() || x != 0 || y != 0);   // the title screen has no room of ours that says so
+        return w.isHovered() || w.isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard();
+    }
+
+    /** Behind everything, once per picture. */
+    public static void room(GuiGraphics g, int w, int h, int mouseX, int mouseY) {
+        Glow.frame(mouseX, mouseY, Minecraft.getInstance().isWindowActive() || mouseX != 0 || mouseY != 0);
+        Glow.room(pen(g, 0), w, h);
+        g.flush();
+    }
+
+    // ---- the game's controls
+
+    public static String key(OptionInstance<?> o) {
+        return o != null && o.caption.getContents() instanceof TranslatableContents t ? t.getKey() : "";
+    }
+
+    /** "Name: Value" without its name. The languages of the game write the colon in several ways. */
+    private static String value(String all, String name) {
+        if (!all.startsWith(name)) return all;
+        int i = name.length();
+        while (i < all.length() && (Character.isWhitespace(all.charAt(i)) || Character.isSpaceChar(all.charAt(i)) || all.charAt(i) == ':' || all.charAt(i) == '\uff1a')) i++;
+        return all.substring(i);
+    }
+
+    /** The button is a plate with words on it, nothing else. In our own rooms all of them are. */
+    private static boolean whole(AbstractWidget b) {
+        if (b.getClass() == Button.class) return true;
+        Screen s = Minecraft.getInstance().screen;
+        return !(b instanceof SpriteIconButton) && s != null && (s instanceof VideoSettingsScreen || s instanceof Room || s.getClass().getName().startsWith("rip.antimatter."));
+    }
+
+    public static boolean button(AbstractWidget b, GuiGraphics g) {
+        if (!on()) return false;
+        var o = ((Look) b).antimatter$option();
+        String key = key(o);
+        explain(b, key);
+        Glow.Canvas c = pen(g, 0);
+        if (b instanceof CycleButton<?> button) {
+            Choice k = (Choice) button;
+            String name = k.antimatter$name().getString();
+            if (button.getValue() instanceof Boolean yes) {
+                Glow.toggle(c, state(b), b.getX(), b.getY(), b.getWidth(), b.getHeight(), name, GlowSigns.of(key), yes, b.active, hot(b), false);
+            } else {
+                Glow.choice(c, state(b), b.getX(), b.getY(), b.getWidth(), b.getHeight(), name, value(b.getMessage().getString(), name), GlowSigns.of(key),
+                        k.antimatter$index(), k.antimatter$count(), b.active, hot(b), false);
+            }
+        } else if (b instanceof AbstractButton button && !whole(b)) {   // it puts its own symbol and words on the plate
+            Glow.button(c, state(b), b.getX(), b.getY(), b.getWidth(), b.getHeight(), "", b.active, hot(b));
+            g.flush();
+            button.renderString(g, Minecraft.getInstance().font, b.active ? -1 : 0xFF7A7A7A);
+        } else {
+            String all = b.getMessage().getString();
+            int cut = all.indexOf(": ");
+            if (cut <= 0) {
+                Glow.button(c, state(b), b.getX(), b.getY(), b.getWidth(), b.getHeight(), all, b.active, hot(b));
+            } else {   // the add-on's own buttons
+                String name = all.substring(0, cut), v = all.substring(cut + 2);
+                if (v.equalsIgnoreCase("on") || v.equalsIgnoreCase("off")) Glow.toggle(c, state(b), b.getX(), b.getY(), b.getWidth(), b.getHeight(), name, null, v.equalsIgnoreCase("on"), b.active, hot(b), false);
+                else Glow.choice(c, state(b), b.getX(), b.getY(), b.getWidth(), b.getHeight(), name, v, null, 0, 0, b.active, hot(b), false);
+            }
+        }
+        g.flush();
+        return true;
+    }
+
+    public static boolean slider(AbstractWidget b, GuiGraphics g, double at) {
+        if (!on()) return false;
+        var o = ((Look) b).antimatter$option();
+        String key = key(o), all = b.getMessage().getString(), name = o != null ? o.caption.getString() : all.indexOf(": ") > 0 ? all.substring(0, all.indexOf(": ")) : all;
+        explain(b, key);
+        Glow.slider(pen(g, 0), state(b), b.getX(), b.getY(), b.getWidth(), b.getHeight(), name, name.equals(all) ? "" : value(all, name), GlowSigns.track(key), (float) at, b.active, hot(b));
+        g.flush();
+        return true;
+    }
+
+    /** A setting that is the game's own says so first, and has an explanation even where the game gives none. On the first page one plain sentence is enough. */
+    private static void explain(AbstractWidget w, String key) {
+        if (!key.startsWith("options.")) return;
+        Look l = (Look) w;
+        Tooltip t = w.getTooltip();
+        if (t != null && t == l.antimatter$tip()) return;
+        String simple = rip.antimatter.early.VideoPages.help(key);
+        Tooltip n = Tooltip.create(simple != null ? Component.literal(simple) : vanilla(t == null ? Component.translatableWithFallback("antimatter.vanilla." + key, "") : ((Words) t).antimatter$words()));
+        l.antimatter$tip(n);
+        w.setTooltip(n);
+        w.setTooltipDelay(DELAY);
+    }
+
+    static Component vanilla(Component words) {
+        var all = Component.empty().append(Component.translatableWithFallback("antimatter.vanilla", "Vanilla Minecraft setting").withColor(0xFFFFFF));
+        return words.getString().isEmpty() ? all : all.append("\n").append(Component.empty().withColor(0xAEB4C0).append(words));
+    }
+
+    // ---- pictures of the game that are replaced here
+
+    /** Scroll bar and search field. True if it was one of them. */
+    public static boolean sprite(GuiGraphics g, String path, int x, int y, int w, int h) {
+        switch (path) {
+            case "widget/scroller_background" -> {
+                barY = y;
+                barH = h;
+            }
+            case "widget/scroller" -> Glow.scroller(pen(g, 0), x, barY, barH, y, h);
+            case "widget/text_field", "widget/text_field_highlighted" -> Glow.field(pen(g, 0), FIELD, x, y, w, h, path.endsWith("highlighted"));
+            default -> {
+                return false;
+            }
+        }
+        g.flush();
+        return true;
+    }
+
+    private static final Glow.State FIELD = new Glow.State();
+    private static int barY, barH;
+
+    public static void panel(GuiGraphics g, int x, int y, int w, int h, int z) {
+        Glow.panel(pen(g, z), x - 5, y - 5, w + 10, h + 9);
+        g.flush();
+    }
+
+    public static void rule(GuiGraphics g, int x, int y, int w) {
+        Glow.rule(pen(g, 0), x, y, w);
+        g.flush();
+    }
+}

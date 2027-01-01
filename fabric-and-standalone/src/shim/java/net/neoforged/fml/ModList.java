@@ -25,7 +25,7 @@ public final class ModList {
     private final Map<String, IModFileInfo> files = new LinkedHashMap<>();
 
     private ModList() {
-        for (var m : ee.vance.antimatter.plain.Plain.mods()) {
+        for (var m : rip.antimatter.plain.Plain.mods()) {
             File f = new File(m.path());
             f.mods = List.of(new Info(m.id(), m.name(), m.version(), f));
             files.put(m.id(), f);

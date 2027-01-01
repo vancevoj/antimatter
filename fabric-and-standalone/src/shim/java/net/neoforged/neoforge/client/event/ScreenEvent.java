@@ -6,9 +6,9 @@ public abstract class ScreenEvent extends net.neoforged.bus.api.Event {
     public net.minecraft.client.gui.screens.Screen getScreen() { return screen; }
     public abstract static class Init extends ScreenEvent {
         protected Init(net.minecraft.client.gui.screens.Screen screen) { super(screen);  }
-        public void addListener(net.minecraft.client.gui.components.events.GuiEventListener l) { ee.vance.antimatter.plain.PlainHooks.addWidget(getScreen(), l); }
+        public void addListener(net.minecraft.client.gui.components.events.GuiEventListener l) { rip.antimatter.plain.PlainHooks.addWidget(getScreen(), l); }
         public java.util.List<net.minecraft.client.gui.components.events.GuiEventListener> getListenersList() { return new java.util.ArrayList<>(getScreen().children()); }
-        public void removeListener(net.minecraft.client.gui.components.events.GuiEventListener l) { ee.vance.antimatter.plain.PlainHooks.removeWidget(getScreen(), l); }
+        public void removeListener(net.minecraft.client.gui.components.events.GuiEventListener l) { rip.antimatter.plain.PlainHooks.removeWidget(getScreen(), l); }
         public static class Pre extends Init implements net.neoforged.bus.api.ICancellableEvent {
             public Pre(net.minecraft.client.gui.screens.Screen screen) { super(screen); }
         }

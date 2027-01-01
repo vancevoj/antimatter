@@ -19,7 +19,7 @@ public final class Link {
                     if (!e.getName().endsWith(".class") || e.getName().startsWith("META-INF/")) continue;
                     ClassNode c = new ClassNode();
                     new ClassReader(z.getInputStream(e).readAllBytes()).accept(c, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-                    if (names != null && !c.name.startsWith("ee/vance/")) continue; // our own versions of game classes are what is asked about
+                    if (names != null && !c.name.startsWith("rip/antimatter/")) continue; // our own versions of game classes are what is asked about
                     ALL.putIfAbsent(c.name, c);
                     if (names != null) names.add(c.name);
                 }
@@ -51,7 +51,7 @@ public final class Link {
         read(a[0], ours);
         read(a[1], null);
         for (String n : ours) {
-            if (n.startsWith("antimatter-game") || !n.startsWith("ee/vance/")) continue;
+            if (n.startsWith("antimatter-game") || !n.startsWith("rip/antimatter/")) continue;
             ClassNode c = ALL.get(n);
             Set<String> bad = new TreeSet<>();
             for (MethodNode m : c.methods) for (AbstractInsnNode i : m.instructions) {
@@ -67,7 +67,7 @@ public final class Link {
                     if (r[1] != null && Boolean.FALSE.equals(has(o, (String) r[1], (String) r[2], (boolean) r[3]))) bad.add(o.substring(o.lastIndexOf('/') + 1) + "." + r[1]);
                 }
             }
-            if (!bad.isEmpty()) System.out.println(n.replace("ee/vance/antimatter/", "") + ": " + String.join(", ", bad));
+            if (!bad.isEmpty()) System.out.println(n.replace("rip/antimatter/", "") + ": " + String.join(", ", bad));
         }
     }
 }

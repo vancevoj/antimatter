@@ -4,7 +4,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.141'
 }
 
-group = 'ee.vance.antimatter'
+group = 'rip.antimatter'
 version = "${minecraft_version}-${mod_version}"
 base {
     archivesName = 'antimatter'
@@ -59,7 +59,7 @@ sourceSets.main.compileClasspath += sourceSets.early.output
 // Give it only the labels and switch defaults it needs to draw the same menu.
 def videoLabels = tasks.register('videoLabels') {
     def en = file('src/main/resources/assets/antimatter/lang/en_us.json')
-    def features = file('src/main/java/ee/vance/antimatter/core/Feature.java')
+    def features = file('src/main/java/rip/antimatter/core/Feature.java')
     def catalog = layout.buildDirectory.file('video/antimatter-video.tsv')
     inputs.files(en, features)
     outputs.file(catalog)

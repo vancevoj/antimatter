@@ -1,4 +1,4 @@
-package ee.vance.antimatter.install;
+package rip.antimatter.install;
 
 import org.objectweb.asm.*;
 import org.objectweb.asm.commons.ClassRemapper;

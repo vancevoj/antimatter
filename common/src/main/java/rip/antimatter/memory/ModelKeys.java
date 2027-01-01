@@ -1,0 +1,86 @@
+package rip.antimatter.memory;
+
+import com.mojang.math.Transformation;
+import rip.antimatter.core.Feature;
+import rip.antimatter.core.ForeignPatches;
+import rip.antimatter.core.Guard;
+import rip.antimatter.core.Log;
+import net.minecraft.client.renderer.block.model.Variant;
+import net.minecraft.client.resources.model.BlockModelRotation;
+import net.minecraft.resources.ResourceLocation;
+
+import java.lang.reflect.Constructor;
+import java.util.Arrays;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * LazyModels visits pure models in increasing order before invoking any custom bakers. The first
+ * occurrence of an immutable Variant supplies its bake key to putIfAbsent. Repeats of that same
+ * object cannot become an earlier owner. Different variants still compete by the actual key.
+ */
+final class ModelKeys {
+    private final IdentityHashMap<Object, Boolean> seen;
+    private boolean active = true;
+    private int repeats;
+
+    ModelKeys(IdentityHashMap<Object, Boolean> scratch, List<Transformation> rotations) {
+        scratch.clear();
+        seen = scratch;
+        // Custom transformations may hold a matrix their creator can still change.
+        for (Transformation rotation : rotations) {
+            seen.put(rotation, Boolean.FALSE);
+        }
+    }
+
+    static ModelKeys start(IdentityHashMap<Object, Boolean> scratch, Class<?> key) {
+        if (!Feature.BOOT_MODEL_KEYS.on()) {
+            return null;
+        }
+        try {
+            var bakery = ForeignPatches.registered(key.getEnclosingClass().getName());
+            if (bakery.stream().noneMatch(m -> m.getClassName().equals("rip.antimatter.mixin.memlazy.ModelBakeryLazyMixin"))) {
+                Guard.disable(Feature.BOOT_MODEL_KEYS, "bakery hook metadata unavailable");
+                return null;
+            }
+            for (Class<?> type : List.of(key, Variant.class, Transformation.class, BlockModelRotation.class, ResourceLocation.class)) {
+                for (var mixin : ForeignPatches.registered(type.getName())) {
+                    if (!mixin.getClassName().startsWith("rip.antimatter.mixin.")) {
+                        Guard.disable(Feature.BOOT_MODEL_KEYS, "other mixin on " + type.getName() + " (" + mixin.getClassName() + ")");
+                        return null;
+                    }
+                }
+            }
+            return new ModelKeys(scratch, Arrays.stream(BlockModelRotation.values()).map(BlockModelRotation::getRotation).toList());
+        } catch (Throwable t) {
+            Guard.fail(Feature.BOOT_MODEL_KEYS, t);
+            return null;
+        }
+    }
+
+    boolean indexed(Variant variant, Constructor<?> key, Map<Object, Integer> owners) {
+        if (!active || variant == null || variant.getClass() != Variant.class) {
+            return false;
+        }
+        try {
+            if (!seen.containsKey(variant.getRotation()) || seen.put(variant, Boolean.TRUE) == null) {
+                return false;
+            }
+            repeats++;
+            return true;
+        } catch (Throwable t) {
+            active = false;
+            Guard.fail(Feature.BOOT_MODEL_KEYS, t);
+            return false;
+        }
+    }
+
+    void report() {
+        try {
+            Log.info("Model keys: " + repeats + " repeated variants");
+        } catch (Throwable t) {
+            Guard.fail(Feature.BOOT_MODEL_KEYS, t);
+        }
+    }
+}
