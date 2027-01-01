@@ -1,8 +1,12 @@
 # Antimatter changelog
 
-## Next version | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+## 0.6.4 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
 
 - Distant Land: floating islands, sky builds and bridges hang in the air in the distance, with the land below them. Until now everything thicker than four blocks was drawn as a pillar down to the ground, and thinner things were missing. Pillars that are already stored disappear when you come near them once. ([#10](https://github.com/vancevoj/antimatter/issues/10))
+- Distant Land: overhangs, arches, cliff shelves and islands above each other hang in the air too, and the ground goes on below them. They were walls and towers, most of all in amplified worlds. It is dark under them, as in the game.
+- Distant Land: land you have not been to is shaped the way the game will make it. In an amplified world 96 percent of it is within one block of the height you find there (75 percent before), and the floating islands of such a world can be seen from afar.
+- Distant Land: cliffs keep their edge in the distance, light woods no longer turn into meadows, trees over a cliff are no green towers, and high walls no longer have snow or grass mixed into all of their height.
+- Distant Land: these shapes are there on every detail level, on Low for about the first thousand blocks. Ultra shows single blocks 38 percent farther than before, and costs more for it.
 - Frame Generation: the picture no longer freezes when the graphics card is the limit. Every real frame that was not finished in time was replaced by the next one, so none of them reached the screen. If nothing should ever be shown for a second again, Frame Generation turns itself off. ([#12](https://github.com/vancevoj/antimatter/issues/12))
 - Fabric: Essential works next to Antimatter, and so do other mods that add their patches late. Antimatter loaded a class of the game before they had their turn. ([#11](https://github.com/vancevoj/antimatter/issues/11))
 - Video Settings: in a small window, such as the one the game starts with, the presets keep their full size. They were squeezed into one row.
@@ -12,18 +16,30 @@
 - World generation: when another mod has kinds of features or structures of its own, they are placed one after the other again, as in the game. Antimatter places those of several chunks at once, which gives exactly the same land with the game's own kinds, but code of other mods may not be made for it.
 - Immersive Portals and BrokenPortals work next to Antimatter. With Immersive Portals the game crashed at the start, with BrokenPortals ice, colored glass and tinted glass disappeared while a portal was in view ([#14](https://github.com/vancevoj/antimatter/issues/14)). These mods draw the world once more for every portal in view, so the parts of Antimatter that count on one view in a frame leave the drawing to the game while one of them is installed. Loading, lighting, ticks and memory stay as fast.
 - The files for Minecraft 26.4.1 also run on Minecraft 26.4, on Fabric and on NeoForge (26.4.0.34-beta or newer).
-- Distant Land: overhangs, arches, cliff shelves and islands above each other hang in the air too, and the ground goes on below them. They were walls and towers, most of all in amplified worlds. It is dark under them, as in the game.
-- Distant Land: land you have not been to is shaped the way the game will make it. In an amplified world 96 percent of it is within one block of the height you find there (75 percent before), and the floating islands of such a world can be seen from afar.
-- Distant Land: cliffs keep their edge in the distance, light woods no longer turn into meadows, trees over a cliff are no green towers, and high walls no longer have snow or grass mixed into all of their height.
-- Distant Land: these shapes are there on every detail level, on Low for about the first thousand blocks. Ultra shows single blocks 38 percent farther than before, and costs more for it.
-- Best Graphics reacts much faster. In a simulation of six computers it found the best picture for the monitor's refresh rate in 3 to 6 seconds instead of 16 to 40, and came back after a heavy place in less than a quarter of the time. With a lot of room everything there is room for goes up at once. As before, Custom lights up as soon as you change a setting yourself.
+- Best Graphics reaches the refresh rate of your monitor in a few seconds, also with shaders and Distant Land. When frames are late the picture gets a little smaller for a moment and is enlarged and sharpened, and it has every pixel again as soon as there is time. Shader packs keep their shadows, which they lost before.
+- Best Graphics: every setting it adjusts has a lock. Change a setting and it stays as you set it, while everything else keeps adjusting around it. Click a lock to keep a value or to give it back, or use Unlock All. Before, any change turned the preset into Custom. If you lock Max Framerate, Best Graphics aims at that instead of your monitor.
+- New setting Anti-Aliasing, under Display: land in the distance, most of all snow, no longer flickers or looks coarse while you move. Every picture is joined with the ones before it. Default and Best Graphics turn it on with a graphics card of its own, Performance leaves it off because it costs a little. It works with Antimatter Cinema and Antimatter Vivid too, other shader packs bring their own.
+- New setting Color, under Effects & GUI: Antimatter's menus, its loading screen and Stats in any color instead of white. Click one of ten, or type a hex code. It is seen at once, and also in all of Minecraft's menus if Theme in All Menus is on.
+- Show FPS on the first page now switches between Off, FPS and Stats. Stats is the overlay that was called Performance.
+- Video Settings are easier to read: more room below the presets and a line that says what the chosen one does. Clouds are on the Graphics page, Particles on Effects & GUI, and every page has clear sections.
+- Distant Land: ice has the same color as the ice of the chunks around you, with and without shader packs. A straight line showed where one ended and the other began.
+- Distant Land: the outer islands of the End no longer disappear when you stand low on the main island. ([#17](https://github.com/vancevoj/antimatter/issues/17))
+- Distant Land: trees on floating islands high above water no longer have a thin green line below them. It went down to the water and was gone when you came closer. Land that is already stored is right at once too.
+- Distant Land takes itself back in one step when it costs too much, and not in many over 20 seconds. Its edge glides to the new distance, so mountains no longer vanish from one moment to the next. What it costs is measured with fewer frames.
 - Video Settings show the name and the installed version of Antimatter in small text at the bottom left.
 - 26.4.1 with Fabric API and any other mod: new chunks are unpacked beside the picture again. One of Fabric API's own patches had switched that off, although it has nothing to do with it.
 - The Benchmark writes down the right render distance on 26.4.1.
 - NeoForge 1.21.1: no more "Unknown dependency override target with id klf" at the start when KotlinLangForge is installed. Antimatter asked NeoForge to sort it behind itself, but it is a library and NeoForge does not sort those.
 - New setting Loading Screen Fade, off by default, under Effects & GUI: the loading screen of a resource pack, also of one from a server, fades in and out as in Minecraft. Off closes it the moment loading is done, as before. The start of the game stays as quick as it is.
 - The Benchmark measures which mods take the time in each test, and for a game that is slow or stutters its result says what helps most: more memory, a mod that is in the way, other programs, the graphics driver or a lower Render Distance. The report also has the free memory of the computer and how often a long frame waited for the screen.
+- 26.4.1: the game no longer crashes now and then while it loads shaders, at the start or when a server sends a resource pack. Antimatter read past the end of a text there. ([#20](https://github.com/vancevoj/antimatter/issues/20), [Shaders #10](https://github.com/vancevoj/antimatter-shaders/issues/10))
+- 1.21.1: the game starts again next to Petrol Parks, and next to every other mod that changes the color of grass, leaves and water in the same place. ([#21](https://github.com/vancevoj/antimatter/issues/21))
+- 26.4.1: the keys of Antimatter Shaders stay as you set them after a restart. Set them once more after this update, the old file no longer has them. ([#22](https://github.com/vancevoj/antimatter/issues/22))
+- When only Antimatter was updated and Antimatter Shaders is too old for it, the game says so at the start. Update both together.
 - Accelerated Rendering is named at the start among the mods that do the same job as Antimatter.
+- 1.21.1: GGTU's frame generation no longer turns itself off next to Antimatter. It uses more textures at once than Minecraft keeps track of and counted on Iris to make room for them. Antimatter does that now. Leave it off together with a shader pack for now: your hand and the animals are not drawn in the right place then. ([#16](https://github.com/vancevoj/antimatter/issues/16))
+- An active sculk sensor no longer makes the walls around it shine while everything else is dark. Minecraft gives the blocks beside a block that glows by itself its full brightness, now they get the light it really gives. This helps without shaders too.
+- The FPS overlay counts uneven frames right. With VSync on 1.21.1 it could show 22 percent less than there really were, although the screen got a new picture every time.
 
 ## 0.6.3 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
 
