@@ -319,6 +319,8 @@ public final class Bench {
                 if (t.row != null && first(at)) row = new Samples(spread(at) * SECOND);
                 load = new Report.Load();
                 causes = new Causes();
+                if (mods != null) mods.end();
+                mods = ModTime.of(Thread.currentThread());
                 worked = -1;
                 collections = Report.Load.gc(false);
                 timed = GpuTimer.lastSampleFrame();
@@ -341,7 +343,7 @@ public final class Bench {
                         finish(mc, false, "The shader pack did not stay on, so this run does not count.");
                         return;
                     }
-                    report.test(t.row, t.phase, t.pack, lap, load, causes, withPack);
+                    report.test(t.row, t.phase, t.pack, lap, load, causes, mods, withPack);
                     row.append(lap);
                     if ("automatic".equals(t.phase)) firstLap = lap.average();
                     if ("repeat".equals(t.phase)) restless = differ(firstLap, lap.average());
@@ -415,12 +417,13 @@ public final class Bench {
     }
 
     private Causes causes;
+    private ModTime mods;
     private long worked, collections, timed;
 
     /** What this frame waited for, as far as the numbers tell. */
     private void why(long ns) {
         long cpu = Report.Load.thread(), gc = Report.Load.gc(false);
-        causes.frame(FrameTimeline.frameIndex(), ns, worked < 0 || cpu < 0 ? -1 : cpu - worked, gc != collections);
+        causes.frame(FrameTimeline.frameIndex(), ns, worked < 0 || cpu < 0 ? -1 : cpu - worked, gc != collections, Math.max(0, System.nanoTime() - FrameTimeline.submit()));
         worked = cpu;
         collections = gc;
         long sample = GpuTimer.lastSampleFrame();
@@ -449,6 +452,7 @@ public final class Bench {
         run = null;
         FrameTimeline.watcher = null;
         FrameHooks.wanted = false;
+        if (mods != null) mods.end();
         boolean removed = false;
         try {
             if (packOn) Addon.select(Pack.COPY, false);
@@ -497,6 +501,7 @@ public final class Bench {
         r.facts.add(new String[]{"Quality", quality(BenchGame.quality(mc))});
         r.facts.add(new String[]{"Shaders", shaders ? "Sildur's Vibrant v2.03 Medium" : "None"});
         if (restless) r.note = "The two flights differ a lot, so something else was using the computer.";
+        else r.note = report.advice(mc);
         r.json = report.json(removed);
         return r;
     }

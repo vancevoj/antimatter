@@ -12,18 +12,18 @@ final class Causes {
     private static final int RING = 32;
     /** A frame that takes this many times the usual one counts as long. */
     private static final double LONG = 1.8;
-    private final long[] index = new long[RING], took = new long[RING], worked = new long[RING], drew = new long[RING];
+    private final long[] index = new long[RING], took = new long[RING], worked = new long[RING], drew = new long[RING], handed = new long[RING];
     private final boolean[] collected = new boolean[RING], late = new boolean[RING];
     private double usual;
     private long frames, work, timed, bound, graphics;
-    private int long_, byCollector, byGraphics, byThread, byWaiting;
+    private int long_, byCollector, byGraphics, byThread, byWaiting, atScreen;
 
     Causes() {
         java.util.Arrays.fill(index, -1);
     }
 
-    /** A frame is over. {@code cpu}: what the game's thread worked in it, below 0 where that is not known. {@code gc}: the collector ran. */
-    void frame(long number, long ns, long cpu, boolean gc) {
+    /** A frame is over. {@code cpu}: what the game's thread worked in it, below 0 where that is not known. {@code gc}: the collector ran. {@code swap}: how long handing it to the screen took. */
+    void frame(long number, long ns, long cpu, boolean gc, long swap) {
         if (ns <= 0) return;
         int i = (int) (number & RING - 1);
         close(i);
@@ -31,6 +31,7 @@ final class Causes {
         took[i] = ns;
         worked[i] = cpu;
         drew[i] = 0;
+        handed[i] = swap;
         collected[i] = gc;
         late[i] = frames > 30 && ns > LONG * usual;
         usual = frames == 0 ? ns : usual + (Math.min(ns, 4 * usual) - usual) * (frames < 100 ? .1 : .02);
@@ -55,7 +56,10 @@ final class Causes {
         if (collected[i]) byCollector++;
         else if (drew[i] >= .7 * took[i]) byGraphics++;
         else if (worked[i] >= .7 * took[i]) byThread++;
-        else byWaiting++;
+        else {
+            byWaiting++;
+            if (handed[i] >= .5 * took[i]) atScreen++; // the driver or the screen was not ready for it; otherwise something took the processor away
+        }
     }
 
     Map<String, Object> values() {
@@ -71,6 +75,7 @@ final class Causes {
         out.put("longGraphics", byGraphics);
         out.put("longThread", byThread);
         out.put("longWaiting", byWaiting);
+        out.put("longAtScreen", atScreen);
         return out;
     }
 }
