@@ -7,14 +7,16 @@ import java.util.Arrays;
  * the graphics card worked on a frame, not how far apart the frames were: with VSync those are always equally far apart, however much
  * room there is.
  *
- * <p>Too much work is answered within two seconds, by the setting that hides the change best. More is only tried after a while in which
- * even the hardest second had room for it, and a step that turned out too dear is not taken again for minutes, each time longer.
+ * <p>Too much work is answered within two seconds, by the setting that hides the change best. More is tried as soon as the last seconds all
+ * had room for it, and the more room there is, the more goes up at once. A step that turned out too dear is not taken again for a while, each time longer.
  */
 public final class Reach {
     /** Shares of the time a frame has: filled up to here, too much from here on, far too much. The rest is what keeps the slowest frames in time. */
     public static final double FULL = .78, HIGH = .92, FAR = 1.12;
     /** Seconds: calm before a step up, rest after any change, and how long a step stays forbidden at first and at most. */
-    static final int CALM = 8, REST = 5, FIRST = 90, LONGEST = 3600;
+    static final int CALM = 3, REST = 2, FIRST = 30, LONGEST = 3600;
+    /** With less than this share of the time in use, everything there is room for goes up at once, not one step after the other. */
+    static final double AMPLE = .6;
     private static final int MEMORY = 20;
 
     private final Ladder ladder;
@@ -110,7 +112,10 @@ public final class Reach {
             return changed;
         }
         if (hold || quiet < CALM || load(time) > FULL - room) return false;
-        return up(time, FULL - room);
+        boolean changed = up(time, FULL - room), more = changed && load(time) < AMPLE;
+        while (more) more = up(time, AMPLE) && load(time) < AMPLE;
+        if (changed) changed();
+        return changed;
     }
 
     /** The last change was one of the programs of a pack, down, in the middle of playing. */
@@ -200,7 +205,6 @@ public final class Reach {
         if (best < 0) return false;
         at[best]++;
         moved[best] = seconds;
-        changed();
         return true;
     }
 

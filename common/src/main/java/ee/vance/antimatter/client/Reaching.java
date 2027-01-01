@@ -33,7 +33,7 @@ public final class Reaching {
     private static final boolean TRACE = Boolean.getBoolean("goal.trace");
     private static int traced;
     /** A world that has just been joined or is built again is full of work that does not come back: this long it is not judged. */
-    private static final long ARRIVING = 12_000_000_000L;
+    private static final long ARRIVING = 5_000_000_000L;
     /** So long after a pack was made anew. */
     private static final long MADE = 3_000_000_000L;
 
@@ -147,7 +147,8 @@ public final class Reaching {
             start(time);
             return;
         }
-        if (time - second < 1_000_000_000L) return;
+        // Once a second, and after less than half of one when frames are far too late.
+        if (time - second < 1_000_000_000L && !(time - second > 400_000_000L && time > calmFrom && key(mc).equals(key) && frames >= 10 && most(gpu, gpus) > Reach.FAR * 1000 / VideoValues.hz(mc))) return;
         if (mc.level != level) {
             level = mc.level;
             calmFrom = time + ARRIVING;
