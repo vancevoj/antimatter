@@ -3,6 +3,15 @@
 ## Next version | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
 
 - Distant Land: floating islands, sky builds and bridges hang in the air in the distance, with the land below them. Until now everything thicker than four blocks was drawn as a pillar down to the ground, and thinner things were missing. Pillars that are already stored disappear when you come near them once. ([#10](https://github.com/vancevoj/antimatter/issues/10))
+- Frame Generation: the picture no longer freezes when the graphics card is the limit. Every real frame that was not finished in time was replaced by the next one, so none of them reached the screen. If nothing should ever be shown for a second again, Frame Generation turns itself off. ([#12](https://github.com/vancevoj/antimatter/issues/12))
+- Fabric: Essential works next to Antimatter, and so do other mods that add their patches late. Antimatter loaded a class of the game before they had their turn. ([#11](https://github.com/vancevoj/antimatter/issues/11))
+- Video Settings: in a small window, such as the one the game starts with, the presets keep their full size. They were squeezed into one row.
+- Max Framerate goes up to 1000: in tens to 500, then in steps of 25. Unlimited stays at the end.
+- The Benchmark says in its result and its report which preset was on.
+- Fabric 1.21.1: no more crash next to mods that carry Porting Lib. Both gave the game methods of the same names, and Java calls neither then.
+- World generation: when another mod has kinds of features or structures of its own, they are placed one after the other again, as in the game. Antimatter places those of several chunks at once, which gives exactly the same land with the game's own kinds, but code of other mods may not be made for it.
+- Immersive Portals and BrokenPortals work next to Antimatter. With Immersive Portals the game crashed at the start, with BrokenPortals ice, colored glass and tinted glass disappeared while a portal was in view ([#14](https://github.com/vancevoj/antimatter/issues/14)). These mods draw the world once more for every portal in view, so the parts of Antimatter that count on one view in a frame leave the drawing to the game while one of them is installed. Loading, lighting, ticks and memory stay as fast.
+- The files for Minecraft 26.4.1 also run on Minecraft 26.4, on Fabric and on NeoForge (26.4.0.34-beta or newer).
 
 ## 0.6.3 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
 
