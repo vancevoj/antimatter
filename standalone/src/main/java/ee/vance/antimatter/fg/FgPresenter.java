@@ -21,12 +21,15 @@ import java.util.concurrent.locks.LockSupport;
  * a thread of its own, generated frames are shown between real ones at the display's own interval, whatever the
  * render thread is doing.
  *
- * <p>Hand-off, without the render thread ever waiting for the present thread:
+ * <p>Hand-off, with the render thread waiting only where it costs nothing:
  * <ul>
  *   <li>The render thread renders a real frame as always, copies its finished image (and, from the split, its world
  *       layer, depth and entity motion) into a free slot, puts a fence behind it and hands the slot over in a
- *       one-place mailbox. A slot still in the mailbox when the next one comes is simply taken back (that real frame
- *       was never shown: the newer one is).</li>
+ *       one-place mailbox. A slot still in the mailbox when the next one comes is taken back if the graphics card is
+ *       done with it: the present thread is busy and gets the newer one. If the card is not done, it is more than a
+ *       frame behind. Then the render thread waits until the older frame is taken ({@link #hold}): to replace it
+ *       would mean that no frame is ever finished in time, and the picture stood still. The card has the next frame
+ *       in its queue already, so it never waits.</li>
  *   <li>The present thread takes the slot once its fence signaled (checked with a timeout, never blocking the game),
  *       shows it, and generates frames from it and the one before until the next real frame arrives. A slot it no
  *       longer needs goes back with a fence behind its last read; the render thread's GPU (not its CPU) waits on it
@@ -70,6 +73,9 @@ public final class FgPresenter {
     /** Set by the present thread when it failed; the render thread then stops it and falls back. */
     static volatile String fault;
     static volatile long heartbeat;
+    /** When a frame was last on the screen, and how many were handed over since. */
+    private static volatile long shownAt;
+    private static volatile int unseen;
 
     // Present thread only.
     private static int cur = -1;
@@ -103,7 +109,11 @@ public final class FgPresenter {
     static long published;
     static long taken;
     static long noSlot;
+    /** How often the render thread waited for a card that is behind. */
+    static long held;
     static String lastStop = "";
+    /** The last reason that went to the game log: each is said once in a row. */
+    private static String told = "";
 
     private FgPresenter() {
     }
@@ -156,7 +166,8 @@ public final class FgPresenter {
         int w = FgGl.width;
         int h = FgGl.height;
         running = true;
-        heartbeat = System.nanoTime();
+        heartbeat = shownAt = System.nanoTime();
+        unseen = 0;
         thread = new Thread(() -> run(ts, tf, w, h, ready, result), "Antimatter frame generation present");
         thread.setDaemon(true);
         thread.setPriority(Thread.MAX_PRIORITY);
@@ -216,11 +227,17 @@ public final class FgPresenter {
         if (p != null) {
             FgGl.deleteFence(p.fence);
         }
+        FgGl.deleteFence(ahead);
+        ahead = 0;
         for (Rel r; (r = FREE.poll()) != null; ) {
             FgGl.deleteFence(r.fence);
         }
         lastStop = why;
         state = unavailable != null ? "off: " + unavailable : "stopped: " + why;
+        if (!why.equals(told)) {
+            told = why;
+            Log.info("Frame generation: " + state + " (real frames handed over " + published + ", replaced before shown " + taken + ", shown " + head + ")");
+        }
     }
 
     /** A slot to render the next real frame into (its last reader finished on the GPU first), or -1. */
@@ -228,7 +245,7 @@ public final class FgPresenter {
         Rel r = FREE.poll();
         if (r == null) {
             // The present thread holds two and the mailbox one: take the unshown one back (a newer frame is coming).
-            Pub p = MAILBOX.getAndSet(null);
+            Pub p = ahead != 0 && FgGl.signaled(ahead, 0) ? MAILBOX.getAndSet(null) : null;
             if (p != null) {
                 FgGl.deleteFence(p.fence);
                 taken++;
@@ -253,19 +270,67 @@ public final class FgPresenter {
 
     /** The slot's real frame is complete in the render thread's command stream: hand it over. */
     static void publish(int slot) {
+        // One fence for each side: whoever has made or taken one deletes it.
         long f = FgGl.fence();
+        long mine = FgGl.fence();
         byte mode = (byte) (-1);
-        Pub old = MAILBOX.getAndSet(new Pub(slot, f, System.nanoTime(), mode, ee.vance.antimatter.drc.Drc.arrived()));
+        Pub old = MAILBOX.get();
+        if (old != null && !FgGl.signaled(ahead, 0) && !hold(old)) {
+            // The older one is done first, so that one stays.
+            FgGl.deleteFence(f);
+            FgGl.deleteFence(mine);
+            FREE.add(new Rel(slot, 0));
+            taken++;
+            published++;
+            unseen++;
+            return;
+        }
+        FgGl.deleteFence(ahead);
+        ahead = mine;
+        old = MAILBOX.getAndSet(new Pub(slot, f, System.nanoTime(), mode, ee.vance.antimatter.drc.Drc.arrived()));
         if (old != null) {
             FgGl.deleteFence(old.fence);
             FREE.add(new Rel(old.slot, 0));
             taken++;
         }
         published++;
+        unseen++;
         Thread t = thread;
         if (t != null) {
             LockSupport.unpark(t);
         }
+    }
+
+    /** The render thread's own fence behind the frame in the mailbox, 0: there was none yet. */
+    private static long ahead;
+    /** No frame takes longer than this: a card that slow, or a driver that lost the fence. */
+    private static final long PATIENCE = 250_000_000L;
+    /** So long the present thread has to take a frame that is done. If it does not, it is busy (it waits for the screen). */
+    private static final long MOMENT = 1_000_000L;
+
+    /** Waits until the frame in the mailbox is taken. Input goes on meanwhile. False: it is still not done. */
+    private static boolean hold(Pub old) {
+        long now = System.nanoTime(), end = now + PATIENCE, done = 0;
+        held++;
+        while (running && fault == null && MAILBOX.get() == old && now < end) {
+            FrameGen.lookInput(now);
+            if (done == 0) {
+                if (FgGl.signaled(ahead, 500_000L)) {
+                    done = System.nanoTime();
+                }
+            } else if (now - done > MOMENT) {
+                return true;
+            } else {
+                LockSupport.parkNanos(50_000L);
+            }
+            now = System.nanoTime();
+        }
+        return done != 0 || MAILBOX.get() != old;
+    }
+
+    /** Whether real frames come and none of them reaches the screen. */
+    static boolean starved(long now) {
+        return unseen > 30 && now - shownAt > 1_000_000_000L;
     }
 
     /** The player's predicted yaw and pitch (newest mouse motion applied), for extrapolated frames. */
@@ -501,7 +566,8 @@ public final class FgPresenter {
             FgGl.finish(); // returns at the vblank: the next frame is timed from it
         }
         long now = System.nanoTime();
-        lastPresent = now;
+        lastPresent = shownAt = now;
+        unseen = 0;
         long hd = head;
         int i = (int) (hd % RING);
         TIMES[i] = now;
@@ -558,8 +624,8 @@ public final class FgPresenter {
             double[] r = recent(2_000_000_000L);
             out.add(String.format(Locale.ROOT, "  last 2 s: %.1f shown per second (%.1f generated), interval median %.2f ms, p99 %.2f ms, spread %.2f",
                     r[0], r[1], r[2], r[3], r[4]));
-            out.add(String.format(Locale.ROOT, "  real frames handed over %d, replaced before shown %d, no free slot %d; generated %.2f ms each (CPU)",
-                    published, taken, noSlot, genPresents == 0 ? 0 : genNs / 1e6 / genPresents));
+            out.add(String.format(Locale.ROOT, "  real frames handed over %d, replaced before shown %d, waited for the card %d, no free slot %d; generated %.2f ms each (CPU)",
+                    published, taken, held, noSlot, genPresents == 0 ? 0 : genNs / 1e6 / genPresents));
         }
         return out;
     }
