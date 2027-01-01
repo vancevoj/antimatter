@@ -17,7 +17,7 @@ import java.util.Map;
 public final class Rivals {
     /** The job both do. The word is the end of the key antimatter.rivals.JOB. */
     public enum Job {
-        LAND, SHADERS, SCREEN, HIDDEN, LOADING, TICKS, LIGHT, WORLDGEN, PARTICLES, BLOCKS;
+        LAND, SHADERS, SCREEN, MOBS, HIDDEN, LOADING, TICKS, LIGHT, WORLDGEN, PARTICLES, BLOCKS;
 
         public String key() {
             return "antimatter.rivals." + name().toLowerCase(java.util.Locale.ROOT);
@@ -39,6 +39,7 @@ public final class Rivals {
         add(Job.LAND, "sodium", "Sodium", "embeddium", "Embeddium", "rubidium", "Rubidium", "magnesium", "Magnesium", "vulkanmod", "VulkanMod", "canvas", "Canvas", "nvidium", "Nvidium");
         add(Job.SHADERS, "iris", "Iris", "oculus", "Oculus");
         add(Job.HIDDEN, "entityculling", "EntityCulling", "moreculling", "More Culling");
+        add(Job.MOBS, "acceleratedrendering", "Accelerated Rendering");
         add(Job.SCREEN, "immediatelyfast", "ImmediatelyFast", "exordium", "Exordium");
         add(Job.TICKS, "lithium", "Lithium", "radium", "Radium", "canary", "Canary", "badoptimizations", "BadOptimizations", "fastsuite", "FastSuite");
         add(Job.LOADING, "smoothboot", "Smooth Boot", "lazydfu", "LazyDFU");
