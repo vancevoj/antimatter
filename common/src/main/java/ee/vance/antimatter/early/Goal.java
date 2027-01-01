@@ -13,6 +13,8 @@ import java.util.Set;
 public final class Goal {
     /** The goal chosen last: {@link #FPS}, {@link #DEFAULT}, {@link #GRAPHICS}, {@link #CUSTOM} or "none" yet, the values it has set, "renderDistance=16;particles=ALL", and the player's own from before it. */
     public static final String KEY = "video.goal", VALUES_KEY = "video.goalValues", OWN_KEY = "video.goalOwn";
+    /** Only in the early menu: a setting was changed after this preset was chosen, and which ones. */
+    public static final String FROM_KEY = "video.goalFrom", AFTER_KEY = "video.goalAfter";
     public static final String NONE = "none", FPS = "fps", DEFAULT = "default", GRAPHICS = "graphics", CUSTOM = "custom";
     public static final String FPS_NAME = "Performance", DEFAULT_NAME = "Default", GRAPHICS_NAME = "Best Graphics", CUSTOM_NAME = "Custom";
     /** The buttons reach over two rows of the list, however close those stand. */
@@ -30,7 +32,7 @@ public final class Goal {
     /** The buttons from the left. */
     public static final List<String> ALL = List.of(FPS, DEFAULT, GRAPHICS, CUSTOM);
     /** Every setting that belongs to a preset, by its name in the files. Changed by the player it means {@link #CUSTOM}. Nothing else does: brightness, the window, Distant Land. */
-    public static final Set<String> OWNED = Set.of("renderDistance", "graphicsMode", "graphicsPreset", "renderClouds", "particles", "entityDistanceScaling", "biomeBlendRadius",
+    public static final Set<String> OWNED = Set.of("renderDistance", "simulationDistance", "graphicsMode", "graphicsPreset", "renderClouds", "particles", "entityDistanceScaling", "biomeBlendRadius",
             "mipmapLevels", "entityShadows", "maxFps", "enableVsync", "textureFiltering", "improvedFog", "cutoutLeaves", "vignette", "weatherRadius", HardwareDefaults.SCALE_KEY, HardwareDefaults.SCALE_MODE_KEY,
             HardwareDefaults.SHADOW_KEY, HardwareDefaults.SHADOW_REUSE_KEY, HardwareDefaults.FAST_KEY, HardwareDefaults.SHARPEN_KEY, "terrain.farTerrain", HardwareDefaults.FAR_TERRAIN_MODE_KEY,
             HardwareDefaults.SURFACE_KEY, HardwareDefaults.LEAF_KEY, HardwareDefaults.FOG_KEY);

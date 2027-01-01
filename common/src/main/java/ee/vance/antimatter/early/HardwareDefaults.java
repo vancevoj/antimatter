@@ -180,6 +180,21 @@ public record HardwareDefaults(boolean limitWorkers, boolean longerReuse, boolea
     /** The part of the shader pack add-on that draws with it; add-ons from before do not have it. */
     public static final String FAST_CLASS = "ee/vance/amshaders/pack/FastRendering.class";
 
+    /** True when the shader pack add-on in this mods folder knows Fast Rendering. */
+    static boolean fastOffered(java.nio.file.Path mods) {
+        try (var files = java.nio.file.Files.newDirectoryStream(mods, "antimatter-shaders*.jar")) {
+            for (var file : files) {
+                try (var jar = new java.util.zip.ZipFile(file.toFile())) {
+                    if (jar.getEntry(FAST_CLASS) != null) return true;
+                } catch (java.io.IOException ignored) {
+                    // Not a readable jar: the next one.
+                }
+            }
+        } catch (java.io.IOException | java.nio.file.DirectoryIteratorException ignored) {
+            // No mods folder: no add-on.
+        }
+        return false;
+    }
     public static final java.util.List<String> FAST_MODES = java.util.List.of("auto", "off", "67", "58", "50", "40", "33", "25");
 
     /**
@@ -202,8 +217,8 @@ public record HardwareDefaults(boolean limitWorkers, boolean longerReuse, boolea
     }
 
     /**
-     * Render scale class. Discrete, unknown and software renderers are NONE. Older and smaller integrated parts are
-     * IGPU_LOW; high class integrated parts with discrete class
+     * Render scale class. Discrete, unknown and software renderers are NONE (software stays unscaled so lab parity runs
+     * are unchanged). Older and smaller integrated parts are IGPU_LOW; high class integrated parts with discrete class
      * performance (Strix Halo) are NONE; every other integrated part (Iris Xe, Arc integrated graphics, Meteor and Lunar
      * Lake, RDNA 2 and newer APUs with 6 or more compute units, Apple, ambiguous Radeon names) is IGPU_MID.
      */
@@ -321,6 +336,44 @@ public record HardwareDefaults(boolean limitWorkers, boolean longerReuse, boolea
                 return os.getTotalMemorySize();
         } catch (RuntimeException | LinkageError ignored) {}
         return -1;
+    }
+
+    /** Called only on the early window thread. The main renderer probes again after handover. */
+    static HardwareDefaults preview() {
+        long ram = totalRam(), heap = Runtime.getRuntime().maxMemory();
+        int threads = Runtime.getRuntime().availableProcessors();
+        try {
+            if (org.lwjgl.glfw.GLFW.glfwGetCurrentContext() == 0) return choose(GpuKind.UNKNOWN, false, threads, ram, heap);
+            var caps = org.lwjgl.opengl.GL.getCapabilities();
+            String renderer = org.lwjgl.opengl.GL32C.glGetString(org.lwjgl.opengl.GL32C.GL_RENDERER);
+            var kind = classify(org.lwjgl.opengl.GL32C.glGetString(org.lwjgl.opengl.GL32C.GL_VENDOR), renderer);
+            // GLFW's monitor queries belong to the main thread; this one is not. A normal display is assumed here.
+            return choose(kind, caps.OpenGL43, threads, ram, heap, renderer, 0);
+        } catch (RuntimeException | LinkageError ignored) {
+            return choose(GpuKind.UNKNOWN, false, threads, ram, heap);
+        }
+    }
+
+    /** Discrete, integrated... as far as the early window's adapter says. */
+    static GpuKind previewKind() {
+        try {
+            if (org.lwjgl.glfw.GLFW.glfwGetCurrentContext() == 0) return GpuKind.UNKNOWN;
+            return classify(org.lwjgl.opengl.GL32C.glGetString(org.lwjgl.opengl.GL32C.GL_VENDOR), org.lwjgl.opengl.GL32C.glGetString(org.lwjgl.opengl.GL32C.GL_RENDERER));
+        } catch (RuntimeException | LinkageError ignored) {
+            return GpuKind.UNKNOWN;
+        }
+    }
+
+    /** The graphics class of the early window's adapter (NONE when unknown). Early window thread only. */
+    static GpuClass previewClass() {
+        try {
+            if (org.lwjgl.glfw.GLFW.glfwGetCurrentContext() == 0) return GpuClass.NONE;
+            String vendor = org.lwjgl.opengl.GL32C.glGetString(org.lwjgl.opengl.GL32C.GL_VENDOR);
+            String renderer = org.lwjgl.opengl.GL32C.glGetString(org.lwjgl.opengl.GL32C.GL_RENDERER);
+            return classOf(classify(vendor, renderer), vendor, renderer);
+        } catch (RuntimeException | LinkageError ignored) {
+            return GpuClass.NONE;
+        }
     }
 
     public static GpuKind classify(String vendor, String renderer) {

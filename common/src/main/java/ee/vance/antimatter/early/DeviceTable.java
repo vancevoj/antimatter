@@ -105,7 +105,13 @@ public record DeviceTable(Tier tier, int renderDistance, int simulationDistance,
     /** The game's frame rate limit slider value meaning Unlimited. */
     public static final int UNLIMITED_FPS = 260;
 
-    /** The device class from the adapter and the machine; {@code renderer} tells entry class cards, {@code vramKb} -1 or {@code ram}/{@code heap} 0 or less: unknown. */
+    /** The device class from the adapter and the machine; {@code vramKb} -1 or {@code ram}/{@code heap} 0 or less: unknown. */
+    public static Tier tier(HardwareDefaults.GpuKind kind, HardwareDefaults.GpuClass cls, long vramKb, int threads,
+                            long ram, long heap) {
+        return tier(kind, cls, null, vramKb, threads, ram, heap);
+    }
+
+    /** As {@link #tier(HardwareDefaults.GpuKind, HardwareDefaults.GpuClass, long, int, long, long)}, with the renderer string for entry class cards. */
     public static Tier tier(HardwareDefaults.GpuKind kind, HardwareDefaults.GpuClass cls, String renderer, long vramKb,
                             int threads, long ram, long heap) {
         return switch (kind) {
@@ -138,6 +144,12 @@ public record DeviceTable(Tier tier, int renderDistance, int simulationDistance,
         if (heap > 0 && heap < TINY_HEAP) far = 8;
         else if (heap > 0 && heap < SMALL_HEAP || ram > 0 && ram < LOW_RAM) far = 10;
         return new DeviceTable(row.tier, far, row.simulationDistance, FANCY, CLOUDS_FANCY, PARTICLES_ALL, 100, 4, 2);
+    }
+
+    /** The row for a device, with the heap, RAM and CPU limits applied; null for {@link Tier#UNKNOWN}. */
+    public static DeviceTable of(HardwareDefaults.GpuKind kind, HardwareDefaults.GpuClass cls, long vramKb, int threads,
+                                 long ram, long heap) {
+        return of(kind, cls, null, vramKb, threads, ram, heap);
     }
 
     static DeviceTable of(HardwareDefaults.GpuKind kind, HardwareDefaults.GpuClass cls, String renderer, long vramKb,
@@ -188,6 +200,7 @@ public record DeviceTable(Tier tier, int renderDistance, int simulationDistance,
     public String describe() {
         List<String> out = new ArrayList<>();
         out.add("render distance " + renderDistance);
+        out.add("simulation distance " + simulationDistance);
         out.add("graphics " + (graphics == FAST ? "Fast" : "Fancy"));
         out.add("clouds " + switch (clouds) {
             case CLOUDS_OFF -> "Off";

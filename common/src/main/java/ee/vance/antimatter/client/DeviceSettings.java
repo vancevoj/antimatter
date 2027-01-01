@@ -15,6 +15,7 @@ import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -48,10 +49,12 @@ public final class DeviceSettings {
         return goal.equals(Goal.DEFAULT) ? DeviceTable.plain(table(), Machine.TOTAL_RAM, Machine.MAX_HEAP) : table();
     }
 
+    /** The class of this device in the table, for the report of the benchmark. */
     public static String row() {
         return tier().name();
     }
 
+    /** Where the settings differ from the table's row for this device: name and value in use. */
     public static Map<String, Integer> changed(Minecraft mc) {
         return changed(mc, table());
     }
@@ -61,6 +64,7 @@ public final class DeviceSettings {
         if (t == null) return out;
         Options o = mc.options;
         differs(out, "renderDistance", o.renderDistance().get(), t.renderDistance());
+        differs(out, "simulationDistance", o.simulationDistance().get(), t.simulationDistance());
         differs(out, "graphics", o.graphicsMode().get().getId(), t.graphics());
         differs(out, "clouds", o.cloudStatus().get().ordinal(), t.clouds());
         differs(out, "particles", o.particles().get().ordinal(), t.particles());
@@ -93,6 +97,11 @@ public final class DeviceSettings {
         return apply(mc, goal, Set.of());
     }
 
+    /** The early menus of this start: what the player changed there (options.txt and Antimatter keys). */
+    public static void noteEarlyEdits(Collection<String> keys) {
+        EARLY_EDITS.addAll(keys);
+    }
+
     /** Antimatter keys that {@link Config#restoreRecommended()} returns to Auto. */
     static boolean touchesRecommended(Set<String> keep) {
         return keep.stream().anyMatch(k -> HardwareDefaults.KEYS.contains(k) || HardwareDefaults.SCALE_KEYS.contains(k)
@@ -107,6 +116,7 @@ public final class DeviceSettings {
         DeviceTable t = table(goal);
         if (t != null) {
             set(keep, "renderDistance", o.renderDistance(), t.renderDistance(), "render distance", changed);
+            set(keep, "simulationDistance", o.simulationDistance(), t.simulationDistance(), "simulation distance", changed);
             // Fabulous is a choice the table never makes; Fancy and Fast are the two it picks between.
             GraphicsStatus graphics = o.graphicsMode().get();
             set(keep, "graphicsMode", o.graphicsMode(), t.graphics() == DeviceTable.FAST ? GraphicsStatus.FAST : GraphicsStatus.FANCY, "graphics", changed);
@@ -135,6 +145,7 @@ public final class DeviceSettings {
             }
         } else {   // an unrecognised device keeps the game's own values, but no default goes further than these
             set(keep, "renderDistance", o.renderDistance(), Math.min(o.renderDistance().get(), DeviceTable.MOST_RENDER_DISTANCE), "render distance", changed);
+            set(keep, "simulationDistance", o.simulationDistance(), Math.min(o.simulationDistance().get(), DeviceTable.MOST_SIMULATION_DISTANCE), "simulation distance", changed);
         }
         // Every device class, recognised or not: an unlimited frame rate with VSync off.
         set(keep, "maxFps", o.framerateLimit(), DeviceTable.framerateLimit(), "max framerate", changed);
@@ -166,7 +177,7 @@ public final class DeviceSettings {
     // ------------------------------------------------------------------ first start
 
     /** The game's own settings of the picture. Where somebody has played before, or a modpack brought its own, the first start leaves them alone. */
-    private static final Set<String> PICTURE = Set.of("renderDistance", "graphicsMode", "renderClouds", "particles", "entityDistanceScaling", "biomeBlendRadius", "mipmapLevels",
+    private static final Set<String> PICTURE = Set.of("renderDistance", "simulationDistance", "graphicsMode", "renderClouds", "particles", "entityDistanceScaling", "biomeBlendRadius", "mipmapLevels",
             "cutoutLeaves", "improvedFog", "improvedTransparency", "textureFiltering", "vignette", "weatherRadius");
 
     /** pending (or true from the command line): apply now; done or false: never again. */
@@ -194,6 +205,8 @@ public final class DeviceSettings {
             Set<String> keep = new HashSet<>(EARLY_EDITS);
             if (Config.playedBefore) {
                 keep.addAll(PICTURE);
+                DeviceTable t = table(Goal.DEFAULT);
+                if (t != null && mc.options.simulationDistance().get() > t.simulationDistance()) keep.remove("simulationDistance"); // nobody sees how far away animals still move
             }
             List<String> changed = apply(mc, Goal.DEFAULT, keep);
             if (!EARLY_EDITS.isEmpty()) Log.info("First start: kept the settings changed in the early menus: " + EARLY_EDITS);

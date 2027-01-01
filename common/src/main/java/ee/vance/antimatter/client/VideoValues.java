@@ -117,4 +117,8 @@ final class VideoValues {
     static boolean menu(Minecraft mc) {
         return mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen;
     }
+
+    static boolean open(Minecraft mc) {
+        return mc.screen instanceof net.minecraft.client.gui.screens.options.VideoSettingsScreen;
+    }
 }

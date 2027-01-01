@@ -3,6 +3,7 @@ package ee.vance.antimatter.client;
 import ee.vance.antimatter.api.PackLevels;
 import ee.vance.antimatter.core.Config;
 import ee.vance.antimatter.core.Feature;
+import ee.vance.antimatter.core.Live;
 import ee.vance.antimatter.core.Log;
 import ee.vance.antimatter.early.Goal;
 import ee.vance.antimatter.early.HardwareDefaults;
@@ -11,7 +12,9 @@ import ee.vance.antimatter.early.Presets;
 import ee.vance.antimatter.machine.Machine;
 import net.minecraft.client.Minecraft;
 
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -61,6 +64,7 @@ public final class Goals {
     private static Map<String, String> all(Minecraft mc) {
         Map<String, String> m = now(mc);
         m.putAll(autos());
+        m.put(Feature.CAPE_PHYSICS.id, String.valueOf(Config.fileValue(Feature.CAPE_PHYSICS)));
         for (Feature f : ee.vance.antimatter.plain.LeftOut.here()) if (HardwareDefaults.KEYS.contains(f.id)) m.put(f.id, String.valueOf(Config.fileValue(f)));
         return m;
     }
@@ -138,8 +142,36 @@ public final class Goals {
             if (values.containsKey(k)) values.get(k).set().accept(v);
             else rest.put(k, v);
         });
+        String capes = rest.remove(Feature.CAPE_PHYSICS.id);
+        if (capes != null) Live.choose(List.of(Feature.CAPE_PHYSICS), Boolean.parseBoolean(capes));
         StartupVideo.apply(rest);
         VideoValues.settle(mc, was);
+    }
+
+    /** What was changed in the menus from before the game was there, and still has to be set. */
+    public record Edits(Map<String, String> video, Map<String, String> options) {
+    }
+
+    /** A preset chosen there comes first. Of its settings only those stay that were changed after it, and then they are the player's own. */
+    public static Edits early(Map<String, String> video, Map<String, String> options) {
+        Minecraft mc = Minecraft.getInstance();
+        String goal = video.get(Goal.KEY), from = video.get(Goal.FROM_KEY);
+        if (goal == null) return new Edits(video, options);
+        Set<String> after = new HashSet<>();
+        if (from != null) {
+            after.addAll(List.of(video.getOrDefault(Goal.AFTER_KEY, "").split(",")));
+            if (!from.equals(presets().goal())) choose(mc, from);
+            presets().stop();
+            save();
+        } else choose(mc, goal);
+        if (goal.equals(Goal.CUSTOM) && from == null) return new Edits(video, options);
+        return new Edits(left(video, after), left(options, after));
+    }
+
+    private static Map<String, String> left(Map<String, String> edits, Set<String> after) {
+        Map<String, String> out = new LinkedHashMap<>(edits);
+        out.keySet().removeIf(k -> Goal.OWNED.contains(k) && !after.contains(k));
+        return out;
     }
 
     /** The first start has set this computer's defaults, all but what the player had already changed in the early menu. */

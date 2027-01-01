@@ -9,7 +9,7 @@ import java.util.Set;
 /**
  * The settings {@link Goal#GRAPHICS} may raise on one computer, from what Performance sets there (never less) to the best that makes sense. Every step
  * has a price, as a share of the work of a frame at the lowest steps, and says how much of it one sees. The prices were measured one by
- * one on a graphics card of the middle class and on integrated graphics; a computer's own prices are learned from what a frame
+ * one on a graphics card of the middle class and on integrated graphics (29 December); a computer's own prices are learned from what a frame
  * really costs ({@link Reach}).
  */
 public final class Ladder {
@@ -63,6 +63,8 @@ public final class Ladder {
             sight[i] = (land ? .5 : 1) * 60 * (Math.log(r) - Math.log(least));
         }
         knobs.add(new Knob("renderDistance", false, d.toArray(new String[0]), price, price, sight));
+        int least2 = Math.min(row == null ? 8 : row.simulationDistance(), DeviceTable.MOST_SIMULATION_DISTANCE);
+        fixed.put("simulationDistance", Integer.toString(card ? DeviceTable.MOST_SIMULATION_DISTANCE : least2));
         fixed.put("maxFps", "260");
         fixed.put("enableVsync", "true");
         fixed.put("mipmapLevels", "4");
@@ -170,6 +172,15 @@ public final class Ladder {
         Map<String, String> out = new LinkedHashMap<>(fixed);
         for (int i = 0; i < at.length; i++) out.put(knobs.get(i).key, knobs.get(i).values[at[i]]);
         return out;
+    }
+
+    /**
+     * What a frame at the lowest steps costs a computer nobody has measured yet, in milliseconds: processor, graphics card. By its class, from the
+     * few that were measured; the graphics card's with the number of pixels. For integrated graphics rather too much: the classes are wide (Benchmark reports: 3 to 21 ms at 1920 by 1080 in the
+     * lowest one, all of it the graphics), what is too much stays until the next menu, and what is too little comes by itself once frames were measured.
+     */
+    public static double[] guess(DeviceTable.Tier tier, long windowPixels, boolean pack) {
+        return guess(tier, windowPixels, pack, false);
     }
 
     /** @param ours one of the two packs of the add-on: they cost little more than the plain world */
