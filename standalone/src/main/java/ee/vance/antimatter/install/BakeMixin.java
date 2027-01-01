@@ -26,6 +26,8 @@ import java.nio.file.Path;
 final class BakeMixin {
     private static final String UTIL = "org/spongepowered/asm/util/";
     private static final String NAMES = UTIL + "AntimatterOpcodeNames";
+    private static final String XFORM = "org/spongepowered/asm/mixin/transformer/";
+    private static final String IDS = XFORM + "AntimatterIds";
     private BakeMixin() {}
 
     private static Properties file() {
@@ -97,6 +99,23 @@ final class BakeMixin {
                 }
             } catch (Throwable unsupported) {
                 System.out.println("Using the original Mixin opcode lookup: " + unsupported);
+            }
+        }
+        if (on("boot.mixinFixed", true)) {
+            try {
+                Class<?> base = anchor(BakeMixin.class.getClassLoader(), XFORM, "Config", "MixinConfig");
+                if (base == null) return;
+                byte[] proc = patchRandom(read(base, XFORM + "MixinProcessor"), "<init>", null, false);
+                byte[] inner = patchRandom(read(base, XFORM + "InnerClassGenerator"), "getUniqueReference",
+                        "(Ljava/lang/String;L" + XFORM + "ClassInfo;)Ljava/lang/String;", true);
+                if (proc == null || inner == null) return;
+                var local = MethodHandles.privateLookupIn(base, MethodHandles.lookup());
+                local.defineClass(idsHelper());
+                local.defineClass(proc);
+                local.defineClass(inner);
+                System.out.println("Using stable session and inner class names when baking the client.");
+            } catch (Throwable unsupported) {
+                System.out.println("Using original Mixin names: " + unsupported);
             }
         }
     }
@@ -211,6 +230,118 @@ final class BakeMixin {
         mv.visitEnd();
         cw.visitEnd();
         return cw.toByteArray();
+    }
+
+    // ------------------------------------------------------------------ fixed ids
+
+    /**
+     * Replaces the single {@code UUID.randomUUID()} call in {@code method}: with {@code AntimatterIds.session()}, or,
+     * when {@code byArgs}, with {@code AntimatterIds.inner(arg0, arg1)} (same stack effect, no new branches, so the
+     * stack map frames stay valid). Null when the method does not have exactly one such call.
+     */
+    static byte[] patchRandom(byte[] in, String method, String desc, boolean byArgs) {
+        ClassNode cn = new ClassNode();
+        new ClassReader(in).accept(cn, 0);
+        List<MethodInsnNode> calls = new ArrayList<>();
+        MethodNode owner = null;
+        for (MethodNode m : cn.methods) {
+            if (!m.name.equals(method) || (desc != null && !m.desc.equals(desc))) {
+                continue;
+            }
+            for (AbstractInsnNode i : m.instructions) {
+                if (i instanceof MethodInsnNode mi && mi.getOpcode() == Opcodes.INVOKESTATIC && mi.owner.equals("java/util/UUID")
+                        && mi.name.equals("randomUUID")) {
+                    calls.add(mi);
+                    owner = m;
+                }
+            }
+        }
+        if (calls.size() != 1) {
+            return null;
+        }
+        MethodInsnNode call = calls.get(0);
+        if (byArgs) {
+            // The first argument (original name) is dead by the call (the compiler's frames mark it Top there), so it
+            // is handed over at method entry; the second (target) is still live at the call.
+            InsnList entry = new InsnList();
+            entry.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            entry.add(new MethodInsnNode(Opcodes.INVOKESTATIC, IDS, "enter", "(Ljava/lang/String;)V", false));
+            owner.instructions.insert(entry);
+            owner.instructions.insertBefore(call, new VarInsnNode(Opcodes.ALOAD, 1));
+            call.owner = IDS;
+            call.name = "inner";
+            call.desc = "(Ljava/lang/Object;)Ljava/util/UUID;";
+            owner.maxStack += 1;
+        } else {
+            call.owner = IDS;
+            call.name = "session";
+        }
+        ClassWriter cw = new ClassWriter(0);
+        cn.accept(cw);
+        return cw.toByteArray();
+    }
+
+    /**
+     * {@code session()}: a constant UUID. {@code enter(original)} then {@code inner(target)}: a name UUID of
+     * "original|target"; Mixin asks
+     * once per (mixin inner class, target) pair and the original name includes the mixin, so names stay unique.
+     */
+    static byte[] idsHelper() {
+        ClassWriter cw = frames();
+        cw.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_FINAL | Opcodes.ACC_SUPER, IDS, null, "java/lang/Object", null);
+        MethodVisitor s = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "session", "()Ljava/util/UUID;", null, null);
+        s.visitCode();
+        s.visitLdcInsn("antimatter fixed mixin session 1");
+        utf8(s);
+        s.visitMethodInsn(Opcodes.INVOKESTATIC, "java/util/UUID", "nameUUIDFromBytes", "([B)Ljava/util/UUID;", false);
+        s.visitInsn(Opcodes.ARETURN);
+        s.visitMaxs(0, 0);
+        s.visitEnd();
+        cw.visitField(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_FINAL, "ORIGINAL", "Ljava/lang/ThreadLocal;", null, null).visitEnd();
+        MethodVisitor ci = cw.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        ci.visitCode();
+        ci.visitTypeInsn(Opcodes.NEW, "java/lang/ThreadLocal");
+        ci.visitInsn(Opcodes.DUP);
+        ci.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/ThreadLocal", "<init>", "()V", false);
+        ci.visitFieldInsn(Opcodes.PUTSTATIC, IDS, "ORIGINAL", "Ljava/lang/ThreadLocal;");
+        ci.visitInsn(Opcodes.RETURN);
+        ci.visitMaxs(0, 0);
+        ci.visitEnd();
+        MethodVisitor e = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "enter", "(Ljava/lang/String;)V", null, null);
+        e.visitCode();
+        e.visitFieldInsn(Opcodes.GETSTATIC, IDS, "ORIGINAL", "Ljava/lang/ThreadLocal;");
+        e.visitVarInsn(Opcodes.ALOAD, 0);
+        e.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/ThreadLocal", "set", "(Ljava/lang/Object;)V", false);
+        e.visitInsn(Opcodes.RETURN);
+        e.visitMaxs(0, 0);
+        e.visitEnd();
+        MethodVisitor m = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "inner", "(Ljava/lang/Object;)Ljava/util/UUID;", null, null);
+        m.visitCode();
+        m.visitTypeInsn(Opcodes.NEW, "java/lang/StringBuilder");
+        m.visitInsn(Opcodes.DUP);
+        m.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/StringBuilder", "<init>", "()V", false);
+        m.visitFieldInsn(Opcodes.GETSTATIC, IDS, "ORIGINAL", "Ljava/lang/ThreadLocal;");
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/ThreadLocal", "get", "()Ljava/lang/Object;", false);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/String", "valueOf", "(Ljava/lang/Object;)Ljava/lang/String;", false);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "append", "(Ljava/lang/String;)Ljava/lang/StringBuilder;", false);
+        m.visitLdcInsn("|");
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "append", "(Ljava/lang/String;)Ljava/lang/StringBuilder;", false);
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/String", "valueOf", "(Ljava/lang/Object;)Ljava/lang/String;", false);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "append", "(Ljava/lang/String;)Ljava/lang/StringBuilder;", false);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/StringBuilder", "toString", "()Ljava/lang/String;", false);
+        utf8(m);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, "java/util/UUID", "nameUUIDFromBytes", "([B)Ljava/util/UUID;", false);
+        m.visitInsn(Opcodes.ARETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    private static void utf8(MethodVisitor mv) {
+        mv.visitFieldInsn(Opcodes.GETSTATIC, "java/nio/charset/StandardCharsets", "UTF_8", "Ljava/nio/charset/Charset;");
+        mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/String", "getBytes", "(Ljava/nio/charset/Charset;)[B", false);
     }
 
     private static ClassWriter frames() {
