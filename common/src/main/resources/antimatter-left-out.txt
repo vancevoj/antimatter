@@ -12,7 +12,6 @@ boot.split
 chunks.pace
 events.compiled
 events.route
-gc.g1Room
 join.advancements
 mem.lazyModels
 mem.lazyPrebake
