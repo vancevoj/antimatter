@@ -17,8 +17,11 @@ public final class Goal {
     public static final String FROM_KEY = "video.goalFrom", AFTER_KEY = "video.goalAfter";
     public static final String NONE = "none", FPS = "fps", DEFAULT = "default", GRAPHICS = "graphics", CUSTOM = "custom";
     public static final String FPS_NAME = "Performance", DEFAULT_NAME = "Default", GRAPHICS_NAME = "Best Graphics", CUSTOM_NAME = "Custom";
-    /** The buttons reach over two rows of the list, which are 25 apart. */
-    public static final int HEIGHT = 42, ROW = VideoTabs.ROW;
+    /** The buttons reach over two rows of the list, however close those stand. */
+    public static int height(int row) {
+        return Math.min(42, 2 * row - 2);
+    }
+
     /** Three wide buttons and a small one, with the room between them: as wide as the rows below. */
     public static final int WIDTH = 86, SMALL = 37, BETWEEN = 5;
     public static final String FPS_HELP = "The highest frame rate. Lowers some details, and draws a smaller picture and enlarges it where that is faster.";

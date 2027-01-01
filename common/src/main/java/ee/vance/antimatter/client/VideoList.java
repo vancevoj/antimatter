@@ -213,7 +213,7 @@ public final class VideoList extends OptionsList {
             }
             if (heading != null) {
                 finishRow();
-                heading(heading);
+                if (!all || !low() || !key.equals(VideoPages.GOAL)) heading(heading); // the presets speak for themselves where room is short
                 heading = null;
             }
             if (w != null) put(w);
