@@ -162,3 +162,4 @@ boot.fontPrep	true	Font loading
 boot.resolveOnce	true	Reuse model resolution
 quit.unload	true	Unstick chunk saves
 boot.atlasCache	false	Texture atlas cache
+check.dataLoads	true	Data loading checks

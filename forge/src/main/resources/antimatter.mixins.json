@@ -350,6 +350,8 @@
     "settings.InventoryDimmingMixin",
     "settings.BlurResourcesMixin",
     "settings.LoadingLookMixin",
+    "dataload.DataLoadCheckMixin",
+    "dataload.WorldLoadCheckMixin",
     "atlascache.NativeImageAccess",
     "atlascache.SpriteAnimationMixin",
     "atlascache.SpriteLoaderMixin",
