@@ -24,14 +24,16 @@ public final class InstantWindow {
     private final boolean demo;
     private final String splash;
     private final PackTitle pack;
-    private long window;
+    private final Thread owner = Thread.currentThread();
+    private boolean borrowed, startFull, polling;
+    private long nextPoll, nextDraw, window;
     private int fbW, fbH, winW, winH;
     private double mouseX, mouseY;
     private Thread painter;
     private volatile boolean taking, closed;
     private volatile boolean ready;
     private long last;
-    private int frames;
+    private volatile int frames;
     private NavGui gui;
     private LoadingWindow loading;
 
@@ -80,36 +82,55 @@ public final class InstantWindow {
             InstantWindow e = new InstantWindow(game, packs == null ? game.resolve("resourcepacks") : packs,
                     assets == null ? game.resolve("assets") : assets, index, demo);
             open = e;
-            // Forge supplies an existing display. Requesting a different GL context still goes through the game's hints.
-            if (e.forge || full || e.files.on("fullscreen", false) || Feature.GL_FULL_CONTEXT.on()
-                    || Platform.get() == Platform.MACOSX) return;
-            e.first(width, height);
+            if (Platform.get() == Platform.MACOSX) return;
+            int w = e.files.number("overrideWidth", 0), h = e.files.number("overrideHeight", 0);
+            if (w > 0 && h > 0) { width = w; height = h; }
+            e.first(width, height, full || e.files.on("fullscreen", false));
         } catch (Exception | LinkageError failure) {
             Log.warn("Early window unavailable: " + failure.getClass().getSimpleName());
             if (open != null) open.abandon();
         }
     }
 
-    private void first(int width, int height) {
-        if (width < 1 || height < 1 || !glfwInit()) return;
-        glfwDefaultWindowHints();
-        glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 2);
-        glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-        glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
-        glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
-        try {
-            window = ee.vance.antimatter.client.FullContext.early(() -> glfwCreateWindow(width, height, "Minecraft", 0, 0));
-        } finally {
+    private void first(int width, int height, boolean full) {
+        if (width < 1 || height < 1) return;
+        // Hand the loader's own display to the title once. A third-party provider keeps control.
+        long display = StartDisplay.take(width, height);
+        if (display < 0) return;
+        if (display != 0) {
+            borrowed = true;
+            window = display;
+            GL.createCapabilities();
+            startFull = full;
+        } else {
+            if (!glfwInit()) return;
+            long primary = glfwGetPrimaryMonitor();
+            var mode = primary == 0 ? null : glfwGetVideoMode(primary);
+            startFull = full && mode != null;
+            int w = startFull ? mode.width() : width, h = startFull ? mode.height() : height;
+            long monitor = startFull ? primary : 0;
             glfwDefaultWindowHints();
+            glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+            glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 2);
+            glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+            glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
+            glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
+            try {
+                window = ee.vance.antimatter.client.FullContext.early(() -> glfwCreateWindow(w, h, "Minecraft", monitor, 0));
+            } finally {
+                glfwDefaultWindowHints();
+            }
+            if (window == 0) return;
+            if (!startFull && mode != null) glfwSetWindowPos(window, (mode.width() - w) / 2, (mode.height() - h) / 2);
         }
-        if (window == 0) return;
-        var monitor = glfwGetPrimaryMonitor();
-        var mode = monitor == 0 ? null : glfwGetVideoMode(monitor);
-        if (mode != null) glfwSetWindowPos(window, (mode.width() - width) / 2, (mode.height() - height) / 2);
         int[] w = {width}, h = {height};
         glfwGetFramebufferSize(window, w, h);
-        fbW = w[0]; fbH = h[0]; winW = width; winH = height;
+        fbW = w[0]; fbH = h[0];
+        glfwGetWindowSize(window, w, h);
+        winW = w[0]; winH = h[0];
+        double[] x0 = {0}, y0 = {0};
+        glfwGetCursorPos(window, x0, y0);
+        mouseX = x0[0]; mouseY = y0[0];
         glfwSetWindowSizeCallback(window, (id, x, y) -> { synchronized (this) { winW = x; winH = y; } });
         glfwSetFramebufferSizeCallback(window, (id, x, y) -> { synchronized (this) { fbW = x; fbH = y; } });
         glfwSetCursorPosCallback(window, (id, x, y) -> cursor(x, y));
@@ -117,6 +138,10 @@ public final class InstantWindow {
         glfwSetKeyCallback(window, (id, k, p, action, mods) -> Instant.navKey(k, action, mods));
         glfwSetCharCallback(window, (id, cp) -> Instant.navChar(cp));
         glfwSetScrollCallback(window, (id, x, y) -> Instant.navScroll(y));
+        if (borrowed) {
+            pump();
+            return;
+        }
         glfwShowWindow(window);
         glfwPollEvents();
         painter = new Thread(this::paint, "Antimatter Title");
@@ -164,7 +189,36 @@ public final class InstantWindow {
     /** Between bootstrap stages the thread that owns the display pumps its input. */
     public static void pump() {
         InstantWindow e = open;
-        if (e != null && e.window != 0 && !e.taking) glfwPollEvents();
+        if (e == null || e.window == 0 || e.taking || e.polling || Thread.currentThread() != e.owner) return;
+        e.polling = true;
+        try {
+            glfwPollEvents();
+            // Forge can repaint on this thread during bootstrap. Never make its context
+            // current on two threads, even while other mods are doing setup work.
+            if (e.borrowed && !e.closed && System.nanoTime() >= e.nextDraw) {
+                e.nextDraw = System.nanoTime() + 16_666_667L;
+                picture(0, e.fbW, e.fbH, e.winW, e.winH, e.mouseX, e.mouseY);
+                if (!e.closed) glfwSwapBuffers(e.window);
+            }
+        } finally {
+            e.polling = false;
+        }
+    }
+
+    /** Registration can take much longer than the rest of bootstrap. GLFW events
+     * must be polled here on the window owner, even when a worker paints the menu. */
+    public static void pulse() {
+        InstantWindow e = open;
+        if (e == null || e.window == 0 || Thread.currentThread() != e.owner) return;
+        long now = System.nanoTime();
+        if (now < e.nextPoll) return;
+        e.nextPoll = now + 9_000_000L;
+        pump();
+    }
+
+    public static boolean fullscreen() {
+        InstantWindow e = open;
+        return e != null && e.window != 0 && e.startFull;
     }
 
     /** Where GLFW would have made another window, keep this one if it still fits. */
@@ -176,7 +230,7 @@ public final class InstantWindow {
         long id = e.window;
         e.window = 0;
         Callbacks.glfwFreeCallbacks(id);
-        if (monitor != 0 || share != 0) {
+        if (share != 0 && !e.borrowed) {
             e.releaseObjects(id);
             glfwDestroyWindow(id);
             return original.getAsLong();
@@ -210,6 +264,12 @@ public final class InstantWindow {
 
     private void abandon() {
         stopPainter();
+        if (borrowed && window != 0) {
+            // Forge has already finished its one-shot hand-off. Keep the handle
+            // available for the game even if drawing the title failed.
+            closed = true;
+            return;
+        }
         if (window != 0) {
             Callbacks.glfwFreeCallbacks(window);
             glfwDestroyWindow(window);

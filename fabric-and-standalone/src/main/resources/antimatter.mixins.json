@@ -409,6 +409,7 @@
     "instant.ClientStart",
     "instant.DisplayStart",
     "instant.WindowTransfer",
+    "instant.RegistryStart",
     "instant.WindowStart",
     "instant.MainStart",
     "instantnav.InstantNavInputMixin",
