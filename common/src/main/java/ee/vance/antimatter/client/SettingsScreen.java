@@ -67,7 +67,7 @@ public final class SettingsScreen {
 
         static Area of(Feature f) {
             if (f.id.startsWith("shaders.") && shaderPacks == null) return null;
-            if (f == Feature.FRAMEGEN || f == Feature.TERRAIN_FOG_CULL || f == Feature.RENDER_SCALE || f == Feature.FAR_TERRAIN || f == Feature.DISTANT_LAND) {
+            if (f == Feature.FRAMEGEN || f == Feature.TERRAIN_FOG_CULL || f == Feature.RENDER_SCALE || f == Feature.FAR_TERRAIN || f == Feature.DISTANT_LAND || f == Feature.CAPE_PHYSICS) {
                 return null; // quick controls
             }
             return GROUPS[VideoTabs.group(f.id)];
@@ -246,7 +246,7 @@ public final class SettingsScreen {
     List<AbstractWidget> found(String query) {
         List<AbstractWidget> out = new ArrayList<>();
         for (Feature f : ee.vance.antimatter.plain.LeftOut.here()) {
-            if (Area.of(f) != null && !inGraphics(f) && matches(query, f.id, label(f.id))) out.add(toggle(f, 310));
+            if ((Area.of(f) != null || f == Feature.CAPE_PHYSICS) && !inGraphics(f) && matches(query, f.id, label(f.id))) out.add(toggle(f, 310));
         }
         for (Config.Tuning t : ee.vance.antimatter.plain.LeftOut.tuning()) if (matches(query, t.key(), label(t.key()))) out.add(tuning(t));
         return out;

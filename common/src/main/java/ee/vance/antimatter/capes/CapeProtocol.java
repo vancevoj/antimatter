@@ -6,6 +6,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
 import java.util.HexFormat;
 import java.util.UUID;
 import javax.net.ssl.HttpsURLConnection;
@@ -13,10 +14,19 @@ import javax.net.ssl.HttpsURLConnection;
 /** The only network destinations here are fixed. Never pass a game token to this class. */
 final class CapeProtocol {
     private static final String SITE = "https://vancevoj.com";
+    private static final String API = SITE + "/api/capes/v1/";
     // v3 lookups return the classic 16x16 grid, a 32x32 grid (4096 bytes), or that grid and an inside of its own (6656 bytes).
     private static final String DESIGNS = SITE + "/api/capes/v3/designs/";
     private static final String STARS = SITE + "/api/star/v1";
     private static final HexFormat HEX = HexFormat.of();
+
+    @FunctionalInterface interface Proof {
+        void join(String serverId) throws Exception;
+    }
+
+    @FunctionalInterface interface Endpoint {
+        byte[] call(String route, String body) throws IOException;
+    }
 
     private static String digest(String value) {
         try {
@@ -64,11 +74,53 @@ final class CapeProtocol {
         request(URI.create(STARS), "{\"off\":\"" + starKey(me) + "\"}", null);
     }
 
-    /** Null means the account has no published cape. Other errors are transient. */
+    static String serverId(String challenge, String nonce) {
+        return digest("antimatter-capes-v1:" + challenge + ":" + nonce).substring(0, 40);
+    }
+
+    static URI editor(String name, Proof proof) throws Exception {
+        return editor(name, proof, CapeProtocol::request);
+    }
+
+    static URI redeem(String name, Proof proof, String code) throws Exception {
+        if (code == null) return editor(name, proof);
+        if (!code.matches("[a-f0-9]{64}")) throw new IOException("Invalid cape claim");
+        return editor(name, proof, (route, body) -> request(URI.create(API + route), body, "verify".equals(route) ? code : null));
+    }
+
+    static URI editor(String name, Proof proof, Endpoint endpoint) throws Exception {
+        if (name == null || !name.matches("[a-zA-Z0-9_]{1,16}")) throw new IOException("Invalid profile");
+        String challenge = field(endpoint.call("challenge", "{}"), "challenge");
+        byte[] bytes = new byte[16];
+        new SecureRandom().nextBytes(bytes);
+        String nonce = HEX.formatHex(bytes);
+        if (Thread.interrupted()) throw new InterruptedException();
+        proof.join(serverId(challenge, nonce));
+        if (Thread.interrupted()) throw new InterruptedException();
+        String ticket = field(endpoint.call("verify",
+                "{\"challenge\":\"" + challenge + "\",\"nonce\":\"" + nonce + "\",\"username\":\"" + name + "\"}"), "ticket");
+        return URI.create(SITE + "/capes#ticket=" + ticket);
+    }
+
+    private static String field(byte[] body, String key) throws IOException {
+        try {
+            var value = JsonParser.parseString(new String(body, StandardCharsets.UTF_8)).getAsJsonObject().get(key);
+            if (value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString()
+                    && value.getAsString().matches("[a-f0-9]{64}")) return value.getAsString();
+        } catch (RuntimeException ignored) {
+            // A parser exception can include ticket material. Never forward or log it.
+        }
+        throw new IOException("Invalid cape session");
+    }
+
     static byte[] design(UUID id) throws IOException {
         byte[] data = request(URI.create(DESIGNS + designKey(id)), null, null);
         if (data != null && !CapePixels.valid(data)) throw new IOException("Invalid design");
         return data;
+    }
+
+    private static byte[] request(String route, String body) throws IOException {
+        return request(URI.create(API + route), body, null);
     }
 
     private static byte[] request(URI uri, String body, String claim) throws IOException {

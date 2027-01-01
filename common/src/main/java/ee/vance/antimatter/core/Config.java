@@ -83,6 +83,7 @@ public final class Config {
     /** Antimatter's picture while the game loads, instead of Minecraft's. */
     public static volatile boolean loadingScreen = true;
     public static boolean showCapes;
+    public static volatile String capeOwners = "";
     /** Long-frame threshold for stall forensics, in ms (0 = automatic). */
     public static int stallThresholdMs = 0;
     /** After a GPU stall in a world (StallVerdict), the newest GPU paths step aside (GpuReset). */
@@ -192,6 +193,7 @@ public final class Config {
         videoGoalOwn = string(ee.vance.antimatter.early.Goal.OWN_KEY, "", "Your own settings from before a preset was chosen: a click on Custom brings them back.");
         videoGoalLearned = string("video.goalKnown", "", "Best Graphics: the values this computer came to rest at, by graphics card, window size and refresh rate.");
         landSpeed = string("land.speed", "auto", "Distant Land: how fast it is built. auto, gentle or fast.");
+        capeOwners = string("cosmetics.capeOwners", "", "Accounts on this computer that have a cape already, as a one-way hash.");
         showCapes = !safe && bool("cosmetics.capes", false, "Look up published Antimatter capes for visible players.");
         stallThresholdMs = bounded("probe.stallThresholdMs", 0,
                 "Long frame threshold for stall forensics in ms, 0 = automatic.", 0, 10_000);

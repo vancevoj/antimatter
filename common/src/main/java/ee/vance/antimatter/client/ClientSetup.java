@@ -45,6 +45,8 @@ public final class ClientSetup {
     private static int capeTicks;
 
     public static void init(IEventBus modBus) {
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ScreenEvent.Init.Post.class,
+                ee.vance.antimatter.capes.CapeScreen::attach);
         // First start in this instance: the recommended video settings for this device, once.
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> DeviceSettings.tick());
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> RivalsNotice.tick());

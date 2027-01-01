@@ -119,6 +119,11 @@ public final class PlayerCapes {
         });
     }
 
+    static void refresh(UUID id) {
+        release(entries.remove(id));
+        nextRequest = 0;
+    }
+
     public static void clear() {
         entries.values().forEach(PlayerCapes::release);
         entries.clear();
