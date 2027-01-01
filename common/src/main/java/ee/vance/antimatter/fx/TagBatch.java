@@ -303,7 +303,7 @@ public final class TagBatch {
                 MeshData md = new MeshData(res, new MeshData.DrawState(b.type.format(), b.vertices, mode.indexCount(b.vertices), mode,
                         VertexFormat.IndexType.least(b.vertices)));
                 if (b.type.sortOnUpload()) {
-                    md.sortQuads(sortBuffer, TagBatchGl.sorting());
+                    md.sortForUpload(sortBuffer, TagBatchGl.sorting());
                 }
                 b.type.draw(md);
                 drawsSaved += b.parts - 1;

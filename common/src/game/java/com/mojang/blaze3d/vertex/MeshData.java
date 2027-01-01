@@ -47,6 +47,19 @@ public class MeshData implements AutoCloseable {
         return s;
     }
 
+    /** For a buffer drawn immediately. No retained geometry or resort state. */
+    public void sortForUpload(ByteBufferBuilder memory, VertexSorting sorting) {
+        if (drawState.mode != VertexFormat.Mode.QUADS) return;
+        int count = drawState.vertexCount / 4;
+        int[] order = ee.vance.antimatter.fx.RadixSort.upload(sorting, vertexBuffer(), drawState.format.getVertexSize(), count);
+        if (order == null) {
+            sortQuads(memory, sorting);
+            return;
+        }
+        indexBuffer = SortState.write(memory, drawState.indexType, order, count);
+        drawState = new DrawState(drawState.format, drawState.vertexCount, drawState.indexCount, drawState.mode, drawState.indexType, drawState.indexOnly, false);
+    }
+
     /** The middle between a quad's first and third corner, as the game computes it. */
     static Vector3f[] centres(ByteBuffer vertices, int count, VertexFormat format) {
         int stride = format.getVertexSize(), quads = count / 4;
@@ -83,10 +96,14 @@ public class MeshData implements AutoCloseable {
     public record SortState(Vector3f[] centroids, VertexFormat.IndexType indexType, VertexFormat.Mode mode, int vertices, VertexSorting sorting) {
         public ByteBufferBuilder.Result buildSortedIndexBuffer(ByteBufferBuilder memory, VertexSorting by) {
             int[] order = by.sort(centroids);
+            return write(memory, indexType, order, order.length);
+        }
+
+        private static ByteBufferBuilder.Result write(ByteBufferBuilder memory, VertexFormat.IndexType indexType, int[] order, int count) {
             boolean small = indexType == VertexFormat.IndexType.SHORT;
-            long at = memory.reserve(order.length * 6 * indexType.bytes);
-            for (int quad : order) {
-                int v = quad * 4;
+            long at = memory.reserve(count * 6 * indexType.bytes);
+            for (int i = 0; i < count; i++) {
+                int v = order[i] * 4;
                 if (small) {
                     MemoryUtil.memPutInt(at, v & 0xFFFF | v + 1 << 16);
                     MemoryUtil.memPutInt(at + 4, v + 2 & 0xFFFF | v + 2 << 16);

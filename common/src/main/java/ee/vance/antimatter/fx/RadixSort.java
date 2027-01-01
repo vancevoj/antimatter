@@ -4,7 +4,12 @@ import com.mojang.blaze3d.vertex.VertexSorting;
 import ee.vance.antimatter.core.Feature;
 import ee.vance.antimatter.core.Guard;
 
+import it.unimi.dsi.fastutil.ints.IntArrays;
+import it.unimi.dsi.fastutil.ints.IntComparator;
+import java.nio.ByteBuffer;
 import java.util.Set;
+import org.joml.Vector3f;
+import org.lwjgl.system.MemoryUtil;
 
 /**
  * Translucent quad sorting ({@code render.sortRadix}, T0). Every sorted buffer (text, translucent entities and block
@@ -28,7 +33,11 @@ public final class RadixSort {
 
     /** Wraps vanilla's sorting: the same order from the same distances, sorted in linear time when on. */
     public static VertexSorting wrap(VertexSorting.DistanceFunction fn, VertexSorting vanilla) {
-        return vectors -> {
+        return new Distance(fn, vanilla);
+    }
+
+    private record Distance(VertexSorting.DistanceFunction fn, VertexSorting vanilla) implements VertexSorting {
+        @Override public int[] sort(Vector3f[] vectors) {
             if (vectors.length < MIN || !Feature.SORT_RADIX.on() || (ready <= 0 && !ready())) {
                 smallSorts++;
                 return vanilla.sort(vectors);
@@ -50,7 +59,42 @@ public final class RadixSort {
                 Guard.fail(Feature.SORT_RADIX, t);
                 return vanilla.sort(vectors);
             }
-        };
+        }
+    }
+
+    private static final ThreadLocal<Upload> UPLOAD = ThreadLocal.withInitial(Upload::new);
+    public static long uploads, uploadQuads;
+
+    /** A single upload does not need a vector for every quad after drawing.
+     * Only the game's own built-in sorters can borrow this scratch vector.
+     * A custom sorter may keep the input, and terrain needs centres for later sorts. */
+    public static int[] upload(VertexSorting sorting, ByteBuffer vertices, int stride, int count) {
+        if (count == 0 || count >= MIN || !(sorting instanceof Distance distance) ||
+                (sorting != VertexSorting.DISTANCE_TO_ORIGIN && sorting != VertexSorting.ORTHOGRAPHIC_Z)
+                || !Feature.SORT_RADIX.on() || ready <= 0 && !ready()) return null;
+        Upload u = UPLOAD.get();
+        long at = MemoryUtil.memAddress(vertices), third = stride * 2L;
+        for (int i = 0; i < count; i++, at += 4L * stride) {
+            u.point.set((MemoryUtil.memGetFloat(at) + MemoryUtil.memGetFloat(at + third)) / 2.0F,
+                    (MemoryUtil.memGetFloat(at + 4) + MemoryUtil.memGetFloat(at + third + 4)) / 2.0F,
+                    (MemoryUtil.memGetFloat(at + 8) + MemoryUtil.memGetFloat(at + third + 8)) / 2.0F);
+            u.depth[i] = distance.fn.apply(u.point);
+            u.order[i] = u.support[i] = i;
+        }
+        IntArrays.mergeSort(u.order, 0, count, u, u.support);
+        uploads++;
+        uploadQuads += count;
+        return u.order;
+    }
+
+    private static final class Upload implements IntComparator {
+        final float[] depth = new float[MIN];
+        final int[] order = new int[MIN], support = new int[MIN];
+        final Vector3f point = new Vector3f();
+
+        @Override public int compare(int a, int b) {
+            return Float.compare(depth[b], depth[a]);
+        }
     }
 
     /**

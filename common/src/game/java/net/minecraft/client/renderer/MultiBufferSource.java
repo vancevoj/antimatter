@@ -85,7 +85,7 @@ public interface MultiBufferSource {
         private void endBatch(RenderType type, BufferBuilder written) {
             MeshData mesh = written.build();
             if (mesh != null) {
-                if (type.sortOnUpload()) mesh.sortQuads(fixedBuffers.getOrDefault(type, sharedBuffer), RenderSystem.getVertexSorting());
+                if (type.sortOnUpload()) mesh.sortForUpload(fixedBuffers.getOrDefault(type, sharedBuffer), RenderSystem.getVertexSorting());
                 type.draw(mesh);
             }
             if (type.equals(lastSharedType)) lastSharedType = null;

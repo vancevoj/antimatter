@@ -539,7 +539,7 @@ public final class Crowd {
             lateMeshes[i] = null;
             if (t.sortOnUpload()) {
                 if (sorting == null) sorting = new ByteBufferBuilder(65536);
-                m.sortQuads(sorting, RenderSystem.getVertexSorting());
+                m.sortForUpload(sorting, RenderSystem.getVertexSorting());
             }
             draw(t, m, lateTags[i], lateItems[i]);
         }
