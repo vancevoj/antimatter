@@ -16,4 +16,3 @@ join.advancements
 mem.lazyModels
 mem.lazyPrebake
 sim.hopper
-sim.recipes

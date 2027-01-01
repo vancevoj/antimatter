@@ -168,3 +168,4 @@ quit.guard	true	Quit protection
 gc.g1Room	false	Heap headroom for G1
 terrain.oled	false	Predictive terrain loading
 worldgen.parallelSteps	false	Parallel world generation
+sim.recipes	true	Recipe lookups
