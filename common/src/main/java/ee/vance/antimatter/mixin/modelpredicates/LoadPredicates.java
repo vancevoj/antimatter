@@ -12,14 +12,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class LoadPredicates {
     @Unique private ModelPredicates antimatter$scope;
 
-    @Inject(method = "<init>", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/resources/model/ModelBakery;loadTopLevel(Lnet/minecraft/client/resources/model/ModelResourceLocation;)V", ordinal = 0))
+    @Unique private boolean antimatter$finished;
+
+    @Inject(method = "loadTopLevel", at = @At("HEAD"))
     private void antimatter$begin(CallbackInfo ci) {
-        antimatter$scope = ModelPredicates.open();
+        if (antimatter$scope == null && !antimatter$finished) antimatter$scope = ModelPredicates.open();
     }
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void antimatter$release(CallbackInfo ci) {
+        antimatter$finished = true;
         if (antimatter$scope != null) {
             antimatter$scope.close();
             antimatter$scope = null;
