@@ -4,6 +4,7 @@ import ee.vance.antimatter.core.*;
 import ee.vance.antimatter.shading.ShaderFile;
 import ee.vance.antimatter.shading.Shaders;
 import net.minecraft.client.gui.*;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.settings.GameSettings;
 import org.lwjgl.input.*;
@@ -226,6 +227,8 @@ public final class VideoSettings extends VideoPage {
             drawCenteredString(fontRendererObj, TABS[i], x + w / 2, 60, here ? MINT : 0xFFFFFF);
         }
         done.drawButton(mc, mx, my);
+        small(ANTIMATTER, false);
+        if (Shaders.installed()) small(SHADERS, true);
         if (hint != null) {
             List<String> lines = new ArrayList<String>(fontRendererObj.listFormattedStringToWidth(hint.text, 200));
             String broken = Guard.reason(hint);
@@ -233,6 +236,29 @@ public final class VideoSettings extends VideoPage {
             if (restart) lines.add("\u00a77Changes count from the next start on.");
             drawHoveringText(lines, mx, my);
         }
+    }
+
+    private static final String ANTIMATTER = installed("Antimatter", "/antimatter-install.properties"),
+            SHADERS = installed("Antimatter Shaders", "/antimatter-addons/antimatter_shaders.properties");
+
+    /** The name and the version that is really installed. */
+    private static String installed(String name, String file) {
+        Properties p = new Properties();
+        try {
+            java.io.InputStream in = VideoSettings.class.getResourceAsStream(file);
+            if (in == null) return name;
+            try { p.load(in); } finally { in.close(); }
+        } catch (java.io.IOException unreadable) { return name; }
+        return (name + " " + p.getProperty("version", "")).trim();
+    }
+
+    /** At the bottom of the screen, left or right, three quarters of the size of other text. */
+    private void small(String text, boolean right) {
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(right ? width - 4 - fontRendererObj.getStringWidth(text) * .75F : 4, height - 9, 0);
+        GlStateManager.scale(.75F, .75F, 1);
+        drawString(fontRendererObj, text, 0, 0, 0x808080);
+        GlStateManager.popMatrix();
     }
 
     private void button(int x, int y, int w, int h, String text, int mx, int my) {
