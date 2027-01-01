@@ -24,8 +24,8 @@ public interface ExtBakedModel {
     default TriState useAmbientOcclusion(BlockState state, ModelData data, RenderType type) { return self().useAmbientOcclusion() ? TriState.DEFAULT : TriState.FALSE; }
     default ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource random, ModelData data) { return ChunkRenderTypeSet.of(ItemBlockRenderTypes.getChunkRenderType(state)); }
     default List<RenderType> getRenderTypes(ItemStack stack, boolean fabulous) { return List.of(ItemBlockRenderTypes.getRenderType(stack, fabulous)); }
-    default List<BakedModel> getRenderPasses(ItemStack stack, boolean fabulous) { return List.of(self()); }
-    default BakedModel applyTransform(ItemDisplayContext context, PoseStack pose, boolean left) { self().getTransforms().getTransform(context).apply(left, pose); return self(); }
+    default List<BakedModel> antimatter$getRenderPasses(ItemStack stack, boolean fabulous) { return List.of(self()); }
+    default BakedModel antimatter$applyTransform(ItemDisplayContext context, PoseStack pose, boolean left) { self().getTransforms().getTransform(context).apply(left, pose); return self(); }
     default TextureAtlasSprite getParticleIcon(ModelData data) { return self().getParticleIcon(); }
     default ModelData getModelData(net.minecraft.world.level.BlockAndTintGetter level, net.minecraft.core.BlockPos pos, BlockState state, ModelData data) { return data; }
 }

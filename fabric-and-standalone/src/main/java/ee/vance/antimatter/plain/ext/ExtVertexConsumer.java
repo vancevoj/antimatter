@@ -6,6 +6,6 @@ public interface ExtVertexConsumer {
         ((com.mojang.blaze3d.vertex.VertexConsumer) this).putBulkData(pose, quad, new float[]{1.0F, 1.0F, 1.0F, 1.0F}, r, g, b, a, new int[]{light, light, light, light}, overlay, readColor);
     }
 
-    default int applyBakedLighting(int packed, java.nio.ByteBuffer vertex) { return packed; }
-    default void applyBakedNormals(org.joml.Vector3f normal, java.nio.ByteBuffer vertex, org.joml.Matrix3f pose) { }
+    default int antimatter$applyBakedLighting(int packed, java.nio.ByteBuffer vertex) { return packed; }
+    default void antimatter$applyBakedNormals(org.joml.Vector3f normal, java.nio.ByteBuffer vertex, org.joml.Matrix3f pose) { }
 }

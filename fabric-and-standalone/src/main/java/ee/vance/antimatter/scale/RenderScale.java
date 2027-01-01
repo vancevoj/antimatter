@@ -363,7 +363,7 @@ public final class RenderScale {
     }
 
     private static void ensure(RenderTarget main, int sw, int sh) {
-        if (world != null && world.width == sw && world.height == sh && world.isStencilEnabled() == main.isStencilEnabled()) {
+        if (world != null && world.width == sw && world.height == sh && world.antimatter$isStencilEnabled() == main.antimatter$isStencilEnabled()) {
             return;
         }
         // RenderTarget's resize (also run on creation) turns the depth test on; the level starts from the state it had
@@ -377,12 +377,12 @@ public final class RenderScale {
     }
 
     private static void allocate(RenderTarget main, int sw, int sh) {
-        boolean stencil = main.isStencilEnabled();
-        if (world != null && world.isStencilEnabled() && !stencil) {
+        boolean stencil = main.antimatter$isStencilEnabled();
+        if (world != null && world.antimatter$isStencilEnabled() && !stencil) {
             // A mod turned stencil on for what it took to be the main target during a level frame: give the real main
             // target the stencil it asked for (as without the scale) instead of dropping it again every frame.
-            main.enableStencil();
-            stencil = main.isStencilEnabled();
+            main.antimatter$enableStencil();
+            stencil = main.antimatter$isStencilEnabled();
             if (!stencil) {
                 world.destroyBuffers();
                 world = null;
@@ -396,8 +396,8 @@ public final class RenderScale {
             world.resize(sw, sh, Minecraft.ON_OSX);
             checkCopy = true;
         }
-        if (stencil && !world.isStencilEnabled()) {
-            world.enableStencil();
+        if (stencil && !world.antimatter$isStencilEnabled()) {
+            world.antimatter$enableStencil();
             checkCopy = true;
         }
     }
@@ -481,10 +481,10 @@ public final class RenderScale {
             // Depth (and stencil) copy only between matching formats: a stencil a mod turned on during this frame on
             // the scaled target alone is matched at the next frame's start.
             boolean depthCovered = false;
-            if (main.isStencilEnabled() == w.isStencilEnabled()) {
+            if (main.antimatter$isStencilEnabled() == w.antimatter$isStencilEnabled()) {
                 boolean dead = handClearNext
                         && depthDead(handClearNext, scissor, depthMask, handPathOwned());
-                int bits = (dead ? 0 : GL11C.GL_DEPTH_BUFFER_BIT) | (w.isStencilEnabled() ? GL11C.GL_STENCIL_BUFFER_BIT : 0);
+                int bits = (dead ? 0 : GL11C.GL_DEPTH_BUFFER_BIT) | (w.antimatter$isStencilEnabled() ? GL11C.GL_STENCIL_BUFFER_BIT : 0);
                 if (dead) deadDepth++;
                 if (bits != 0) {
                     GlStateManager._glBlitFrameBuffer(0, 0, w.width, w.height, 0, 0, main.width, main.height, bits, GL11C.GL_NEAREST);

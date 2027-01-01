@@ -2,5 +2,5 @@ package ee.vance.antimatter.plain.ext;
 
 /** Small additions to Minecraft's own class, the same answers a game without other mods always gives. */
 public interface ExtRenderType {
-    default int getChunkLayerId() { return ((net.minecraft.client.renderer.RenderType) this).chunkLayerId; }
+    default int antimatter$getChunkLayerId() { return ((net.minecraft.client.renderer.RenderType) this).chunkLayerId; }
 }
