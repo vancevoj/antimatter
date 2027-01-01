@@ -14,6 +14,6 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public abstract class LoadingOverlayFadeInMixin {
     @ModifyVariable(method = "render", at = @At(value = "STORE", ordinal = 0), ordinal = 2, require = 0)
     private float antimatter$instantFadeIn(float fadeIn) {
-        return fadeIn < 0 || !Feature.UI_SNAPPY.on() ? fadeIn : 2.0f;
+        return fadeIn < 0 || !Feature.UI_SNAPPY.on() || Feature.LOADING_FADE.on() ? fadeIn : 2.0f;
     }
 }
