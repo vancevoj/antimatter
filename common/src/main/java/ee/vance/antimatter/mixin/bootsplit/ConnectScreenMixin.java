@@ -22,7 +22,7 @@ public abstract class ConnectScreenMixin {
     private static void antimatter$gate(Screen parent, Minecraft mc, ServerAddress address, ServerData data, boolean quickPlay, CallbackInfo ci) {
         if (Deferred.pending()) {
             if (ee.vance.antimatter.boot.JoinGate.connectServerEarly()) {
-                ee.vance.antimatter.boot.JoinGate.joinStarted("server " + address);
+                ee.vance.antimatter.boot.JoinGate.joinStarted("server");
                 return;
             }
             ci.cancel();

@@ -1,5 +1,4 @@
 boot.gc
-boot.joinOverlap
 boot.mixinFast
 boot.mixinFixed
 boot.modOrder
