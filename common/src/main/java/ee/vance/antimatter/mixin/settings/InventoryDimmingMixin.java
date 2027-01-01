@@ -1,6 +1,10 @@
 package ee.vance.antimatter.mixin.settings;
 
 import ee.vance.antimatter.client.InventoryDimming;
+import ee.vance.antimatter.blur.MenuBlur;
+import net.minecraft.client.gui.GuiGraphics;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import ee.vance.antimatter.core.Config;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -11,6 +15,12 @@ import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(Screen.class)
 abstract class InventoryDimmingMixin {
+    @Inject(method = "renderBackground", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/GuiGraphics;fillGradient(IIIIII)V"))
+    private void antimatter$background(GuiGraphics graphics, CallbackInfo ci) {
+        MenuBlur.behind((Screen) (Object) this, graphics);
+    }
+
     @Unique
     private int antimatter$shade(int color) {
         int level = Config.inventoryDimming;

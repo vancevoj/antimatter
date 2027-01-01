@@ -1,4 +1,6 @@
 {
+ "options.accessibility.menu_background_blurriness": "Menu Background Blur",
+ "options.accessibility.menu_background_blurriness.tooltip": "Changes the blurriness of menu backgrounds.",
  "antimatter.vanilla": "Vanilla Minecraft setting",
  "antimatter.vanilla.options.renderDistance": "Sets how many chunks around you are drawn.",
  "antimatter.vanilla.options.simulationDistance": "Sets how many chunks around you are active, so that mobs move and crops grow there.",

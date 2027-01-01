@@ -149,3 +149,4 @@ boot.shapeOnce	true	Shared support shapes
 probe.stallThresholdMs	-	Stall threshold (ms)
 threads.workerNice	-	Worker priority offset
 mouse.mode	-	Mouse resampling mode
+frame.blurCache	true	Cached menu blur

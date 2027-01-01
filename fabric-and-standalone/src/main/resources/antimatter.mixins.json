@@ -348,6 +348,7 @@
     "settings.DarkToastMixin",
     "settings.DebugLinesMixin",
     "settings.InventoryDimmingMixin",
+    "settings.BlurResourcesMixin",
     "settings.LoadingLookMixin",
     "instantkeys.KeyMappingInstantAccess",
     "instantkeys.MinecraftInstantKeysMixin",

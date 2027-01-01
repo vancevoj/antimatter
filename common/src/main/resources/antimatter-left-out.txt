@@ -18,7 +18,6 @@ check.dataLoads
 chunks.pace
 events.compiled
 events.route
-frame.blurCache
 gc.g1Room
 gl.fullContext
 join.advancements

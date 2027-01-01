@@ -161,6 +161,7 @@ public final class SettingsScreen {
                 yield row;
             }
             case "frame.generation" -> FgOption.option().createButton(options, 0, 0, 150);
+            case Config.MENU_BLUR_KEY -> InventoryBlur.menu().createButton(options, 0, 0, 150);
             case "inventory.blur" -> InventoryBlur.option().createButton(options, 0, 0, 150);
             case "inventory.dimming" -> InventoryDimming.option().createButton(options, 0, 0, 150);
             case "theme.settings" -> plainRow("Theme in Settings", "Antimatter's look for Video Settings and the shader screens.", () -> status(Config.themeSettings), () -> Config.set("theme.settings", String.valueOf(Config.themeSettings = !Config.themeSettings)));

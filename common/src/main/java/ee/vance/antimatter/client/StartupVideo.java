@@ -65,6 +65,7 @@ public final class StartupVideo {
                 case "theme.game" -> Config.set(key, String.valueOf(Config.themeGame = Boolean.parseBoolean(value)));
                 case VideoPages.LOADING -> Config.setLoadingScreen(!value.equals("minecraft"));
                 case Config.INVENTORY_DIMMING_KEY -> Config.setInventoryDimming(Integer.parseInt(value));
+                case Config.MENU_BLUR_KEY -> Config.setMenuBlur(Integer.parseInt(value));
                 case "inventory.blur" -> Config.setInventoryBlur(Integer.parseInt(value));
             }
         });

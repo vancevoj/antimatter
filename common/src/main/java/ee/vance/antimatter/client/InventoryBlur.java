@@ -11,10 +11,21 @@ public final class InventoryBlur {
 
     private InventoryBlur() {}
 
+    public static OptionInstance<Integer> menu() {
+        return new OptionInstance<>("options.accessibility.menu_background_blurriness",
+                OptionInstance.cachedConstantTooltip(Component.translatable("options.accessibility.menu_background_blurriness.tooltip")),
+                InventoryBlur::value, new OptionInstance.IntRange(0, 10), Config.menuBlur, Config::setMenuBlur);
+    }
+
+    private static Component value(Component label, Integer level) {
+        return level == 0 ? Component.translatable("options.generic_value", label, Component.translatable("options.off"))
+                : Options.genericValueLabel(label, level);
+    }
+
     public static OptionInstance<Integer> option() {
         return new OptionInstance<>("antimatter.options.inventoryBlur",
                 OptionInstance.cachedConstantTooltip(Component.translatable("antimatter.options.inventoryBlur.tooltip")),
-                (label, value) -> Options.genericValueLabel(label, value), new OptionInstance.IntRange(0, 10),
+                InventoryBlur::value, new OptionInstance.IntRange(0, 10),
                 Config.inventoryBlur, Config::setInventoryBlur);
     }
 }

@@ -64,7 +64,9 @@ public final class Config {
     public static int bootFrameBudgetMs = 8;
     /** Boot: game thread time per frame for the background load while a world or server join waits for it, in ms. */
     public static int bootJoinBudgetMs = 100;
-    /** Live inventory background effect. The menu blur setting belongs to Minecraft. */
+    /** Vanilla 1.20.1 has no menu blur option. Keep its value separate from containers. */
+    public static final String MENU_BLUR_KEY = "menuBackgroundBlurriness";
+    public static int menuBlur;
     public static final String INVENTORY_BLUR_KEY = "inventory.blur";
     public static int inventoryBlur;
     public static final String INVENTORY_DIMMING_KEY = "inventory.dimming";
@@ -165,6 +167,7 @@ public final class Config {
                 "Game thread time per frame given to the background part of the first load, in ms.", 1, 100);
         bootJoinBudgetMs = bounded("boot.joinBudgetMs", 100,
                 "Same while a world or server join waits for the background load (a loading screen is up), in ms.", 1, 1000);
+        menuBlur = safe ? 0 : ee.vance.antimatter.plain.Old.clamp(integer(MENU_BLUR_KEY, 5, "Blur behind menus from 0 (off) to 10."), 0, 10);
         inventoryBlur = ee.vance.antimatter.plain.Old.clamp(integer(INVENTORY_BLUR_KEY, 0,
                 "Blur behind inventories and containers, 0 (off) to 10."), 0, 10);
         inventoryDimming = ee.vance.antimatter.plain.Old.clamp(integer(INVENTORY_DIMMING_KEY, 50,
@@ -439,8 +442,15 @@ public final class Config {
     }
 
     /** A live slider, excluded from the restart-only tuning controls. */
+    public static synchronized void setMenuBlur(int value) {
+        if (safe || overridden(MENU_BLUR_KEY)) return;
+        menuBlur = ee.vance.antimatter.plain.Old.clamp(value, 0, 10);
+        set(MENU_BLUR_KEY, Integer.toString(menuBlur));
+    }
+
     public static synchronized void setInventoryBlur(int value) {
         if (safe || overridden(INVENTORY_BLUR_KEY)) return;
+        menuBlur = safe ? 0 : ee.vance.antimatter.plain.Old.clamp(integer(MENU_BLUR_KEY, 5, "Blur behind menus from 0 (off) to 10."), 0, 10);
         inventoryBlur = ee.vance.antimatter.plain.Old.clamp(value, 0, 10);
         set(INVENTORY_BLUR_KEY, Integer.toString(inventoryBlur));
     }
