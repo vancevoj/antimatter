@@ -1,4 +1,4 @@
-package ee.vance.antimatter.install;
+package rip.antimatter.install;
 
 import java.io.IOException;
 import java.io.InputStream;

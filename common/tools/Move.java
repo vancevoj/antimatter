@@ -12,7 +12,7 @@ import java.util.stream.Stream;
  * own for them; here they get Antimatter's own package, so nothing pretends to be NeoForge.
  */
 public final class Move {
-    static final String TO = "ee/vance/antimatter/plain/loader/";
+    static final String TO = "rip/antimatter/plain/loader/";
     static final Set<String> OURS = new HashSet<>();
     static final Pattern NAME = Pattern.compile("net([./])neoforged\\1[\\w./$]+");
 

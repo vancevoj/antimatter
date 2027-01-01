@@ -66,8 +66,8 @@ interface Loader {
             // For the workshops of mod developers: Fabric's build tool reads from this which names the jar has, and that the patches name their targets themselves.
             jar.put("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\nImplementation-Title: Antimatter\nImplementation-Version: " + edition.get("version") + "\nFabric-Jar-Type: classes\nFabric-Mapping-Namespace: "
                     + (real ? "official" : "intermediary") + "\nFabric-Minecraft-Version: " + minecraft + "\n" + (real ? "" : "Fabric-Loom-Mixin-Remap-Type: static\n") + "\n");
-            Map<String, Object> starts = Edition.map("preLaunch", List.of("ee.vance.antimatter.fabric.PreLaunch"));
-            if (edition.get("modmenu") != null) starts.put("modmenu", List.of("ee.vance.antimatter.fabric.ModMenuEntry"));
+            Map<String, Object> starts = Edition.map("preLaunch", List.of("rip.antimatter.fabric.PreLaunch"));
+            if (edition.get("modmenu") != null) starts.put("modmenu", List.of("rip.antimatter.fabric.ModMenuEntry"));
             jar.put("fabric.mod.json", Json.write(Edition.map("schemaVersion", 1, "id", "antimatter", "version", edition.get("version"), "name", "Antimatter",
                     "description", "Makes Minecraft faster: more frames, quicker loading, less memory.", "authors", List.of("vancevoj"), "license", "LicenseRef-PolyForm-Shield-1.0.0",
                     "contact", Edition.map("homepage", "https://vancevoj.com", "issues", "https://github.com/vancevoj/antimatter/issues"), "icon", "antimatter-icon-128.png", "environment", "client",
@@ -177,9 +177,9 @@ interface Loader {
         void wrap(Jar jar, byte[] mod, Path modJar, Path early, Path start, Path resources) {
             String version = edition.get("version").toString();
             jar.put("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\nImplementation-Title: Antimatter\nImplementation-Version: " + version + "\nFMLModType: LIBRARY\nAutomatic-Module-Name: antimatter.start\n\n");
-            jar.put("META-INF/services/net.neoforged.neoforgespi.earlywindow.GraphicsBootstrapper", "ee.vance.antimatter.neo.early.EarlyChoice\n");
-            jar.put("META-INF/services/net.neoforged.neoforgespi.earlywindow.ImmediateWindowProvider", "ee.vance.antimatter.neo.early.EarlyWindow\n");
-            jar.put("META-INF/jarjar/metadata.json", Json.write(Edition.map("jars", List.of(Edition.map("identifier", Edition.map("group", "ee.vance", "artifact", "antimatter"),
+            jar.put("META-INF/services/net.neoforged.neoforgespi.earlywindow.GraphicsBootstrapper", "rip.antimatter.neo.early.EarlyChoice\n");
+            jar.put("META-INF/services/net.neoforged.neoforgespi.earlywindow.ImmediateWindowProvider", "rip.antimatter.neo.early.EarlyWindow\n");
+            jar.put("META-INF/jarjar/metadata.json", Json.write(Edition.map("jars", List.of(Edition.map("identifier", Edition.map("group", "rip.antimatter", "artifact", "antimatter"),
                     "version", Edition.map("range", "[" + version + ",)", "artifactVersion", version), "path", "META-INF/jarjar/antimatter-mod.jar")))));
             for (Path f : Tools.files(early, ".class")) jar.put(Tools.name(early, f), Tools.bytes(f));
             // early: the menus behind the buttons of the title

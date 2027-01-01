@@ -25,11 +25,11 @@ public abstract class ScreenEvent extends net.neoforged.bus.api.Event {
             }
 
             public void addListener(GuiEventListener l) {
-                ee.vance.antimatter.plain.PlainHooks.addWidget(getScreen(), l);
+                rip.antimatter.plain.PlainHooks.addWidget(getScreen(), l);
             }
 
             public void removeListener(GuiEventListener l) {
-                ee.vance.antimatter.plain.PlainHooks.removeWidget(getScreen(), l);
+                rip.antimatter.plain.PlainHooks.removeWidget(getScreen(), l);
             }
 
             public java.util.List<GuiEventListener> getListenersList() {

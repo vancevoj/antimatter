@@ -8,7 +8,7 @@ probe	true	Frame and GPU timing
 probe.forensics	true	Stall reports
 msf.clock	true	Motion timing
 mouse.resample	true	Mouse resampling
-frame.lane	ee.vance.antimatter.lane.LaneDefault.ON	Drawing on its own core
+frame.lane	rip.antimatter.lane.LaneDefault.ON	Drawing on its own core
 mouse.late	true	Latest mouse position
 pacing.metronome	true	Frame pacing
 replay.be	false	Reuse block entity rendering
@@ -89,8 +89,8 @@ tick.biomes	true	Biomes around the camera
 tick.idleBlocks	true	Resting block entities
 tick.particles	false	Particle movement
 sim.collide	true	Collision checks
-boot.instantHome	ee.vance.antimatter.early.Instant.DEFAULT_ON	Instant title screen
-boot.instantNav	ee.vance.antimatter.early.Instant.NAV_DEFAULT_ON	Early menu navigation
+boot.instantHome	rip.antimatter.early.Instant.DEFAULT_ON	Instant title screen
+boot.instantNav	rip.antimatter.early.Instant.NAV_DEFAULT_ON	Early menu navigation
 sim.chunkTick	true	Chunk ticking
 chunks.paletteReads	true	Block and biome lookups
 chunks.ready	true	Unpack chunks in the background

@@ -14,8 +14,8 @@ open net/minecraft/client/gui/screens/Screen addRenderableWidget removeWidget ad
 # ---- what is given back at the end (modern/Leftovers)
 open com/mojang/renderpearl/backend/vulkan/VulkanGpuBuffer$Direct mappingRefCount vmaAllocation device
 # ---- terrain lists (modern/SectionDraws)
-field com/mojang/blaze3d/vertex/MeshData antimatter$faces Lee/vance/antimatter/modern/FaceOrder; -
-field net/minecraft/client/renderer/chunk/CompiledSectionMesh antimatter$faces [Lee/vance/antimatter/modern/FaceOrder; -
+field com/mojang/blaze3d/vertex/MeshData antimatter$faces Lrip/antimatter/modern/FaceOrder; -
+field net/minecraft/client/renderer/chunk/CompiledSectionMesh antimatter$faces [Lrip/antimatter/modern/FaceOrder; -
 open net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection uploadedTime
 # ---- land lost in fog (modern/Fog)
 open net/minecraft/client/renderer/fog/FogRenderer fogEnabled
@@ -34,10 +34,10 @@ open net/minecraft/client/renderer/extract/LevelExtractor extractEntity
 open com/mojang/blaze3d/vertex/BufferBuilder elementsToFill
 open net/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame allSubmits
 open com/mojang/blaze3d/vertex/ByteBufferBuilder pointer writeOffset
-field net/minecraft/client/resources/model/geometry/ItemQuads antimatter$solid Lee/vance/antimatter/modern/ItemSheet; -
-field net/minecraft/client/resources/model/geometry/ItemQuads antimatter$blended Lee/vance/antimatter/modern/ItemSheet; -
+field net/minecraft/client/resources/model/geometry/ItemQuads antimatter$solid Lrip/antimatter/modern/ItemSheet; -
+field net/minecraft/client/resources/model/geometry/ItemQuads antimatter$blended Lrip/antimatter/modern/ItemSheet; -
 field net/minecraft/client/resources/model/geometry/ItemQuads antimatter$uses I -
-field net/minecraft/client/resources/model/geometry/QuadCollection antimatter$whole Lee/vance/antimatter/modern/ItemSheet; -
+field net/minecraft/client/resources/model/geometry/QuadCollection antimatter$whole Lrip/antimatter/modern/ItemSheet; -
 field net/minecraft/client/resources/model/geometry/QuadCollection antimatter$uses I -
 open net/minecraft/client/renderer/rendertype/RenderType nonOitPipeline
 open net/minecraft/client/renderer/feature/RenderTypeFeatureRenderer getVertexBuilder
@@ -46,15 +46,15 @@ open com/mojang/blaze3d/vertex/ByteBufferBuilder$Result <init>
 open net/minecraft/client/renderer/StagedVertexBuffer$Draw vertexBufferSlices vertexBufferSize vertexCount indexCount
 field net/minecraft/client/model/Model antimatter$owner Ljava/lang/Object; -
 field net/minecraft/client/model/Model antimatter$posed Ljava/lang/Object; -
-field com/mojang/blaze3d/vertex/MeshData antimatter$undersides Lee/vance/antimatter/modern/Undersides; -
-field com/mojang/blaze3d/vertex/MeshData$SortState antimatter$undersides Lee/vance/antimatter/modern/Undersides; -
+field com/mojang/blaze3d/vertex/MeshData antimatter$undersides Lrip/antimatter/modern/Undersides; -
+field com/mojang/blaze3d/vertex/MeshData$SortState antimatter$undersides Lrip/antimatter/modern/Undersides; -
 open net/minecraft/client/renderer/chunk/ChunkSectionsToRender <init>
 open com/mojang/blaze3d/pipeline/RenderPipeline <init>
 # ---- what stands behind walls (modern/Solid, modern/Unseen)
 field net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase antimatter$wall B -
 field net/minecraft/client/renderer/chunk/SectionCompiler$Results antimatter$solid [J -
 field net/minecraft/client/renderer/chunk/CompiledSectionMesh antimatter$solid [J -
-field net/minecraft/client/renderer/chunk/CompiledSectionMesh antimatter$group Lee/vance/antimatter/modern/Unseen$Group; -
+field net/minecraft/client/renderer/chunk/CompiledSectionMesh antimatter$group Lrip/antimatter/modern/Unseen$Group; -
 field net/minecraft/world/entity/Entity antimatter$unseen J -
 field net/minecraft/world/level/block/entity/BlockEntity antimatter$unseen J -
 open net/minecraft/client/renderer/SectionOcclusionGraph$GraphState *
@@ -82,7 +82,7 @@ field com/mojang/renderpearl/backend/opengl/GlBuffer antimatter$listFormat I -
 open com/mojang/renderpearl/backend/opengl/GlSampler
 open com/mojang/renderpearl/backend/opengl/GlTexture
 # ---- sections are built with their blocks in arrays (modern/Cube)
-field net/minecraft/client/renderer/chunk/RenderSectionRegion antimatter$cube Lee/vance/antimatter/modern/Cube; -
+field net/minecraft/client/renderer/chunk/RenderSectionRegion antimatter$cube Lrip/antimatter/modern/Cube; -
 open net/minecraft/client/renderer/chunk/RenderSectionRegion sections minSectionX minSectionY minSectionZ
 # ---- time on the graphics card of a single frame (frame/GpuTimer)
 open com/mojang/blaze3d/systems/TimerQuery results currentRotationIndex
@@ -150,8 +150,8 @@ open net/minecraft/client/sounds/SoundManager$Preparations apply
 field com/mojang/renderpearl/backend/vulkan/VulkanGpuBuffer antimatter$used I -
 field com/mojang/renderpearl/backend/vulkan/VulkanGpuTexture antimatter$used I -
 # ---- maps in shared pages (modern/MapPages)
-field net/minecraft/world/level/saveddata/maps/MapItemSavedData antimatter$cell Lee/vance/antimatter/modern/MapPages$Cell; -
-field net/minecraft/client/renderer/state/MapRenderState antimatter$cell Lee/vance/antimatter/modern/MapPages$Cell; -
+field net/minecraft/world/level/saveddata/maps/MapItemSavedData antimatter$cell Lrip/antimatter/modern/MapPages$Cell; -
+field net/minecraft/client/renderer/state/MapRenderState antimatter$cell Lrip/antimatter/modern/MapPages$Cell; -
 field net/minecraft/client/renderer/state/MapRenderState antimatter$paged Z -
 # ---- moving sprites in one draw (modern/AnimatedSprites)
 open net/minecraft/client/renderer/texture/SpriteContents byMipLevel animatedTexture
@@ -165,7 +165,7 @@ open net/minecraft/world/level/chunk/PalettedContainer$Data *
 open net/minecraft/client/renderer/chunk/SectionCopy section
 field net/minecraft/world/level/chunk/PalettedContainer antimatter$shared Lnet/minecraft/world/level/chunk/PalettedContainer; -
 # ---- threads that only build sections (modern/BuildQueue, modern/Builders)
-field net/minecraft/client/renderer/chunk/SectionTaskDynamicQueue antimatter$queue Lee/vance/antimatter/modern/BuildQueue; -
+field net/minecraft/client/renderer/chunk/SectionTaskDynamicQueue antimatter$queue Lrip/antimatter/modern/BuildQueue; -
 open net/minecraft/client/renderer/chunk/SectionRenderDispatcher cameraPosition closed
 open net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$SectionTask isCancelled isCompleted
 # ---- a section built again that looks the same (modern/SameMesh)
@@ -173,7 +173,7 @@ field net/minecraft/client/renderer/chunk/SectionCompiler$Results antimatter$sum
 field net/minecraft/client/renderer/chunk/CompiledSectionMesh antimatter$sum J -
 field net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection antimatter$newest J -
 # ---- particles from lists made once per tick (modern/ParticleSheet, modern/ParticleQuads)
-field net/minecraft/client/particle/QuadParticleGroup antimatter$sheet Lee/vance/antimatter/modern/ParticleSheet; -
+field net/minecraft/client/particle/QuadParticleGroup antimatter$sheet Lrip/antimatter/modern/ParticleSheet; -
 field net/minecraft/client/particle/QuadParticleGroup antimatter$turn Lnet/minecraft/client/renderer/state/level/QuadParticleRenderState; -
 open net/minecraft/client/particle/QuadParticleGroup particleTypeRenderState
 open net/minecraft/client/particle/ParticleGroup particles
@@ -230,19 +230,19 @@ open net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection s
 open com/mojang/blaze3d/vertex/CompactVectorArray contents
 open net/minecraft/client/renderer/chunk/SectionRenderDispatcher cameraPosition
 open net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$SectionTask isCancelled
-field net/minecraft/client/renderer/chunk/SectionRenderDispatcher antimatter$uploads Lee/vance/antimatter/modern/Uploads; -
+field net/minecraft/client/renderer/chunk/SectionRenderDispatcher antimatter$uploads Lrip/antimatter/modern/Uploads; -
 field net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection antimatter$since J -
-field net/minecraft/client/renderer/chunk/CompiledSectionMesh antimatter$places [Lee/vance/antimatter/modern/Uploads$Place; -
+field net/minecraft/client/renderer/chunk/CompiledSectionMesh antimatter$places [Lrip/antimatter/modern/Uploads$Place; -
 field net/minecraft/client/renderer/chunk/CompiledSectionMesh antimatter$left I -
-field com/mojang/blaze3d/vertex/MeshData antimatter$place Lee/vance/antimatter/modern/Uploads$Place; -
-field com/mojang/blaze3d/vertex/MeshData$SortState antimatter$order Lee/vance/antimatter/modern/WaterOrder$Memo; -
-field com/mojang/blaze3d/vertex/MeshData$SortState antimatter$made Lee/vance/antimatter/modern/WaterOrder$Memo; -
+field com/mojang/blaze3d/vertex/MeshData antimatter$place Lrip/antimatter/modern/Uploads$Place; -
+field com/mojang/blaze3d/vertex/MeshData$SortState antimatter$order Lrip/antimatter/modern/WaterOrder$Memo; -
+field com/mojang/blaze3d/vertex/MeshData$SortState antimatter$made Lrip/antimatter/modern/WaterOrder$Memo; -
 field com/mojang/blaze3d/vertex/MeshData$SortState antimatter$turns I -
 field com/mojang/blaze3d/vertex/MeshData$SortState antimatter$running I -
 open net/minecraft/client/renderer/extract/LevelExtractor shouldResetLevelRenderData
 open net/minecraft/world/level/chunk/PalettedContainer$Data *
 # ---- resting block entities (modern/Resting)
-field net/minecraft/client/renderer/state/level/LevelRenderState antimatter$resting Lee/vance/antimatter/modern/Resting$Frame; -
+field net/minecraft/client/renderer/state/level/LevelRenderState antimatter$resting Lrip/antimatter/modern/Resting$Frame; -
 open net/minecraft/client/renderer/rendertype/RenderType state
 open net/minecraft/client/renderer/rendertype/RenderSetup layeringTransform textureTransform
 field net/minecraft/world/entity/decoration/ItemFrame antimatter$rest Ljava/lang/Object; -
@@ -262,8 +262,8 @@ field net/minecraft/client/renderer/texture/TextureAtlasSprite antimatter$filled
 open net/minecraft/client/renderer/texture/TextureAtlasSprite <init>
 open net/minecraft/client/renderer/texture/SpriteContents originalImage mipmapStrategy alphaCutoffBias additionalMetadata
 # ---- our own section compiler (package mesher)
-field net/minecraft/world/level/block/state/BlockState antimatter$mesh Lee/vance/antimatter/mesher/Info; -
-field net/minecraft/client/renderer/chunk/SectionCompiler antimatter$table Lee/vance/antimatter/mesher/Table; -
+field net/minecraft/world/level/block/state/BlockState antimatter$mesh Lrip/antimatter/mesher/Info; -
+field net/minecraft/client/renderer/chunk/SectionCompiler antimatter$table Lrip/antimatter/mesher/Table; -
 open net/minecraft/client/renderer/chunk/SectionCompiler ambientOcclusion cutoutLeaves blockModelSet fluidModelSet blockColors
 open net/minecraft/client/renderer/chunk/RenderSectionRegion level lightEngine
 open net/minecraft/client/renderer/block/BlockModelLighter$AdjacencyInfo *
