@@ -218,7 +218,7 @@ final class NavVideo extends Nav.Screen {
                         + (nativeOptions.containsKey(key) ? " " + nativeOptions.get(key).caption : "");
                 if (!all && !text.toLowerCase(Locale.ROOT).contains(query)) continue;
             }
-            if (heading != null) add(new Heading(heading));
+            if (heading != null && (!all || !low || !key.equals(VideoPages.GOAL))) add(new Heading(heading)); // the presets speak for themselves where room is short
             heading = null;
             if (w != null) add(w);
             else if (key.equals(VideoPages.GOAL)) {
@@ -268,7 +268,7 @@ final class NavVideo extends Nav.Screen {
         }
     }
 
-    // ---- the presets: three large buttons and a small one, over two rows or in one, as in the game (client/GoalRow)
+    // ---- the presets: three large buttons and a small one, over two rows, as in the game (client/GoalRow)
 
     private static final Glow.State[] GOALS = {new Glow.State(), new Glow.State(), new Glow.State(), new Glow.State()};
 
@@ -280,7 +280,7 @@ final class NavVideo extends Nav.Screen {
             lower.add(new Lower(b, Goal.shift(Goal.ALL.get(i))));
         }
         list.entries.add(row(all));
-        if (!low) list.entries.add(row(lower));
+        list.entries.add(row(lower));
     }
 
     private OptionRow row(List<W> four) {
@@ -297,7 +297,7 @@ final class NavVideo extends Nav.Screen {
             this.goal = goal;
             this.light = light;
             w = Goal.width(goal);
-            h = low ? list.itemHeight - 1 : Goal.HEIGHT;
+            h = Goal.height(list.itemHeight);
         }
 
         /** A row has just put it where the third of three wide controls would stand. */
@@ -335,7 +335,7 @@ final class NavVideo extends Nav.Screen {
             this.button = (Big) button;
             this.shift = shift;
             w = button.w;
-            h = Goal.HEIGHT - Goal.ROW;
+            h = this.button.h - list.itemHeight;
         }
 
         @Override
@@ -343,7 +343,7 @@ final class NavVideo extends Nav.Screen {
             x += shift;
             if (y >= list.y) return;   // the row above is still in view and has drawn all of it
             button.x = x;
-            button.y = y - Goal.ROW;
+            button.y = y - list.itemHeight;
             button.draw(g, mx, my);
         }
 

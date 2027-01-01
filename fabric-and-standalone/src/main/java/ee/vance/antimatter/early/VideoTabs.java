@@ -17,7 +17,10 @@ public final class VideoTabs {
         return height < 4 + 8 * ROW;
     }
 
-    /** In a low window the presets are one row high and the rows stand closer: seven of them, never less than one line apart. */
+    /**
+     * In a low window, and the one the game starts with is low, the rows stand closer: seven of them, never less than one line apart. The presets keep their size there and go without the
+     * heading over them, which says no more than they do.
+     */
     public static int row(int height) {
         return low(height) ? Math.clamp((height - 4) / 7, 21, 22) : ROW;
     }
