@@ -17,17 +17,17 @@ final class GoalRow {
     private GoalRow() {
     }
 
-    /** Rows for the list, three controls each. In a low window the buttons are as high as one row, else as two. */
+    /** Rows for the list, three controls each. The buttons are as high as two of them. */
     static List<List<AbstractWidget>> rows(VideoList list, Runnable before, Runnable reopen) {
         Minecraft mc = Minecraft.getInstance();
-        int height = list.low() ? list.rowHeight() - 1 : Goal.HEIGHT;
+        int height = Goal.height(list.rowHeight());
         List<AbstractWidget> buttons = new ArrayList<>(), lower = new ArrayList<>();
         for (String goal : Goal.ALL) {
             Big b = new Big(mc, goal, height, before, reopen);
             buttons.add(b);
             lower.add(new Lower(b, list));
         }
-        return list.low() ? List.of(buttons) : List.of(buttons, lower);
+        return List.of(buttons, lower);
     }
 
     /** A button over two rows of the list. A row gives the pointer only what lies in it, so the lower part is a control of its own ({@link Lower}). */
@@ -77,7 +77,7 @@ final class GoalRow {
         private final VideoList list;
 
         Lower(Big button, VideoList list) {
-            super(0, 0, button.getWidth(), Goal.HEIGHT - Goal.ROW, Component.empty());
+            super(0, 0, button.getWidth(), button.getHeight() - list.rowHeight(), Component.empty());
             this.button = button;
             this.list = list;
         }
@@ -90,7 +90,7 @@ final class GoalRow {
         @Override
         protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
             if (getY() >= list.getY()) return;
-            button.at(getX(), getY() - Goal.ROW);
+            button.at(getX(), getY() - list.rowHeight());
             button.render(g, mouseX, mouseY, partialTick);
         }
 
