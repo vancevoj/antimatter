@@ -1,4 +1,3 @@
 boot.gc
-boot.mixinFast
 boot.mixinFixed
 join.advancements

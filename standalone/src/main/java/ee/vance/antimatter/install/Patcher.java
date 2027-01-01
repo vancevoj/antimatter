@@ -26,6 +26,7 @@ public final class Patcher {
     /** --out game.jar --add antimatter.jar [--names list.txt] minecraft.jar... */
     public static void main(String[] a) throws Exception {
         long t0 = System.nanoTime();
+        BakeMixin.prepare();
         Path out = null, names = null;
         List<Path> add = new ArrayList<>(), minecraft = new ArrayList<>();
         for (int i = 0; i < a.length; i++) {

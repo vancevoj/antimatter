@@ -182,3 +182,4 @@ events.compiled	true	Event listeners
 events.route	true	Event routing
 boot.parallel	true	Parallel startup
 boot.modOrder	true	Early mod order
+boot.mixinFast	true	Faster mixin loading
