@@ -104,7 +104,7 @@ public final class FrameGen {
 
     /** Generation runs this session (feature on, a mode, the backend usable). */
     public static boolean active() {
-        return Feature.FRAMEGEN.on() && n() > 1 && (!init || usable);
+        return Feature.FRAMEGEN.on() && !ee.vance.antimatter.frame.WindowReturn.fullFrame() && n() > 1 && (!init || usable);
     }
 
     // Measured cost of a generated frame (CPU to swap return, or GPU time if larger), and the reduction it forces.
@@ -839,6 +839,11 @@ public final class FrameGen {
         }
         QUEUE.clear();
         armed = false;
+    }
+
+    /** A replaced drawable invalidates both queued frames and their source images. */
+    public static void windowChanged() {
+        clear();
     }
 
     private static void clear() {

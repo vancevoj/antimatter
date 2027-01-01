@@ -709,7 +709,7 @@ public final class Drc {
         if (mc.screen != null || mc.getOverlay() != null) {
             return "a screen is open";
         }
-        if (!mc.isWindowActive() || !mc.mouseHandler.isMouseGrabbed()) {
+        if (ee.vance.antimatter.frame.WindowReturn.fullFrame() || !mc.isWindowActive() || !mc.mouseHandler.isMouseGrabbed()) {
             return "mouse not grabbed";
         }
         if (predictionOff) {

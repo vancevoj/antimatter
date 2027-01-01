@@ -155,7 +155,7 @@ public final class DirectPresent {
     }
 
     private static boolean want(Minecraft mc, boolean renderLevel) {
-        if (sticky || !DEFERRED.isEmpty()) {
+        if (ee.vance.antimatter.frame.WindowReturn.fullFrame() || sticky || !DEFERRED.isEmpty()) {
             return false;
         }
         if (cooldown > 0) {

@@ -97,7 +97,7 @@ public final class FramePoll {
         swapStart = now;
         boolean recent = LAST.recent(handle, now);
         boolean wide = !recent && Feature.POLL_WIDE.on() && LAST.lastHandle() == handle && lastSwapNs < BOUND_NS;
-        if (!(recent || wide) || !emptyQueue || Feature.PRESENT_DIRECT.on() || !Metronome.uncappedPlay(Minecraft.getInstance())
+        if (WindowReturn.fullFrame() || !(recent || wide) || !emptyQueue || Feature.PRESENT_DIRECT.on() || !Metronome.uncappedPlay(Minecraft.getInstance())
                 || !Hooks.CLEAR) {
             firstStart = now;
             return true;

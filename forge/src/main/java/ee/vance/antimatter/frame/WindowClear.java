@@ -173,7 +173,7 @@ public final class WindowClear {
         previous = confirmed;
         confirmed = false;
         sawBind = whole = false;
-        if ((mask & 0x4000) == 0 || !Feature.WINDOW_CLEAR.on()) {
+        if ((mask & 0x4000) == 0 || !Feature.WINDOW_CLEAR.on() || WindowReturn.fullFrame()) {
             return mask;
         }
         if (!prepared) {

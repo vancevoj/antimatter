@@ -34,6 +34,7 @@ public final class FrameHooks {
             long now = System.nanoTime();
             FrameTimeline.onBegin(now);
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            WindowReturn.begin(mc);
             Watch.frame(now, mc.options.renderDebug);
             Governor.vsync = mc.options.enableVsync().get();
             Governor.beginFrame(now);
@@ -54,6 +55,7 @@ public final class FrameHooks {
     public static void submit() {
         try {
             long now = System.nanoTime();
+            WindowReturn.present();
             FrameTimeline.onSubmit(now);
             Governor.onSubmit(now);
             if (timing) {
