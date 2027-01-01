@@ -54,7 +54,7 @@ public final class Parts {
         try (Stream<Path> all = Files.list(from)) {
             return all.filter(f -> f.getFileName().toString().matches("antimatter-.*\\d\\.\\d.*\\.jar")).sorted().map(f -> {
                 String name = f.getFileName().toString();
-                Path t = to.resolve(name.contains(edition) ? name : name.replaceFirst("antimatter-", "antimatter-" + edition + "-"));
+                Path t = to.resolve(name.contains(edition) ? name : name.replaceFirst("^(antimatter(?:-shaders)?)-", "$1-" + edition + "-"));
                 Tools.copy(f, t);
                 return t;
             }).toList();
