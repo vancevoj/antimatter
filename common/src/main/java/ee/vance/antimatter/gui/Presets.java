@@ -1,6 +1,7 @@
 package ee.vance.antimatter.gui;
 
 import ee.vance.antimatter.core.Config;
+import ee.vance.antimatter.loop.FpsCap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.settings.GameSettings;
 import org.lwjgl.opengl.Display;
@@ -92,7 +93,7 @@ final class Presets {
                         Boolean.parseBoolean(v[7]));
                 if (view.distance >= 2 && view.distance <= Quality.MAX_DISTANCE && view.ao >= 0 && view.ao <= 2
                         && view.clouds >= 0 && view.clouds <= 2 && view.particles >= 0 && view.particles <= 2
-                        && view.limit >= 10 && view.limit <= 260 && view.save().equals(value)) return view;
+                        && view.limit >= FpsCap.LEAST && view.limit <= FpsCap.MOST && view.save().equals(value)) return view;
             } catch (NumberFormatException ignored) { }
             return new View(o);
         }

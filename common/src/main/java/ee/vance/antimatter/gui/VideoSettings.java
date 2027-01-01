@@ -32,7 +32,7 @@ public final class VideoSettings extends VideoPage {
     private Presets presets;
     private GuiButton done;
     private String shaderNotice;
-    private GuiOptionSlider held;
+    private GuiButton held;
     private int scroll, content;
     private boolean bar, restart;
 
@@ -108,7 +108,7 @@ public final class VideoSettings extends VideoPage {
                     if (!available(o)) continue;
                     String label = mc.gameSettings.getKeyBinding(o);
                     if (!find.isEmpty() && !(label + " " + p[1]).toLowerCase(Locale.ROOT).contains(find)) continue;
-                    e.widget = o.getEnumFloat() ? new GuiOptionSlider(o.returnEnumOrdinal(), 0, 0, o) : new GuiOptionButton(o.returnEnumOrdinal(), 0, 0, o, label);
+                    e.widget = o == GameSettings.Options.FRAMERATE_LIMIT ? new LimitSlider(mc, o.returnEnumOrdinal()) : o.getEnumFloat() ? new GuiOptionSlider(o.returnEnumOrdinal(), 0, 0, o) : new GuiOptionButton(o.returnEnumOrdinal(), 0, 0, o, label);
                 }
                 if (!any) {
                     any = true;
@@ -310,8 +310,8 @@ public final class VideoSettings extends VideoPage {
                 fill();
                 return;
             }
-            if (e.widget instanceof GuiOptionSlider) {
-                held = (GuiOptionSlider) e.widget;
+            if (e.widget instanceof GuiOptionSlider || e.widget instanceof LimitSlider) {
+                held = e.widget;
             } else {
                 GameSettings.Options o = ((GuiOptionButton) e.widget).returnEnumOptions();
                 int scale = mc.gameSettings.guiScale;
