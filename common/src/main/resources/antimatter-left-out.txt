@@ -22,7 +22,6 @@ join.keyPair
 mem.dfu
 mem.lazyModels
 mem.lazyPrebake
-mem.states
 quit.guard
 quit.unload
 sim.hopper

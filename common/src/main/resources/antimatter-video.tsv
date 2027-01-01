@@ -155,3 +155,4 @@ boot.instantHome	false	Instant title screen
 boot.instantNav	true	Early menu navigation
 mem.ids	true	Shared identifiers
 mem.templates	true	Shared template positions
+mem.states	true	Block and fluid states
