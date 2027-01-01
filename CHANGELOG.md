@@ -12,6 +12,18 @@
 - World generation: when another mod has kinds of features or structures of its own, they are placed one after the other again, as in the game. Antimatter places those of several chunks at once, which gives exactly the same land with the game's own kinds, but code of other mods may not be made for it.
 - Immersive Portals and BrokenPortals work next to Antimatter. With Immersive Portals the game crashed at the start, with BrokenPortals ice, colored glass and tinted glass disappeared while a portal was in view ([#14](https://github.com/vancevoj/antimatter/issues/14)). These mods draw the world once more for every portal in view, so the parts of Antimatter that count on one view in a frame leave the drawing to the game while one of them is installed. Loading, lighting, ticks and memory stay as fast.
 - The files for Minecraft 26.4.1 also run on Minecraft 26.4, on Fabric and on NeoForge (26.4.0.34-beta or newer).
+- Distant Land: overhangs, arches, cliff shelves and islands above each other hang in the air too, and the ground goes on below them. They were walls and towers, most of all in amplified worlds. It is dark under them, as in the game.
+- Distant Land: land you have not been to is shaped the way the game will make it. In an amplified world 96 percent of it is within one block of the height you find there (75 percent before), and the floating islands of such a world can be seen from afar.
+- Distant Land: cliffs keep their edge in the distance, light woods no longer turn into meadows, trees over a cliff are no green towers, and high walls no longer have snow or grass mixed into all of their height.
+- Distant Land: these shapes are there on every detail level, on Low for about the first thousand blocks. Ultra shows single blocks 38 percent farther than before, and costs more for it.
+- Best Graphics reacts much faster. In a simulation of six computers it found the best picture for the monitor's refresh rate in 3 to 6 seconds instead of 16 to 40, and came back after a heavy place in less than a quarter of the time. With a lot of room everything there is room for goes up at once. As before, Custom lights up as soon as you change a setting yourself.
+- Video Settings show the name and the installed version of Antimatter in small text at the bottom left.
+- 26.4.1 with Fabric API and any other mod: new chunks are unpacked beside the picture again. One of Fabric API's own patches had switched that off, although it has nothing to do with it.
+- The Benchmark writes down the right render distance on 26.4.1.
+- NeoForge 1.21.1: no more "Unknown dependency override target with id klf" at the start when KotlinLangForge is installed. Antimatter asked NeoForge to sort it behind itself, but it is a library and NeoForge does not sort those.
+- New setting Loading Screen Fade, off by default, under Effects & GUI: the loading screen of a resource pack, also of one from a server, fades in and out as in Minecraft. Off closes it the moment loading is done, as before. The start of the game stays as quick as it is.
+- The Benchmark measures which mods take the time in each test, and for a game that is slow or stutters its result says what helps most: more memory, a mod that is in the way, other programs, the graphics driver or a lower Render Distance. The report also has the free memory of the computer and how often a long frame waited for the screen.
+- Accelerated Rendering is named at the start among the mods that do the same job as Antimatter.
 
 ## 0.6.3 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
 
