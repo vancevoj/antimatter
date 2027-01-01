@@ -2,8 +2,6 @@ boot.atlasCache
 boot.fontPrep
 boot.gc
 boot.instantFancy
-boot.instantHome
-boot.instantNav
 boot.joinOverlap
 boot.mixinFast
 boot.mixinFixed

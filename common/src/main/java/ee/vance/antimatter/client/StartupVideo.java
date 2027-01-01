@@ -9,6 +9,8 @@ import ee.vance.antimatter.hud.FpsOverlay;
 import ee.vance.antimatter.terrain.FarTerrainOption;
 import ee.vance.antimatter.terrain.FogCullOption;
 
+import net.minecraft.client.gui.screens.Screen;
+import ee.vance.antimatter.early.VideoTabs;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -72,6 +74,17 @@ public final class StartupVideo {
         if (changes.containsKey("hud.corner")) {
             if (Config.hudFps.equals("left") || Config.hudFps.equals("right")) Config.set("hud.fps", Config.hudFps = "fps");
             Config.set("hud.corner", Config.hudCorner = changes.get("hud.corner"));
+        }
+    }
+
+    public static void restore(Screen screen, VideoTabs.View view, String tuning) {
+        if (view == null) return;
+        for (var child : screen.children()) {
+            if (child instanceof VideoList list) {
+                list.restore(view);
+                if (tuning != null) list.openTuning(tuning);
+                return;
+            }
         }
     }
 }

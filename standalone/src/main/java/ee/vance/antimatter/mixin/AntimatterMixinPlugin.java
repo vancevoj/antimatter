@@ -21,7 +21,8 @@ public final class AntimatterMixinPlugin implements IMixinConfigPlugin {
 
     /** Editions that patch the game ahead of time put in the hooks of everything a player can switch on later. */
     private static final boolean AHEAD = Boolean.getBoolean("antimatter.patch");
-    private static final java.util.Set<Feature> PLAYER_SWITCHES = java.util.EnumSet.of(Feature.RENDER_SCALE, Feature.FRAMEGEN, Feature.FAR_TERRAIN,
+    private static final java.util.Set<Feature> PLAYER_SWITCHES = java.util.EnumSet.of(Feature.BOOT_INSTANT, Feature.BOOT_INSTANT_NAV,
+            Feature.RENDER_SCALE, Feature.FRAMEGEN, Feature.FAR_TERRAIN,
             Feature.TERRAIN_FOG_CULL, Feature.LEAF_CULL, Feature.ENTITY_CULL, Feature.TERRAIN_OCCLUSION, Feature.DH_LIGHTING, Feature.DH_BLEND, Feature.CAPE_PHYSICS);
 
     /** Whether its hooks are always put in ahead of time. */

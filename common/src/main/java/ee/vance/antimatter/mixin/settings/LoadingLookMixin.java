@@ -31,6 +31,8 @@ abstract class LoadingLookMixin {
 
     @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;blit(Lnet/minecraft/resources/ResourceLocation;IIIIFFIIII)V"))
     private void antimatter$star(GuiGraphics g, ResourceLocation logo, int x, int y, int w, int h, float u, float v, int uw, int vh, int tw, int th, Operation<Void> op) {
+        if (ee.vance.antimatter.early.InstantWindow.showing())
+            ee.vance.antimatter.early.InstantWindow.progress(.65f + .35f * reload.getActualProgress());
         if (!LoadingLook.on()) {
             op.call(g, logo, x, y, w, h, u, v, uw, vh, tw, th);
             return;

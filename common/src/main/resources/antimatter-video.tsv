@@ -151,3 +151,5 @@ threads.workerNice	-	Worker priority offset
 mouse.mode	-	Mouse resampling mode
 frame.blurCache	true	Cached menu blur
 gl.fullContext	false	Full OpenGL context
+boot.instantHome	false	Instant title screen
+boot.instantNav	true	Early menu navigation

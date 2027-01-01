@@ -151,6 +151,16 @@ public final class VideoList extends ee.vance.antimatter.plain.WidgetList {
         if (view.focus() && minecraft.screen != null) minecraft.screen.setFocused(search);
     }
 
+    public void openTuning(String key) {
+        for (var setting : ee.vance.antimatter.plain.LeftOut.tuning()) {
+            if (key.equals(setting.key())) {
+                controls.edit(setting);
+                refresh();
+                break;
+            }
+        }
+    }
+
     private void show(int page) {
         if (!filtering) scroll[selected] = getScrollAmount();
         selected = page;
