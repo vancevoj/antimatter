@@ -493,6 +493,7 @@ public final class Bench {
         r.facts.add(new String[]{"Resolution", mc.getWindow().getWidth() + " x " + mc.getWindow().getHeight()});
         r.facts.add(new String[]{"Render Distance", mc.options.getEffectiveRenderDistance() + " chunks"});
         r.facts.add(new String[]{"Distant Land", Feature.DISTANT_LAND.on() ? "On" : "Off"});
+        r.facts.add(new String[]{"Preset", report.preset()});
         r.facts.add(new String[]{"Quality", quality(BenchGame.quality(mc))});
         r.facts.add(new String[]{"Shaders", shaders ? "Sildur's Vibrant v2.03 Medium" : "None"});
         if (restless) r.note = "The two flights differ a lot, so something else was using the computer.";
@@ -575,7 +576,7 @@ public final class Bench {
             // Whoever has changed something since then has it as they want it.
             boolean still = !now.vsync() && now.maxFps() == 260;
             int fps = number(p.getProperty("maxFps"));
-            var own = fps >= 10 && fps <= 260 && still ? new BenchGame.Limits("true".equals(p.getProperty("vsync")), fps, p.getProperty("idle", "minimized")) : null;
+            var own = fps >= 10 && fps <= ee.vance.antimatter.early.FpsCap.MOST && still ? new BenchGame.Limits("true".equals(p.getProperty("vsync")), fps, p.getProperty("idle", "minimized")) : null;
             boolean pack = Pack.COPY.equals(Addon.pack()) || "true".equals(p.getProperty("shaders")) && !Addon.on();
             restore(mc, own, pack, "true".equals(p.getProperty("shaders")), p.getProperty("pack"));
             TrialWorld w = TrialWorld.found(BenchGame.saves(mc), p.getProperty("world"), p.getProperty("word"));

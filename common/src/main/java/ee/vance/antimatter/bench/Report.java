@@ -88,12 +88,18 @@ final class Report {
         fields.put("distance", mc.options.getEffectiveRenderDistance());
         fields.put("simulation", mc.options.simulationDistance().get());
         fields.put("quality", BenchGame.quality(mc));
+        fields.put("preset", ee.vance.antimatter.client.Goals.chosen(mc));
         fields.put("shaders", false);
         fields.put("frameGeneration", Feature.FRAMEGEN.on());
         fields.put("defaults", DeviceSettings.row());
         fields.put("changed", DeviceSettings.changed(mc));
         fields.put("distantLand", Feature.DISTANT_LAND.on());
         fields.put("resourcePacks", mc.getResourcePackRepository().getSelectedIds().size());
+    }
+
+    /** The preset the settings are from, as its button is called. */
+    String preset() {
+        return ee.vance.antimatter.early.Goal.name(fields.get("preset").toString());
     }
 
     void limits(BenchGame.Limits own, BenchGame.Limits now) {
