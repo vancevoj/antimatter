@@ -18,34 +18,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Lock-free pass-through for classes that no transformer changes ({@code boot.parallel}).
- *
- * <p>ModLauncher hands every game-layer class to {@code ClassTransformer.transform}. For each class it asks every
- * launch plugin whether it handles the class, parses the whole class into a tree (frames expanded) when any does,
- * offers the tree to them and returns the input bytes untouched when none changed anything. Mixin's plugin answers
- * "yes" for every class, and both its answer and its processing run under one global lock (the plugin's processor
- * list), so every class load of every thread queues behind whatever class Mixin is applying mixins to at that moment
- * (JFR on the 174-mod pack: 12.8 s blocked in its {@code handlesClass}, 7.6 s in {@code processClass}).
- *
- * <p>Most classes are not touched by anyone. For those this returns the input bytes directly, with the same
- * bookkeeping, without the parse and without the lock, after checking exactly what the full path would check:
- * <ul>
- * <li>no ModLauncher transformer (coremods) targets the class ({@code TransformStore.needsTransforming});</li>
- * <li>every launch plugin other than Mixin answers "not handled", except FML's dist cleaner, which only changes
- * classes that carry an {@code @OnlyIn} annotation, so a class whose constant pool never names that annotation is
- * left as is;</li>
- * <li>Mixin: for {@code mixin} reads it never handles anything; for frame computation its processing is a no-op
- * once its transformer exists; for class loading it changes nothing for a class that is no mixin target, not in a
- * mixin package, not an outer class of a target, not a synthetic inner class, accessor mixin, loadable mixin or
- * registered nest host, and only once the configuration is final (last phase, no pending configs, mixins already
- * applied, so Mixin never selects configs again). Those sets are read once under Mixin's own locks; the one set
- * that keeps growing (nest hosts) is swapped for a concurrent map with the same content.</li>
- * </ul>
- * Anything else, and anything unexpected in Mixin's or ModLauncher's shape, takes the full path.
- */
+/** On Forge 47 only a normal class load with no coremod, Mixin or launch plugin changes can skip the full transform. */
 final class PassThrough {
-    static final int CLASSLOADING = 1, FRAMES = 2, MIXIN = 3;
     private static final byte[] ONLY_IN = "net/minecraftforge/api/distmarker/OnlyIn".getBytes(StandardCharsets.ISO_8859_1);
     private static final String RDC = "net.minecraftforge.fml.loading.RuntimeDistCleaner";
 
@@ -60,11 +34,6 @@ final class PassThrough {
     private final Set<String> invalid;
     private final Object handler;
     private final long transformerOff;
-    private final Object classTransformer;
-    private final Object pluginHandler;
-    private final MethodHandle offer;
-    private final MethodHandle writer;
-    private final MethodHandle customAudit;
     private volatile Snapshot snapshot;
     private volatile long nextTry;
     double frozenAt = -1;
@@ -85,13 +54,7 @@ final class PassThrough {
     }
 
     private PassThrough(Object store, MethodHandle needsTransforming, Object auditTrail, MethodHandle addReason, ILaunchPluginService[] others,
-            boolean[] distCleaner, Object processorsLock, IClassProcessor tracker, Set<String> invalid, Object handler, Object classTransformer,
-            Object pluginHandler, MethodHandle offer, MethodHandle writer, MethodHandle customAudit) {
-        this.classTransformer = classTransformer;
-        this.pluginHandler = pluginHandler;
-        this.offer = offer;
-        this.writer = writer;
-        this.customAudit = customAudit;
+            boolean[] distCleaner, Object processorsLock, IClassProcessor tracker, Set<String> invalid, Object handler) {
         this.store = store;
         this.needsTransforming = needsTransforming;
         this.auditTrail = auditTrail;
@@ -167,26 +130,7 @@ final class PassThrough {
             names.append(names.isEmpty() ? "" : ", ").append(p.name());
         }
         Log.info("Parallel class loading: launch plugins besides Mixin: " + names);
-        // ModLauncher's own steps, for classes that only plugins other than Mixin change.
-        Class<?> lph = plugins.getClass();
-        Class<?> trail = Class.forName("cpw.mods.modlauncher.TransformerAuditTrail", false, cl);
-        MethodHandle offer = Jvm.TRUSTED.findVirtual(lph, "offerClassNodeToPlugins", MethodType.methodType(int.class, ILaunchPluginService.Phase.class,
-                List.class, org.objectweb.asm.tree.ClassNode.class, Type.class, trail, String.class));
-        Class<?> tcw = Class.forName("cpw.mods.modlauncher.TransformerClassWriter", false, cl);
-        MethodHandle writer = Jvm.TRUSTED.findStatic(tcw, "createClassWriter", MethodType.methodType(org.objectweb.asm.ClassWriter.class, int.class, ct,
-                org.objectweb.asm.tree.ClassNode.class));
-        MethodHandle custom = Jvm.TRUSTED.findVirtual(trail, "addPluginCustomAuditTrail", MethodType.methodType(void.class, String.class,
-                ILaunchPluginService.class, String[].class));
-        return new PassThrough(store, needs, audit, reason, others, rdc, processors, tracker, invalid, handler, classTransformer, plugins, offer, writer, custom);
-    }
-
-    static int kind(String reason) {
-        return switch (reason) {
-            case "classloading" -> CLASSLOADING;
-            case "computing_frames" -> FRAMES;
-            case "mixin" -> MIXIN;
-            default -> 0;
-        };
+        return new PassThrough(store, needs, audit, reason, others, rdc, processors, tracker, invalid, handler);
     }
 
     /** Why a class took the full path, for /antimatter boot. */
@@ -204,37 +148,25 @@ final class PassThrough {
         return sb.isEmpty() ? "nothing" : sb.toString();
     }
 
-    /** What to do with a class that Mixin provably leaves alone: the plugins (other than Mixin) that handle it, per phase. */
-    record Plan(Type type, int kind, List<ILaunchPluginService> before, List<ILaunchPluginService> after) {
-        boolean untouched() {
-            return before.isEmpty() && after.isEmpty();
-        }
-    }
+    record Plan(Type type) {}
 
-    /**
-     * A plan when ModLauncher's full transform of this class can run without Mixin's step (Mixin provably leaves the
-     * class alone), else null (take the full path).
-     */
     Plan plan(byte[] in, String name, String reason) throws Throwable {
-        int kind = kind(reason);
         int c = 0;
-        if (kind == 0 || in == null || in.length == 0) {
+        // Forge 47 can consume transformation state during Mixin and frame reads.
+        // These and every class claimed by another plugin stay in the loader.
+        if (!"classloading".equals(reason) || in == null || in.length == 0) {
             c = 1;
         } else if (name.contains("$Anonymous$") || name.startsWith("org.spongepowered.asm.synthetic.")) {
             c = 2;
         } else if ((boolean) needsTransforming.invokeExact(store, name.replace('.', '/'))) {
             c = 3;
-        } else if (kind != MIXIN) {
+        } else {
             synchronized (invalid) {
                 if (invalid.contains(name)) {
                     c = 7;
                 }
             }
-            if (c == 0 && kind == FRAMES) {
-                if (Jvm.U.getObject(handler, transformerOff) == null) {
-                    c = 4;
-                }
-            } else if (c == 0) {
+            if (c == 0) {
                 Snapshot s = snapshot != null ? snapshot : tryFreeze();
                 if (s == null) {
                     c = 5;
@@ -248,8 +180,6 @@ final class PassThrough {
             return null;
         }
         Type type = Type.getObjectType(name.replace('.', '/'));
-        List<ILaunchPluginService> before = List.of();
-        List<ILaunchPluginService> after = List.of();
         for (int i = 0; i < others.length; i++) {
             EnumSet<ILaunchPluginService.Phase> ph;
             try {
@@ -261,118 +191,21 @@ final class PassThrough {
                 // Not handled, or FML's dist cleaner on a class that names no @OnlyIn: it returns without a change.
                 continue;
             }
-            if (ph.contains(ILaunchPluginService.Phase.BEFORE)) {
-                before = add(before, others[i]);
-            }
-            if (ph.contains(ILaunchPluginService.Phase.AFTER)) {
-                after = add(after, others[i]);
-            }
+            return null;
         }
-        return new Plan(type, kind, before, after);
+        return new Plan(type);
     }
 
-    private static List<ILaunchPluginService> add(List<ILaunchPluginService> l, ILaunchPluginService p) {
-        List<ILaunchPluginService> n = new ArrayList<>(l);
-        n.add(p);
-        return n;
-    }
-
-    /**
-     * ModLauncher's {@code ClassTransformer.transform} for a planned class, step for step, with Mixin's no-op step left
-     * out: the same parse, the same plugins in the same order and phases, the same audit entries, the same writer.
-     * With {@code book}, also Mixin's own bookkeeping for the class (its loaded-class record).
-     */
     byte[] execute(Plan plan, byte[] in, String name, String reason, boolean book) throws Throwable {
-        if (book && plan.kind == CLASSLOADING) {
-            tracker.processClass(ILaunchPluginService.Phase.AFTER, null, plan.type, reason);
-        }
-        for (ILaunchPluginService p : plan.before) {
-            customAudit(p, name);
-        }
-        for (ILaunchPluginService p : plan.after) {
-            if (!plan.before.contains(p)) {
-                customAudit(p, name);
-            }
-        }
-        if (plan.untouched()) {
-            // For Mixin's own reads the full path finds no plugin at all and returns before the parse and the audit
-            // entry; for every other read Mixin is in the plugin list, so it parses and records the reason.
-            if (plan.kind != MIXIN) {
-                addReason.invokeExact(auditTrail, name, reason);
-            }
-            return in;
-        }
-        org.objectweb.asm.tree.ClassNode clazz = new org.objectweb.asm.tree.ClassNode(org.objectweb.asm.Opcodes.ASM9);
-        try {
-            new org.objectweb.asm.ClassReader(in).accept(clazz, org.objectweb.asm.ClassReader.EXPAND_FRAMES);
-        } catch (Throwable t) {
-            throw new PluginThrew(t);
-        }
+        if (book) tracker.processClass(ILaunchPluginService.Phase.AFTER, null, plan.type, reason);
         addReason.invokeExact(auditTrail, name, reason);
-        int pre = offer(ILaunchPluginService.Phase.BEFORE, plan.before, clazz, plan.type, reason);
-        // Except for Mixin's own reads, Mixin is in the full path's AFTER list, so the full path never returns here.
-        if (plan.kind == MIXIN && pre == 0 && plan.after.isEmpty()) {
-            return in;
-        }
-        int post = offer(ILaunchPluginService.Phase.AFTER, plan.after, clazz, plan.type, reason);
-        if (pre == 0 && post == 0) {
-            return in;
-        }
-        int flags = post | pre;
-        if (reason.equals("computing_frames")) {
-            flags &= -3;
-        }
-        org.objectweb.asm.ClassWriter cw = (org.objectweb.asm.ClassWriter) writer.invoke(flags, classTransformer, clazz);
-        try {
-            clazz.accept(cw);
-            return cw.toByteArray();
-        } catch (Throwable t) {
-            // Frame computation loads super types; its failures are the full path's failures too.
-            throw new PluginThrew(t);
-        }
+        return in;
     }
 
-    /** ModLauncher's plugin step; anything a plugin throws is what the full path would throw. */
-    private int offer(ILaunchPluginService.Phase phase, List<ILaunchPluginService> list, org.objectweb.asm.tree.ClassNode clazz, Type type, String reason) throws Throwable {
-        if (list.isEmpty()) {
-            return 0;
-        }
-        MethodHandle h = offer;
-        try {
-            return (int) h.invoke(pluginHandler, phase, list, clazz, type, auditTrail, reason);
-        } catch (java.lang.invoke.WrongMethodTypeException | ClassCastException e) {
-            throw e;
-        } catch (Throwable t) {
-            throw new PluginThrew(t);
-        }
-    }
-
-    /**
-     * A launch plugin (or ASM on the class's own bytes) threw: the full path would throw the same from the same call,
-     * so it goes to the caller unchanged instead of counting as a failure of this feature.
-     */
     static final class PluginThrew extends RuntimeException {
         PluginThrew(Throwable cause) {
             super(cause.toString(), cause, false, false);
         }
-    }
-
-    private void customAudit(ILaunchPluginService p, String name) {
-        try {
-            customAuditOf(p, name);
-        } catch (Throwable t) {
-            throw new PluginThrew(t);
-        }
-    }
-
-    private void customAuditOf(ILaunchPluginService p, String name) {
-        p.customAuditConsumer(name, strings -> {
-            try {
-                customAudit.invoke(auditTrail, name, p, strings);
-            } catch (Throwable t) {
-                throw new RuntimeException(t);
-            }
-        });
     }
 
     boolean frozen() {

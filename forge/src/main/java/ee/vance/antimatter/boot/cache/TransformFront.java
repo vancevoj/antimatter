@@ -43,7 +43,6 @@ public final class TransformFront implements Function<Object[], Object> {
     private final ThreadLocal<ArrayDeque<Predicted>> predicted = ThreadLocal.withInitial(ArrayDeque::new);
 
     final AtomicLong passed = new AtomicLong();
-    final AtomicLong local = new AtomicLong();
     final AtomicLong full = new AtomicLong();
     final AtomicLong verifiedSame = new AtomicLong();
     final AtomicLong verifiedDiff = new AtomicLong();
@@ -146,7 +145,7 @@ public final class TransformFront implements Function<Object[], Object> {
                     // The plugins may load classes: those loads come through here again, as in the full path.
                     if (plan != null) {
                         mine = p.execute(plan, in, name, reason, !verify);
-                        (plan.untouched() ? passed : local).incrementAndGet();
+                        passed.incrementAndGet();
                     }
                 } catch (PassThrough.PluginThrew pt) {
                     // The full path would throw exactly this from the same plugin call.
@@ -259,8 +258,8 @@ public final class TransformFront implements Function<Object[], Object> {
         List<String> out = new ArrayList<>();
         PassThrough p = pass;
         String st = p != null && p.frozen() ? String.format("on since %.2f s", p.frozenAt) : state;
-        out.add(String.format("Parallel class loading: %s; class reads without Mixin's lock: %d unchanged (no parse), %d transformed by other plugins; %d through the full transform; %.0f ms spent in total",
-                st, passed.get(), local.get(), full.get(), passNanos.get() / 1e6));
+        out.add(String.format("Parallel class loading: %s; class reads without Mixin's lock: %d unchanged (no parse); %d through the full transform; %.0f ms spent in total",
+                st, passed.get(), full.get(), passNanos.get() / 1e6));
         if (p != null) {
             out.add("  full transform because: " + p.causes());
         }
