@@ -16,7 +16,6 @@ gc.g1Room
 join.advancements
 mem.lazyModels
 mem.lazyPrebake
-quit.guard
 sim.hopper
 sim.recipes
 terrain.oled

@@ -350,6 +350,7 @@
     "settings.InventoryDimmingMixin",
     "settings.BlurResourcesMixin",
     "settings.LoadingLookMixin",
+    "quitguard.CloseClient",
     "prewarm.CreativeWarmup",
     "dataload.DataLoadCheckMixin",
     "dataload.WorldLoadCheckMixin",
