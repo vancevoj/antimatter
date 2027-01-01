@@ -3,6 +3,7 @@ package ee.vance.antimatter.mixin.settings;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import ee.vance.antimatter.client.ParentScreen;
+import ee.vance.antimatter.client.VersionLine;
 import ee.vance.antimatter.client.VideoList;
 import ee.vance.antimatter.early.VideoTabs;
 import ee.vance.antimatter.plain.Line;
@@ -71,6 +72,11 @@ public abstract class VideoSettingsScreenMixin extends OptionsSubScreen implemen
         renderBackground(g);
         list.render(g, mouseX, mouseY, partialTick);
         super.render(g, mouseX, mouseY, partialTick);
+        g.pose().pushPose();
+        g.pose().translate(4, height - 9, 0);
+        g.pose().scale(VersionLine.SIZE, VersionLine.SIZE, 1);
+        g.drawString(font, VersionLine.own(), 0, 0, VersionLine.COLOR, false);
+        g.pose().popPose();
         ci.cancel();
     }
 
