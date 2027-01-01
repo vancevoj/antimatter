@@ -350,6 +350,7 @@
     "settings.InventoryDimmingMixin",
     "settings.BlurResourcesMixin",
     "settings.LoadingLookMixin",
+    "memtemplates.StructureTemplateMixin",
     "memids.ResourceLocationMixin",
     "instant.SoundStart",
     "instant.MouseStart",

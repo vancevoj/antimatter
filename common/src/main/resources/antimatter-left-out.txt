@@ -23,7 +23,6 @@ mem.dfu
 mem.lazyModels
 mem.lazyPrebake
 mem.states
-mem.templates
 quit.guard
 quit.unload
 sim.hopper
