@@ -34,7 +34,7 @@ abstract class LevelScaleMixin {
             original.call(level, pool, outline, camera, fog, depth);
             drawn = true;
         } finally {
-            if (drawn) RenderScale.finish(depth);
+            if (drawn) RenderScale.finish(depth, camera, ((GameRenderer) (Object) this).gameRenderState().levelRenderState.weatherRenderState.intensity);
             else RenderScale.abort();
         }
     }

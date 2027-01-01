@@ -53,6 +53,18 @@ public final class PlainHooks {
         SETUP.post(new FMLClientSetupEvent());
     }
 
+    private static java.util.List<String> written = java.util.List.of();
+
+    /** Minecraft writes its options once as soon as it has read them, and leaves out every key it does not know by then. Called before it does. */
+    public static void readKeys(java.nio.file.Path options) {
+        if (!java.nio.file.Files.isRegularFile(options)) return;
+        try (var lines = java.nio.file.Files.lines(options)) {
+            written = lines.filter(l -> l.startsWith("key_")).toList();
+        } catch (java.io.IOException | java.io.UncheckedIOException unreadable) {
+            rip.antimatter.core.Log.warn("Key settings of add-ons could not be read: " + unreadable);
+        }
+    }
+
     /** Key settings of add-ons: listed in Controls and read from the player's options file like Minecraft's own. */
     private static void keys() {
         var event = SETUP.post(new net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent());
@@ -60,18 +72,18 @@ public final class PlainHooks {
         var options = Minecraft.getInstance().options;
         options.keyMappings = org.apache.commons.lang3.ArrayUtils.addAll(options.keyMappings, event.added.toArray(net.minecraft.client.KeyMapping[]::new));
         // Minecraft read its options before these keys existed: pick up just their lines.
-        var file = Minecraft.getInstance().gameDirectory.toPath().resolve("options.txt");
-        if (!java.nio.file.Files.isRegularFile(file)) return;
-        try {
-            for (String line : java.nio.file.Files.readAllLines(file)) {
-                for (var k : event.added) {
-                    String start = "key_" + k.getName() + ":";
-                    if (line.startsWith(start)) k.setKey(com.mojang.blaze3d.platform.InputConstants.getKey(line.substring(start.length()).split(":")[0]));
+        for (String line : written) {
+            for (var k : event.added) {
+                String start = "key_" + k.getName() + ":";
+                if (!line.startsWith(start)) continue;
+                try {
+                    k.setKey(com.mojang.blaze3d.platform.InputConstants.getKey(line.substring(start.length()).split(":")[0]));
+                } catch (IllegalArgumentException unreadable) {
+                    rip.antimatter.core.Log.warn("A key setting of an add-on could not be read: " + unreadable);
                 }
             }
-        } catch (java.io.IOException | IllegalArgumentException unreadable) {
-            rip.antimatter.core.Log.warn("Key settings of add-ons could not be read: " + unreadable);
         }
+        written = java.util.List.of();
         net.minecraft.client.KeyMapping.resetMapping();
     }
 

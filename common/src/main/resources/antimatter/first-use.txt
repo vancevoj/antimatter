@@ -7,7 +7,7 @@
 40 SimpleDialogScreen
 25 navigation.FocusNavigationEvent
 0 rip.antimatter.plain.loader.neoforge.client.event.ScreenEvent
-66 $Render$Post
+61 $Render$Post
 0 net.minecraft.client.gui.navigation.FocusNavigationEvent$ArrowNavigation
 57 TabNavigation
 21 renderer.block.BlockAndTintGetter
@@ -1568,57 +1568,22 @@
 44 AtlasSprite
 44 PlayerSprite
 0 rip.antimatter.Antimatter
-20 plain.loader.fml.ModList
-33 neoforgespi.language.IModFileInfo
-26 Plain$Mod
-26 loader.neoforgespi.locating.IModFile
-33 fml.ModList$File
-33 neoforgespi.language.IModInfo
-33 fml.ModList$Info
-40 Container
-20 core.DataLoadWatch
-38 $Violation
-20 plain.loader.bus.api.EventPriority
-33 neoforge.event.AddReloadListenerEvent
-48 server.ServerStartedEvent
-20 memory.Memory
-20 core.ForeignPatches
-20 memory.MemStats
-27 DfuCache
-20 plain.loader.neoforge.event.tick.ServerTickEvent
-68 $Post
-20 sim.SimSetup
-20 plain.loader.neoforge.event.tick.ServerTickEvent$Pre
-48 server.ServerStoppedEvent
-20 sim.BeDispatch
-20 plain.loader.neoforge.event.RegisterCommandsEvent
-20 client.ClientSetup
-20 modern.SectionDraws
 0 net.minecraft.client.renderer.chunk.ChunkSectionLayer
 48 sToRender
 57 $DrawIndirect
 36 SectionMesh
 0 rip.antimatter.modern.Occlusion
-27 Cube
-28 rowd
 0 net.minecraft.client.renderer.OrderedSubmitNodeCollector
 30 SubmitNodeCollector
 0 rip.antimatter.modern.Crowd$Crew
 0 net.minecraft.client.renderer.feature.submit.SubmitNode
 0 rip.antimatter.model.FastModel
-24 rn.Shaders
-27 ParticleQuads
-20 gui.InstantKeys
 0 net.minecraft.client.multiplayer.ClientAdvancements$Listener
 21 gui.screens.advancements.AdvancementsScreen
 0 rip.antimatter.plain.loader.neoforge.client.event.RegisterGuiLayersEvent
-20 capes.CapeScreen
 0 net.minecraft.client.gui.screens.options.SkinCustomizationScreen
 0 rip.antimatter.machine.ThreadHygiene
-41 $WorkerLimit
-42 Libc
-21 emory.MemoryClient
-20 plain.loader.neoforge.client.event.ClientPlayerNetworkEvent$LoggingIn
+36 $WorkerLimit
 0 net.minecraft.client.resources.language.LanguageManager
 40 EmptyTranslationsException
 40 ClientLanguage
@@ -2054,8 +2019,6 @@
 38 ShapeOutlineFeatureRenderer
 38 GizmoFeatureRenderer
 0 rip.antimatter.modern.Crowd$Job
-33 Drawer
-33 LateDrawer
 0 net.minecraft.client.gui.render.GuiRenderer
 21 renderer.state.gui.pip.PictureInPictureRenderState
 21 gui.navigation.ScreenRectangle
@@ -2619,8 +2582,6 @@
 41 Preparations$1
 0 com.mojang.renderpearl.backend.vulkan.VulkanQueue$Submission$SemaphoreOp
 0 rip.antimatter.frame.FrameHooks
-31 Timeline
-20 light.LightStats
 0 org.lwjgl.vulkan.VkSubmitInfo2
 0 net.minecraft.client.model.geom.LayerDefinitions
 32 builders.CubeDeformation
@@ -2869,9 +2830,6 @@
 60 $MethodHandler
 38 MinecraftServicesSignalingService$Configuration
 0 rip.antimatter.machine.Machine
-20 early.HardwareDefaults$GpuKind
-20 machine.Machine$1
-20 early.HardwareDefaults$GpuClass
 0 com.ibm.icu.impl.ICUDebug
 20 ResourceBundle$4
 35 OpenType
@@ -3425,8 +3383,6 @@
 14 server.level.ServerPlayerGameMode
 27 DemoMode
 0 rip.antimatter.plain.loader.neoforge.event.server.ServerStoppingEvent
-61 AboutToStartEvent
-61 StartingEvent
 0 net.minecraft.commands.CommandSource$1
 14 server.players.NameAndId
 22 acks.PathPackResources$PathResourcesSupplier
@@ -3528,7 +3484,7 @@
 46 SubTree
 46 Leaf
 0 rip.antimatter.join.BiomeTree
-34 $Item
+29 $Item
 0 net.minecraft.core.component.predicates.DataComponentPredicate$AnyValueType
 40 AnyValue
 14 util.ProblemReporter$IndexedFieldPathElement
@@ -4084,13 +4040,9 @@
 0 it.unimi.dsi.fastutil.longs.AbstractLongSortedSet
 28 LongAVLTreeSet
 0 rip.antimatter.sim.SectionIndex
-24 ForeignMixins
-24 SectionIndex$Column
-24 EntityPresence
 0 net.minecraft.world.level.entity.EntityTypeTest$1
 48 2
 0 rip.antimatter.sim.EntityPresence$Member
-24 Collide$Collidables
 0 net.minecraft.world.level.entity.EntitySection
 14 util.ClassInstanceMultiMap
 14 world.level.entity.Visibility
@@ -4186,9 +4138,7 @@
 26 LightLayer
 26 chunk.DataLayer
 0 rip.antimatter.light.LightMaps
-35 $Journal
-36 Frozen
-36 Snapshot
+30 $Journal
 0 it.unimi.dsi.fastutil.longs.LongPriorityQueue
 32 ArrayFIFOQueue
 0 net.minecraft.world.level.lighting.SkyLightSectionStorage
@@ -4380,7 +4330,6 @@
 32 Consumer
 0 com.mojang.serialization.MapEncoder$4
 25 codecs.RecordCodecBuilder$Instance$2
-0 rip.antimatter.sim.SimStats
 0 net.minecraft.network.protocol.status.ServerStatus$Favicon
 51 Players
 0 io.netty.bootstrap.AbstractBootstrap
@@ -5040,15 +4989,12 @@
 43 PostLoadProcessor
 20 ticks.ProtoChunkTicks
 0 rip.antimatter.light.LightEngines
-31 Run
-26 BlockLightRun
-26 SkyLightRun
 0 it.unimi.dsi.fastutil.objects.ObjectCollections$SynchronizedCollection
 36 Sets$SynchronizedSet
 0 net.minecraft.server.level.ChunkResult$Success
 21 TickTask
 0 rip.antimatter.chunks.PaletteReads
-39 $Hooks
+34 $Hooks
 0 net.minecraft.world.level.levelgen.structure.StructureStart
 27 ighting.LayerLightSectionStorage$SectionState
 26 block.entity.BlockEntity$BlockEntityPathElement
@@ -5609,12 +5555,8 @@
 14 world.level.ChunkPos$2
 0 it.unimi.dsi.fastutil.longs.LongAVLTreeSet$Entry
 0 rip.antimatter.sim.EntityPresence$Seen
-24 Collide
 0 net.minecraft.world.entity.boss.enderdragon.EnderDragonPart
 0 rip.antimatter.sim.Collide$1
-32 2
-32 3
-32 Scratch
 0 net.minecraft.world.DifficultyInstance
 20 entity.LivingEntity$Fallsounds
 27 ConversionParams
@@ -5751,7 +5693,7 @@
 21 multiplayer.prediction.BlockStatePredictionHandler
 33 ClientExplosionTracker
 0 rip.antimatter.plain.loader.neoforge.event.level.ChunkEvent
-64 $Load
+59 $Load
 0 net.minecraft.world.level.chunk.EmptyLevelChunk
 0 it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap$MapEntrySet
 36 Maps$1
@@ -5761,7 +5703,6 @@
 32 2IntOpenHashMap$MapEntry
 0 net.minecraft.client.multiplayer.ClientChunkCache$Storage
 0 rip.antimatter.chunks.ClientIndex
-20 light.ClientLight$DirtySink
 0 net.minecraft.client.renderer.LevelEventHandler
 0 it.unimi.dsi.fastutil.ints.IntSets$1
 30 Iterators$IntervalIterator
@@ -5972,7 +5913,6 @@
 0 rip.antimatter.modern.SectionDraws$Group
 0 net.minecraft.client.renderer.DynamicGpuData$TerrainTransform
 0 rip.antimatter.light.LightRemesh
-32 ows
 0 net.minecraft.client.renderer.LevelRenderer$1
 30 chunk.ChunkSectionsToRender$ImprovedFogTextures
 0 com.mojang.renderpearl.api.commands.RenderPassDescriptor$Attachment$ClearValue
@@ -5993,10 +5933,6 @@
 30 rendertype.PreparedRenderType$Texture
 59 
 0 rip.antimatter.model.FastModel$Ctx
-36 Walker
-26 CubeData
-26 SelfTest
-34 $Recorder
 0 com.mojang.blaze3d.vertex.MeshData$SortState
 35 1
 4 google.common.collect.Iterables$5
@@ -6045,8 +5981,7 @@
 30 chunk.SectionCopy
 36 RenderSectionRegion
 0 rip.antimatter.modern.Hand
-31 $Sheet
-32 Ordered
+26 $Sheet
 0 net.minecraft.world.level.storage.loot.LootContext$Builder
 14 client.renderer.chunk.TranslucencyPointOfView
 30 state.level.TransientBlockRenderState$Removal
@@ -6083,7 +6018,7 @@
 45 FastEntrySet
 41 SortedMap$FastSortedEntrySet
 0 rip.antimatter.modern.FaceOrder
-36 $Work
+31 $Work
 0 net.minecraft.client.renderer.chunk.SectionMesh$SectionDraw
 0 com.mojang.blaze3d.vertex.UberGpuBuffer$UploadCallback
 26 StagingBuffer$BufferHandle
@@ -6144,7 +6079,7 @@
 0 net.minecraft.client.multiplayer.ServerData
 21 resources.sounds.BiomeAmbientSoundsHandler$LoopSoundInstance
 0 rip.antimatter.light.LightColumn
-37 $Marker
+32 $Marker
 0 net.minecraft.client.renderer.entity.state.ArmedEntityRenderState$1
 21 model.AnimationUtils
 21 renderer.entity.state.EntityRenderState$ShadowPiece
@@ -6286,8 +6221,6 @@
 0 net.minecraft.world.level.chunk.storage.RegionFile$CommitOp
 26 storage.TagValueOutput$TypedListWrapper
 0 rip.antimatter.chunks.PackFast$Vanilla
-35 
-35 $Scratch
 0 net.minecraft.client.gui.screens.inventory.EffectsInInventory
 25 components.inventory.SlotWidget
 25 screens.inventory.CreativeModeInventoryScreen$CreativeItemSlotWidget
@@ -6367,11 +6300,6 @@
 0 rip.antimatter.client.SectionHeading
 0 net.minecraft.client.gui.components.AbstractSelectionList$TrackedList
 0 rip.antimatter.early.VideoTabs
-20 client.SettingsScreen
-41 $Row
-27 NumberSettingScreen
-27 SettingsScreen$Area
-35 Tab
 0 net.minecraft.client.gui.components.AbstractCycleButton$Builder
 36 CycleButton$Builder
 36 AbstractCycleButton$ValueListSupplier
@@ -6382,8 +6310,6 @@
 21 Options$5
 21 gui.components.OptionsList$OptionInstanceWidget
 0 rip.antimatter.client.InventoryBlur
-36 Dimming
-27 SettingsScreen$1
 0 net.minecraft.world.level.saveddata.maps.MapBanner
 44 Frame
 44 Index
@@ -6457,29 +6383,7 @@
 23 odec.ByteBufCodecs$40
 14 client.multiplayer.chat.ChatTrustLevel
 38 LoggedChatMessage$Player
-0 rip.antimatter.sim.FluidScan
-21 cale.ShadowQuality
-20 api.ShaderBridge$ShadowQuality
-20 platform.Seam
-29 Names
-23 in.loader.neoforge.event.level.ChunkEvent$Unload
-42 client.event.ScreenEvent$Render
-67 Init
-55 RegisterKeyMappingsEvent
-33 fml.loading.LoadingModList
-45 FMLLoader$VersionInfo
-54 
-26 Repatch
-0 net.minecraft.client.renderer.entity.state.EntityRenderState$LeashState
-0 rip.antimatter.memory.StateShare
-27 JijSlim
-27 Internals
-27 GridUnion$Grid
-37 Bounds
-37 Axis
-27 FileSliceChannel$Backing
-43 
-20 light.SkyLightRun$1
+21 renderer.entity.state.EntityRenderState$LeashState
 0 it.unimi.dsi.fastutil.longs.LongObjectBiConsumer
 22 ints.Int2LongFunction
 22 bytes.Byte2LongFunction
@@ -6502,18 +6406,6 @@
 0 com.mojang.serialization.Decoder$Terminal
 33 Boxed
 33 Simple
-0 rip.antimatter.hud.SessionActivity$Sample
-40 Busy
-39 
-24 PerformanceOverlay
-24 FrameHistory
-20 frame.Waiter
-26 Governor$Verdict
-34 
-20 core.HookAudit$Pending
-34 
-25 ForeignPatches$Hit
-20 early.VideoTabs$View
 0 net.minecraft.client.gui.ComponentPath
 21 input.MouseButtonEvent
 27 KeyEvent
@@ -6523,17 +6415,6 @@
 0 rip.antimatter.client.ShadowQualityOption$Mode
 46 
 0 net.minecraft.client.gui.screens.Screen$NarratableSearchResult
-0 rip.antimatter.early.DeviceTable
-20 capes.PlayerCapes$Entry
-38 Dressed
-37 
-26 CapeProtocol$Proof
-39 Endpoint
-38 
-31 ixels
-20 boot.BootState
-20 api.ShaderBridge$TerrainVertex
-36 
 0 io.netty.channel.local.LocalChannel$3
 17 AbstractChannel$AbstractUnsafe$6
 0 net.minecraft.client.resources.server.ServerPackManager$ServerPackData
@@ -6562,13 +6443,9 @@
 26 NaturalSpawner$SpawnPredicate
 41 AfterSpawnCallback
 0 rip.antimatter.sim.RandomPicks
-35 $Holder
+30 $Holder
 0 net.minecraft.client.searchtree.IdentifierSearchTree$1
 0 rip.antimatter.modern.OcclusionGate
-24 l.Sprites
-26 Eye
-26 Box
-26 Sprites$1
 0 net.minecraft.world.entity.AnimationState
 20 level.block.sounds.AmbientDesertBlockSoundsPlayer
 14 util.ParticleUtils
@@ -6597,7 +6474,6 @@
 14 world.level.blockscan.OrderedBlockMatcher$1
 14 core.BlockPos$6
 0 rip.antimatter.modern.MovingBlocks$Game
-40 Kept
 0 net.minecraft.commands.arguments.selector.options.InvertableSetOptionState
 74 $Limitation
 50 SetOnceOptionState
@@ -6609,7 +6485,7 @@
 32 CrossCollisionBlock$1
 26 levelgen.Beardifier$Rigid
 0 rip.antimatter.worldgen.region.Beards
-42 $1
+37 $1
 0 net.minecraft.util.valueproviders.MultipliedFloats
 0 com.mojang.blaze3d.audio.Library$Pool
 0 net.minecraft.client.sounds.FloatSampleSource
@@ -6748,46 +6624,16 @@
 30 LevelRenderer$ChunkDrawGroup
 30 DynamicGpuData$IndexedDraw
 0 rip.antimatter.sim.TickRest$Tracker
-34 able
-32 
-24 SectionMask$Holder
-36 1
-35 
-24 PoiWalk$Columns
-31 
-24 InsideBlocks$Collector
-37 1
-36 
-24 EagerSave$Entities
-33 
-20 modern.Tagging$Tagger
-27 SectionDraws$Piece
-40 Cast
-27 PlainDraws$Writer
-38 Run
-27 Occlusion$Picture
-27 MeshCheck$Layer
-37 Copy
-37 Build
-36 
-27 GlQueries$Cells
-36 
-29 Passes
 0 com.mojang.renderpearl.backend.opengl.FrameBufferAttachment
 38 GlCommandEncoder
 40 Texture
 0 rip.antimatter.modern.GlLean$Bound
-33 
 0 com.mojang.renderpearl.backend.opengl.BufferStorage
 51 $Immutable
 38 GlRenderPass
 40 StateManager
 40 Buffer
 0 rip.antimatter.modern.GlCard$Setting
-33 
-27 Crowd$Material
-33 Loan
-34 ateDrawer$Group
 0 net.minecraft.util.ExceptionCollector
 14 client.gui.render.pip.OversizedItemRenderer
 25 font.providers.FreeTypeUtil

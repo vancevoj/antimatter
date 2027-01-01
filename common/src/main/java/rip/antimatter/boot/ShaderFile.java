@@ -166,8 +166,10 @@ public final class ShaderFile {
                 Identifier id = Identifier.tryParse(x);
                 ShaderSource.CachedIncludeSource c = id == null ? null : source.getInclude(id);
                 if (c == null) return NONE;
-                ByteBuffer b = ShadercIncludeResult.create(c.includeResultPtr()).content();
-                return b == null ? NONE : Text.of(MemoryUtil.memUTF8(b));
+                // content() looks for a zero at the end, and the game writes none: now and then it ran out of the memory and the game crashed. The length stands beside it.
+                ShadercIncludeResult r = ShadercIncludeResult.create(c.includeResultPtr());
+                long at = MemoryUtil.memGetAddress(r.address() + ShadercIncludeResult.CONTENT);
+                return at == 0L ? NONE : Text.of(MemoryUtil.memUTF8(at, (int) r.content_length()));
             });
             if (i == NONE) return false;   // the game's own error message, please
             sum.add(n);

@@ -3,6 +3,8 @@ package rip.antimatter.land;
 /** What a column is made of, in the numbers shader packs know (DH_BLOCK_...): they let leaves shine through, water mirror and snow glitter. */
 final class LandKind {
     static final int LEAVES = 1, STONE = 2, WOOD = 3, DIRT = 5, SNOW = 8, SAND = 9, TERRACOTTA = 10, WATER = 12, GRASS = 13, ILLUMINATED = 15;
+    /** No number of theirs: to packs ice on water is stone, but they are told which block it is. */
+    static final int ICE = 14;
 
     private LandKind() {
     }

@@ -74,13 +74,28 @@ public final class LandHooks {
         return level == null || eye.y > level.getHeight(Heightmap.Types.WORLD_SURFACE, (int) Math.floor(eye.x), (int) Math.floor(eye.z)) + 24;
     }
 
+    private static long empty;
+    private static int emptyX, emptyZ, emptyFor;
+
+    /** Asked once in a while only: whole chunks do not come and go from frame to frame. */
+    private static long empty(Vec3 eye, int chunks) {
+        var level = Minecraft.getInstance().level;
+        int x = (int) Math.floor(eye.x) >> 4, z = (int) Math.floor(eye.z) >> 4;
+        if (--emptyFor > 0 && x == emptyX && z == emptyZ) return empty;
+        emptyFor = 20;
+        emptyX = x;
+        emptyZ = z;
+        int bottom = level.getMinY();
+        return empty = LandWindow.empty(eye.x, eye.z, (chunks - 1.5) * 16, (bx, bz) -> level.getHeight(Heightmap.Types.WORLD_SURFACE, bx, bz) <= bottom);
+    }
+
     /** The directions in which a section at the edge of the real chunks can be seen. */
     private static long window(List<SectionRenderDispatcher.RenderSection> sections, Vec3 eye, int chunks) {
         LandMask mask = Land.mask();
         int n = sections.size();
         // So many sections are only in view in the open. None at all: another renderer (Sodium) keeps the list.
         if (mask == null || n == 0 || n > 2048 || over(eye)) return LandWindow.ALL;
-        long out = 0;
+        long out = empty(eye, chunks);
         double edge = chunks - 2.5;
         for (int i = n - 1; i >= 0 && out != LandWindow.ALL; i--) {
             BlockPos o = sections.get(i).getRenderOrigin();

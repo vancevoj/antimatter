@@ -92,16 +92,32 @@ public final class LandPace {
         if (budget == 0 && nanos != 0) {   // what the highest frame rate has cut away is not the start of the best picture
             pixels = Math.min(pixels, firstPixels);
             range = Math.max(range, firstRange);
+            dearRange = Integer.MAX_VALUE;
             dearUntil = 0;
             calm = 0;
         }
+        if (nanos == 0) stretch = 1;
         budget = nanos;
         this.less = less;
+    }
+
+    private boolean keepRange, keepDetail;
+
+    /** What the player has locked under Best Graphics is not taken back: how far the land goes, how fine it is. */
+    public void keep(boolean range, boolean detail) {
+        keepRange = range;
+        keepDetail = detail;
+        if (detail) stretch = 1;
     }
 
     /** Whether the land is to be drawn twice in this frame, to measure it (LandCost). */
     public boolean twice() {
         return cost.twice();
+    }
+
+    /** Frames say nothing about the work of the others while the land is drawn twice now and then. */
+    public boolean measuring() {
+        return cost.measuring();
     }
 
     /** What the land costs on the graphics card, in nanoseconds a frame. */
@@ -132,6 +148,8 @@ public final class LandPace {
     }
 
     private void drawing(long now, long frame, long cost, boolean missing) {
+        // Most of it is not there yet.
+        if (missing) this.cost.soon(now + 2_000_000_000L);
         if (budget < 0) {
             calm = 0;
             return;
@@ -140,11 +158,24 @@ public final class LandPace {
         if (cost > allowed * 5 / 4) {
             calm = 0;
             if (!less) return;
-            dearPixels = pixels;
             dearUntil = now + 60_000_000_000L;
-            // The cost goes with the number of columns: with the square of their width.
-            if (pixels < COARSEST) pixels = Math.min(COARSEST, pixels * Math.clamp(Math.sqrt((double) cost / allowed), 1.1, 1.6));
-            else range = Math.max(1024, range / 2);
+            // The cost goes with the number of columns: with the square of their width. Who has chosen a width keeps it.
+            if (wishPixels <= 0 && pixels < COARSEST) {
+                dearPixels = pixels;
+                pixels = Math.min(COARSEST, pixels * Math.clamp(Math.sqrt((double) cost / allowed), 1.1, budget > 0 ? 2.2 : 1.6));
+            } else {
+                double left = cost;
+                if (budget > 0 && !keepRange) range = range();
+                if (range > LEAST && !(keepRange && wishRange > 0)) {
+                    int before = range;
+                    dearRange = range;
+                    range = Math.max(LEAST, range >> shorter(range, cost, allowed));
+                    left *= doublings(range) / doublings(before);
+                }
+                // Best Graphics holds a frame rate. Then the land is a little coarser than it was chosen, before frames come late: with half of the columns it looks nearly the same.
+                if (budget > 0 && !keepDetail && left > allowed * 5 / 4) stretch = Math.min(wishPixels < 2 ? 2 : 1.4, stretch * Math.sqrt(left / allowed));
+            }
+            this.cost.soon(now);
             return;
         }
         if (missing || cost > allowed * 3 / 5) {
@@ -153,15 +184,40 @@ public final class LandPace {
         }
         if (++calm < 2) return;
         calm = 0;
-        if (pixels <= Math.max(fine, wishPixels) && range < mostRange) {
+        if (stretch > 1) {
+            stretch = Math.max(1, stretch * Math.sqrt(Math.max(.5, cost / (allowed * .9))));
+            return;
+        }
+        if ((wishPixels > 0 || pixels <= fine) && range < mostRange) {
+            if (now < dearUntil && range * 2 >= dearRange) return;
             range = Math.min(mostRange, range * 2);
             return;
         }
+        if (wishPixels > 0) return;
         double next = Math.max(finest, pixels / STEP);
         // What was too dear a moment ago is not tried again at once.
         if (now < dearUntil && next <= dearPixels) return;
         pixels = next;
     }
+
+    private static final int LEAST = 1024;
+    private int dearRange = Integer.MAX_VALUE;
+
+    /**
+     * How often the range has to be halved. Twice as far away the columns are twice as wide, so every doubling of the range has about as many of them as the one before
+     * and costs as much (measured on a middle card with a pack: 2.4 ms up to 1024 blocks, 4.6 up to 4096). The real chunks are in the middle.
+     */
+    static int shorter(int range, double cost, double allowed) {
+        double each = cost / doublings(range);
+        return (int) Math.clamp(Math.ceil((cost - allowed) / each), 1, 4);
+    }
+
+    private static double doublings(int range) {
+        return Math.max(1, Math.log(range / 256.) / Math.log(2));
+    }
+
+    /** How much wider than chosen the columns are, 1: as chosen. */
+    private double stretch = 1;
 
     private void making(long now, long frame, boolean missing) {
         if (!missing) {
@@ -222,10 +278,18 @@ public final class LandPace {
     }
 
     public double pixels() {
-        return wishPixels > 0 ? wishPixels : pixels;
+        return wishPixels > 0 ? wishPixels * stretch : pixels;
+    }
+
+    /** How far one sees now, on the way to another distance: half as far takes 0.4 seconds and twice as far 1.2, so no mountain comes or goes from one frame to the next. */
+    static double glide(double seen, int range, long nanos) {
+        if (seen <= 0) return range;
+        double step = Math.pow(2, Math.clamp(nanos, 0, 100_000_000L) / (range < seen ? .4e9 : 1.2e9));
+        return range < seen ? Math.max(range, seen / step) : Math.min(range, seen * step);
     }
 
     public int range() {
-        return wishRange > 0 ? wishRange : range;
+        // Best Graphics may take back what was chosen, as long as it is not locked.
+        return wishRange <= 0 ? range : budget == 0 || keepRange ? wishRange : Math.min(wishRange, range);
     }
 }

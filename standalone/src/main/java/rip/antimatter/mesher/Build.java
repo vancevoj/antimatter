@@ -451,7 +451,7 @@ final class Build {
 
     private int fill(int i, int v) {
         int l = raw(i);
-        if (v < 0) l = own(infos[v & 0xFFFF], l);
+        if (v < 0) l = given(infos[v & 0xFFFF], l);
         if ((v & ODD) != 0) {
             Info s = infos[v & 0xFFFF];
             if (s.shadeAtPlace) {
@@ -464,7 +464,14 @@ final class Build {
     }
 
     private static int own(Info s, int light) {
-        if (s.emissive) return 15 << 16 | 15 << 20;
+        return s.emissive ? 15 << 16 | 15 << 20 : given(s, light);
+    }
+
+    /**
+     * The light of a cell for what stands around it. A block may draw itself at full brightness (an active sculk sensor, magma), but it lights nothing more than its light level says.
+     * The game gives its neighbours the full brightness too: the walls of a hole with a sensor in it shine, and everything around them is black.
+     */
+    private static int given(Info s, int light) {
         return (light >> 16 & 15) < s.emission ? light & 15 << 20 | s.emission << 16 : light;
     }
 

@@ -32,7 +32,10 @@ public final class LandMesher {
     private static final int N = LandKey.SIZE, MOST_DROP = (1 << 7) - 1, UNDER = 1 << 28;
 
     /** A finished piece. {@code starts[side]} to {@code starts[side + 1]}: the places of that side. {@code kinds}: what each is made of ({@link LandKind}). */
-    public record Mesh(long key, int[] slots, int count, int[] starts, int low, int high, byte[] kinds) {
+    /** So high is the wall of a piece with a hole in it: it hides nothing ({@link LandHorizon}). */
+    static final int OPEN = -1_000_000;
+
+    public record Mesh(long key, int[] slots, int count, int[] starts, int low, int high, int wall, byte[] kinds) {
     }
 
     private final int[] looks = new int[N * N], heights = new int[N * N];
@@ -101,6 +104,7 @@ public final class LandMesher {
         boolean crowns = floors(c, level);
         long[] f = crowns ? floors : c;
         int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+        boolean open = false;
         if (!crowns) for (int i = 0; i < RIM * RIM; i++) highest[i] = floorTop[i] = LandColumn.solid(c[i]) ? height(c[i], level) : NONE;
         for (int z = 0; z < N; z++) {
             for (int x = 0; x < N; x++) {
@@ -110,12 +114,15 @@ public final class LandMesher {
                 // Leaves that lie on the ground hide it.
                 looks[z * N + x] = !solid || crowns && lies(at) ? 0 : look(v, crowns && dark[at] > 0 ? LandPaint.scale(LandColumn.rgb(v), DIM[dark[at]]) : LandColumn.rgb(v));
                 int top = heights[z * N + x] = floorTop[at];
-                if (!solid) continue;
+                if (!solid) {
+                    open = true; // one looks past the island here, and below it
+                    continue;
+                }
                 high = Math.max(high, highest[at]);
                 low = Math.min(low, top);
             }
         }
-        if (high == Integer.MIN_VALUE) return new Mesh(key, new int[0], 0, starts, 0, 0, new byte[0]);
+        if (high == Integer.MIN_VALUE) return new Mesh(key, new int[0], 0, starts, 0, 0, OPEN, new byte[0]);
         // Real chunks replace the land chunk by chunk, so close pieces have no rectangle across the edge of a chunk.
         int most = level <= LandView.CUT_LEVEL ? 16 >> level : N;
         tops(most, floorTop, cell, 0);
@@ -152,7 +159,7 @@ public final class LandMesher {
             if (crowns) for (Aloft a : aloft) if (a.any) crownWalls(c, a, side, most, level, true, false);
         }
         starts[GROUPS] = count;
-        return new Mesh(key, Arrays.copyOf(out, count * 2), count, starts, low, high, Arrays.copyOf(kinds, count));
+        return new Mesh(key, Arrays.copyOf(out, count * 2), count, starts, low, high, open ? OPEN : low, Arrays.copyOf(kinds, count));
     }
 
     // ---- trees, and what floats
@@ -250,11 +257,17 @@ public final class LandMesher {
         return LandColumn.kind(v) == LandColumn.TREE && (level <= SHAPES || LandColumn.shaped(v) && LandColumn.gap(v) >= OVERHANG);
     }
 
-    private static final int OVERHANG = 14;
+    private static final int OVERHANG = 14, CROWN = 8;
+
+    private static boolean endless(long v) {
+        return LandColumn.shaped(v) && LandColumn.gap(v) >= LandColumn.MOST_GAP;
+    }
 
     private void crown(Aloft to, int i, long v, int floor, int level) {
-        int ground = LandColumn.ground(v), top = Math.max(height(v, level), floor + 1);
-        to.put(i, Math.max(floor, Math.min(top - 1, ground + (LandColumn.shaped(v) ? LandColumn.gap(v) : LandTree.air(LandSkin.tree(v), top - ground)))), top, floor, v, v);
+        int ground = LandColumn.ground(v), top = Math.max(height(v, level), floor + 1), low = ground + (LandColumn.shaped(v) ? LandColumn.gap(v) : LandTree.air(LandSkin.tree(v), top - ground));
+        // There may be more air than the number can say: 0.6.3 has stored trees on islands like that, and where wide columns are joined it happens too. It is no green tower.
+        if (endless(v)) low = Math.max(low, top - Math.max(CROWN, 1 << level));
+        to.put(i, Math.max(floor, Math.min(top - 1, low)), top, floor, v, v);
         highest[i] = Math.max(highest[i], top);
     }
 
@@ -433,7 +446,7 @@ public final class LandMesher {
             for (int x = 0; x < N; x++) {
                 int at = (z + 1) * RIM + x + 1;
                 long v = c[at];
-                if (crownTop[at] == NONE || !LandColumn.trunk(v)) continue;
+                if (crownTop[at] == NONE || !LandColumn.trunk(v) || endless(v)) continue;
                 int top = crownLow[at], drop = Math.min(MOST_DROP, top - a.floor[at]), tree = LandColumn.tree(v);
                 if (drop <= 0 || level == 0 && crownTop[at + step] != NONE && LandColumn.trunk(c[at + step]) && crownLow[at + step] >= top) continue;
                 int place = 0;
@@ -833,6 +846,7 @@ public final class LandMesher {
 
     /** All that must be equal for two columns to share a rectangle: colour, light, a bit that says there is one, the kind, what it looks like, and of water what lies under it and how deep. */
     private static int look(long v, int rgb) {
+        if (LandColumn.kind(v) == LandColumn.GROUND && LandPaint.frozen(LandColumn.rgb(v))) rgb = LandPaint.onWater(rgb);
         int look = LandKind.of(v) << 21 | 1 << 20 | LandColumn.light(v) << 16 | pack565(rgb);
         return LandColumn.kind(v) != LandColumn.WATER ? look | LandSkin.of(v) << 25 : look | LandColumn.bed(v) << 25 | light(LandColumn.top(v) - LandColumn.ground(v)) << 28;
     }

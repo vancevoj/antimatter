@@ -92,6 +92,8 @@ public final class Land {
     private LandPiece[] visible = new LandPiece[0];
     private double choiceX = Double.NaN, choiceY, choiceZ, choicePixels;
     private int choiceRange, coveredFor = -1;
+    /** How far one sees now ({@link LandPace#glide}), 0: nothing was seen yet. */
+    private volatile double seen;
     private int rangeBefore;
     private double pixelsBefore;
     private volatile long paceChanged;
@@ -143,6 +145,7 @@ public final class Land {
     /** It is drawn again, after somebody else has drawn the land for a while. What has changed meanwhile is in {@link #redo}. */
     void again() {
         lastPrepare = 0;
+        seen = 0;
         choiceX = Double.NaN;
         coveredFor = -1;
         listFresh = false;
@@ -208,10 +211,16 @@ public final class Land {
         return l != null && (l.shown.missing().length > 0 || System.nanoTime() - l.paceChanged < 8_000_000_000L);
     }
 
-    /** What the land costs in a frame, in nanoseconds, as measured last. */
-    public static double cost() {
+    /** What the land costs the graphics card in a frame, in nanoseconds, as measured last. Less than 0: there is land, and nobody knows yet. */
+    public static double drawing() {
         Land l = now;
-        return l == null ? 0 : l.pace.cost() + l.spent;
+        return l == null ? 0 : l.pace.cost() > 0 ? l.pace.cost() : (l.painter != null ? l.inViewCount : l.list.size) == 0 ? 0 : -1;
+    }
+
+    /** Some of the frames draw the land twice, to measure it. */
+    public static boolean measuring() {
+        Land l = now;
+        return l != null && l.pace.measuring();
     }
 
     /** How far the picture goes now, in blocks. */
@@ -256,6 +265,24 @@ public final class Land {
     public static int range() {
         Land l = now;
         return l == null ? 2048 : l.home.range(l.pace);
+    }
+
+    /** How far the picture goes now, for whoever draws it. */
+    public static int seen() {
+        Land l = now;
+        return l == null || l.seen <= 0 ? range() : (int) l.seen;
+    }
+
+    /** What is chosen reaches as far as one sees, until the distance has become smaller. */
+    private int chosenRange() {
+        int range = home.range(pace);
+        return seen > range * 1.02 ? Math.max(choiceRange, range) : range;
+    }
+
+    /** How wide its columns may be on the screen now, in pixels. */
+    public static double pixels() {
+        Land l = now;
+        return l == null ? 3 : l.pace.pixels();
     }
 
     /** How the pack that is on wants the land, or null: the game draws, or a pack that only takes a picture. */
@@ -403,6 +430,7 @@ public final class Land {
         frame++;
         // With VSync the time between two frames is always the same. Then it counts how long one was worked on.
         pace.budget(Reaching.land(), Reaching.landLess());
+        pace.keep(Reaching.keeps(rip.antimatter.early.Goal.LAND_DISTANCE), Reaching.keeps(rip.antimatter.early.Goal.LAND_DETAIL));
         pace.frame(start, fast ? 0 : Reaching.frame(interval), spent, shown.missing().length > 0);
         if (pace.range() != rangeBefore || pace.pixels() != pixelsBefore) {
             rangeBefore = pace.range();
@@ -414,6 +442,7 @@ public final class Land {
         pause = fast ? 0 : pace.pause();
 
         place(start, loading ? 8_000_000L : hurry ? 4_000_000L : 400_000L);
+        seen = LandPace.glide(fast ? 0 : seen, home.range(pace), interval);
         look(start, x, y, z, lookX, lookZ, perBlock, realBlocks);
         home.speed(start, interval, x, z);
         home.watchChunks(start, interval, x, y, z, realBlocks);
@@ -429,7 +458,7 @@ public final class Land {
         int range = home.range(pace);
         showing = visible.length > 0;
         up = above(y);
-        end = reach(range, y);
+        end = reach((int) seen, y);
         if (!showing) {
             inViewCount = 0;
             return null;
@@ -529,19 +558,19 @@ public final class Land {
     /** Asks the workers for a new choice when the eye has moved, the land has changed or the pace is another one. */
     void look(long start, double x, double y, double z, double lookX, double lookZ, double perBlock, int realBlocks) {
         double pixels = pace.pixels() / perBlock;
-        boolean moved = !(Math.abs(x - choiceX) < LandHorizon.ASIDE && Math.abs(z - choiceZ) < LandHorizon.ASIDE && Math.abs(y - choiceY) < LandHorizon.UP) || Math.abs(pixels / choicePixels - 1) > .1 || home.range(pace) != choiceRange;
+        boolean moved = !(Math.abs(x - choiceX) < LandHorizon.ASIDE && Math.abs(z - choiceZ) < LandHorizon.ASIDE && Math.abs(y - choiceY) < LandHorizon.UP) || Math.abs(pixels / choicePixels - 1) > .1 || chosenRange() != choiceRange;
         if (!moved && !arrived && shown.missing().length == 0 && (server == null || !server.due(start)) || start - lastChoice < (moved ? 50_000_000L : 150_000_000L) || choosing.get()) return;
         lastChoice = start;
         choiceX = x;
         choiceZ = z;
         choiceY = y;
         choicePixels = pixels;
-        choiceRange = home.range(pace);
+        choiceRange = chosenRange();
         arrived = false;
         boolean weak = Machine.gpuKind != HardwareDefaults.GpuKind.DISCRETE;
         // From higher up than the game draws its chunks the land has all of the ground, else pieces beside real chunks must be such that can be cut.
         int near = y - 320 > LandDown.MOST * 16 ? -1 : realBlocks + 80;
-        eye = new LandView.Eye(x, y, z, lookX, lookZ, 1 / pixels, reach(home.range(pace), y), near, weak ? 1 : 0);
+        eye = new LandView.Eye(x, y, z, lookX, lookZ, 1 / pixels, reach(choiceRange, y), near, weak ? 1 : 0);
         lookAgain.set(true);
     }
 
@@ -630,7 +659,7 @@ public final class Land {
             int level = LandKey.level(key), x = LandKey.x(key), z = LandKey.z(key);
             p.skirts = (all.contains(LandKey.of(level, x, z - 1)) ? 0 : 2) | (all.contains(LandKey.of(level, x, z + 1)) ? 0 : 4)
                     | (all.contains(LandKey.of(level, x - 1, z)) ? 0 : 8) | (all.contains(LandKey.of(level, x + 1, z)) ? 0 : 16);
-            if (horizon.sees(p.x, p.z, p.width, p.low, p.high)) out[n++] = key;
+            if (horizon.sees(p.x, p.z, p.width, p.wall, p.high)) out[n++] = key;
         }
         return new LandView.Choice(java.util.Arrays.copyOf(out, n), c.missing(), c.wanted());
     }

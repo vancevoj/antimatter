@@ -306,6 +306,7 @@ public final class Start {
 
     /** Whether the player has Antimatter's loading screen. */
     private static boolean own(Path config) {
+        rip.antimatter.early.Tint.saved(setting(config, rip.antimatter.early.Tint.KEY, ""));
         return !"minecraft".equalsIgnoreCase(setting(config, VideoPages.LOADING, "antimatter"));
     }
 

@@ -458,7 +458,7 @@ final class Build {
 
     private int fill(int i, int v) {
         int l = raw(i);
-        if (v < 0) l = infos[v & 0xFFFF].asks ? asked(infos[v & 0xFFFF], l, i) : own(infos[v & 0xFFFF], l);
+        if (v < 0) l = infos[v & 0xFFFF].asks ? asked(infos[v & 0xFFFF], l, i) : given(infos[v & 0xFFFF], l);
         if ((v & ODD) != 0) {
             Info s = infos[v & 0xFFFF];
             if (s.shadeAtPlace) {
@@ -471,14 +471,20 @@ final class Build {
     }
 
     private static int own(Info s, int light) {
-        if (s.emissive) return 15 << 16 | 15 << 20;
+        return s.emissive ? 15 << 16 | 15 << 20 : given(s, light);
+    }
+
+    /**
+     * The light of a cell for what stands around it. A block may draw itself at full brightness (an active sculk sensor, magma), but it lights nothing more than its light level says.
+     * The game gives its neighbours the full brightness too: the walls of a hole with a sensor in it shine, and everything around them is black.
+     */
+    private static int given(Info s, int light) {
         return (light >> 16 & 15) < s.emission ? light & 15 << 20 | s.emission << 16 : light;
     }
 
-    /** Light of a block that may give another one at each place. */
+    /** Light of a cell with a block that may give another one at each place, for what stands around it. */
     private int asked(Info s, int light, int i) {
         beside.set(bx + i % WIDE - 2, by + i / LAYER - 2, bz + i / WIDE % WIDE - 2);
-        if (s.state.isEmissiveRendering(region, beside)) return 15 << 16 | 15 << 20;
         int e = s.state.getLightEmission(region, beside);
         return (light >> 16 & 15) < e ? light & 15 << 20 | e << 16 : light;
     }
@@ -502,7 +508,7 @@ final class Build {
     private int coordsFor(Info s, int i) {
         int v = lit(i);
         if (v < 0) v = raw(i);
-        return coords(s.glows ? own(s, v & 0xFF0000) : v);
+        return coords(s.asks && s.state.isEmissiveRendering(region, pos) ? 15 << 16 | 15 << 20 : s.glows ? own(s, v & 0xFF0000) : v);
     }
 
     /** Two bytes, block and sky, as they stand in a face. */

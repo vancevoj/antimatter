@@ -72,7 +72,7 @@ interface Loader {
                     "description", "Makes Minecraft faster: more frames, quicker loading, less memory.", "authors", List.of("vancevoj"), "license", "LicenseRef-PolyForm-Shield-1.0.0",
                     "contact", Edition.map("homepage", "https://vancevoj.com", "issues", "https://github.com/vancevoj/antimatter/issues"), "icon", "antimatter-icon-128.png", "environment", "client",
                     "entrypoints", starts, "mixins", List.of("antimatter-rules.mixins.json", "antimatter-plain.mixins.json", "antimatter.mixins.json"),
-                    "depends", Edition.map("fabricloader", ">=" + edition.getOrDefault("fabricLoaderFrom", "0.16.10"), "minecraft", edition.getOrDefault("worksOn", minecraft), "java", ">=" + edition.get("java")))));
+                    "depends", Edition.map("fabricloader", ">=" + edition.getOrDefault("fabricLoaderFrom", "0.16.10"), "minecraft", edition.getOrDefault("worksOn", minecraft), "java", ">=" + edition.get("java")), "breaks", Edition.map("antimatter_shaders", "<" + edition.get("shadersLeast")))));
         }
     }
 
@@ -164,7 +164,15 @@ interface Loader {
                     versionRange = "[@MINECRAFT@]"
                     ordering = "NONE"
                     side = "CLIENT"
-                    """.replace("@VERSION@", edition.get("version").toString()).replace("@FROM@", edition.get("neoforgeFrom").toString()).replace("@MINECRAFT@", worksOn(edition)));
+
+                    [[dependencies.antimatter]]
+                    modId = "antimatter_shaders"
+                    type = "incompatible"
+                    reason = "Antimatter Shaders is too old for this Antimatter. Get its newest version on vancevoj.com."
+                    versionRange = "(,@SHADERS@)"
+                    ordering = "NONE"
+                    side = "CLIENT"
+                    """.replace("@VERSION@", edition.get("version").toString()).replace("@FROM@", edition.get("neoforgeFrom").toString()).replace("@SHADERS@", edition.get("shadersLeast").toString()).replace("@MINECRAFT@", worksOn(edition)));
         }
 
         /**

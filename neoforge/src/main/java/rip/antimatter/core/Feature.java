@@ -150,6 +150,7 @@ public enum Feature {
     TERRAIN_FOG_CULL("terrain.fogCull", null, true, Tier.T1, "Skip chunks that fog hides completely, as in the Nether. The picture stays the same."),
     // On by default, per device through Auto: the Auto mode resolves to off on discrete, unknown and software
     // renderers, so only integrated graphics render below the window's resolution unless the player picks a scale.
+    ANTI_ALIAS("render.antiAlias", "antialias,renderscale", false, Tier.T3, "Smooth edges and no flicker in the distance: every frame is drawn moved by a part of a pixel, and the last frames are put together."),
     RENDER_SCALE("render.scale", "renderscale", true, Tier.T3, "Draw the world at a lower resolution and scale it up. The hand, the HUD and menus stay sharp."),
     TERRAIN_MERGE_BLENDED("terrain.mergeBlended", null, false, Tier.T1, "Translucent and tripwire draws of one region share a multi-draw where screen rectangles prove no draw in between touches the same pixels. Needs terrain.regions."),
     TERRAIN_RESORT_SKIP("terrain.resortSkip", null, true, Tier.T0, "A translucency resort that yields the order already on the GPU skips its upload. Needs terrain.regions."),

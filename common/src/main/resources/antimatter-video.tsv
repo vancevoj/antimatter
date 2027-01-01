@@ -62,6 +62,7 @@ ui.loadingFade	false	Loading Screen Fade
 cosmetics.tabStar	false	Player List Star
 cosmetics.capePhysics	true	Cape Physics
 terrain.fogCull	true	Fog Culling
+render.antiAlias	false	Anti-Aliasing
 render.scale	true	Render scale
 terrain.resortSkip	true	Reuse sorted geometry
 terrain.occlusion	true	Terrain culling

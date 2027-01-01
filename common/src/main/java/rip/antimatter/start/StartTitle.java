@@ -2,6 +2,7 @@ package rip.antimatter.start;
 
 import rip.antimatter.early.Glow;
 import rip.antimatter.early.GlowLoading;
+import rip.antimatter.early.Tint;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -226,7 +227,7 @@ final class StartTitle {
         loading.draw(new Glow.Canvas() {
             @Override
             public void quad(float x0, float y0, float x1, float y1, int tl, int tr, int bl, int br) {
-                q.light(atlas.white, x0, y0, x1, y1, tl, tr, bl, br);
+                q.light(atlas.white, x0, y0, x1, y1, Tint.light(tl), Tint.light(tr), Tint.light(bl), Tint.light(br));
             }
 
             @Override

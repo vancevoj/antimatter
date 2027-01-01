@@ -155,7 +155,7 @@ public final class Dark {
             i.close();
             return null;
         }
-        for (int k = 0; k < px.length; k++) i.setPixel(k % iw, k / iw, px[k]);
+        for (int k = 0; k < px.length; k++) i.setPixel(k % iw, k / iw, rip.antimatter.early.Tint.light(px[k]));
         return i;
     }
 

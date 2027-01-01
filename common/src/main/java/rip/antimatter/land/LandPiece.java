@@ -13,7 +13,7 @@ public final class LandPiece {
     /** World place and width in blocks. */
     final double x, z, width;
     volatile boolean ready;
-    int page = -1, pages, count, low, high;
+    int page = -1, pages, count, low, high, wall;
     int[] starts;
     long used;
     /** The directions it lies in, for the eye of the last choice. */
@@ -40,6 +40,7 @@ public final class LandPiece {
         count = m.count();
         starts = m.starts();
         low = m.low();
+        wall = m.wall();
         high = m.high();
         ready = true;
     }
@@ -53,6 +54,7 @@ public final class LandPiece {
         bytes = (long) (corners.solid().count() + corners.water().count()) * LandVertices.BYTES;
         count = m.count();
         low = m.low();
+        wall = m.wall();
         high = m.high();
         ready = true;
     }

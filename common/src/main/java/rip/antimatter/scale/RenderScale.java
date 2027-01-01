@@ -225,7 +225,7 @@ public final class RenderScale {
 
     /** Null when the world may be drawn scaled this frame, else the reason it is not. */
     private static String blocker(int percent, boolean panorama, RenderTarget main, int width, int height) {
-        if (percent == 100) return "100%";
+        if (percent == 100 && !AntiAlias.wanted()) return "100%";
         if (packActive()) return "a shader pack is active, Antimatter Shaders scales it";
         if (distantHorizons()) return "Distant Horizons is installed";
         if (panorama) return "panorama";
@@ -234,10 +234,24 @@ public final class RenderScale {
         return null;
     }
 
+    /** How wide the world of this frame will be drawn, or 0 when it goes right into the game's own picture. */
+    static int width(RenderTarget main, CameraRenderState camera, int width, int height) {
+        int p = percent(false);
+        return blocker(p, camera.isPanoramicMode, main, width, height) == null ? width(main, p) : 0;
+    }
+
+    private static int width(RenderTarget main, int percent) {
+        return Math.clamp(Math.round(main.width * factor(percent)), 1, RenderSystem.getDevice().getDeviceInfo().limits().maxTextureSize());
+    }
+
+    static int height(RenderTarget main, int width) {
+        return Math.clamp((int) Math.round((double) width * main.height / main.width), 1, RenderSystem.getDevice().getDeviceInfo().limits().maxTextureSize());
+    }
+
     /** Before the world is drawn. True: it goes into the scaled target until {@link #finish}. */
     public static boolean begin(RenderTarget main, CameraRenderState camera, int width, int height) {
         drawing = null;
-        if (!Feature.RENDER_SCALE.on()) {
+        if (!Feature.RENDER_SCALE.on() && !AntiAlias.wanted()) {
             if (world != null) release();
             return false;
         }
@@ -250,9 +264,7 @@ public final class RenderScale {
                 note(p, why, 0, 0, 0, 0);
                 return false;
             }
-            float f = factor(p);
-            int most = RenderSystem.getDevice().getDeviceInfo().limits().maxTextureSize();
-            int sw = Math.clamp(Math.round(main.width * f), 1, most), sh = Math.clamp((int) Math.round((double) sw * main.height / main.width), 1, most);
+            int sw = width(main, p), sh = height(main, sw);
             if (world == null) world = new TextureTarget("Antimatter scaled world", sw, sh, GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT);
             else if (world.width != sw || world.height != sh) world.resize(sw, sh);
             real = main;
@@ -267,13 +279,13 @@ public final class RenderScale {
     }
 
     /** The world is finished: up to the window's size. {@code depth}: a post effect of this frame may read the world's depth. */
-    public static void finish(boolean depth) {
+    public static void finish(boolean depth, CameraRenderState camera, float rain) {
         if (drawing == null) return;
         drawing = null;
         RenderTarget main = real;
         real = null;
         try {
-            Upscale.color(world, main);
+            if (!AntiAlias.finish(world, main, camera, rain)) Upscale.color(world, main);
             if (depth) {
                 Upscale.depth(world, main);
                 depths++;
@@ -297,6 +309,7 @@ public final class RenderScale {
     }
 
     private static void release() {
+        AntiAlias.free();
         world.destroyBuffers();
         world = null;
     }
@@ -305,6 +318,7 @@ public final class RenderScale {
     public static void close() {
         if (world != null) release();
         Upscale.close();
+        AntiAlias.close();
     }
 
     // ---------------------------------------------------------------- status
@@ -350,6 +364,7 @@ public final class RenderScale {
         out.add("Setting: " + (Feature.RENDER_SCALE.on() ? Config.renderScaleMode : "off") + (session > 0 ? ", Benchmark session " + session + "%" : ""));
         out.add(String.format(Locale.ROOT, "Frames brought to the window's size: %d, %d of them with depth", copies, depths));
         out.add(Sharpen.line());
+        out.add(AntiAlias.line());
         return out;
     }
 

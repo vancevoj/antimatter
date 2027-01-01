@@ -40,7 +40,7 @@ public final class F3Facts {
         String drawn = chunks.get();
         if (Feature.TERRAIN.on() || !drawn.startsWith("0 ")) l.add(new Fact("Chunks", drawn)); // not when the game or another mod draws them
         if (Feature.ENTITY_CULL.on()) l.add(new Fact("Mobs", mobs.get()));
-        l.add(new Fact("Preset", Goal.name(Goals.chosen(mc))));
+        l.add(new Fact("Preset", Goal.name(Goals.chosen(mc)) + (Goals.graphics() && Goals.locks() > 0 ? ", " + Goals.locks() + " locked" : "")));
         int scale = Feature.RENDER_SCALE.on() ? RenderScale.percent(false) : 100;
         if (scale != 100) l.add(new Fact("Render Scale", scale + "%"));
         if (Land.here()) l.add(new Fact("Distant Land", Land.range() / 16 + " chunks"));

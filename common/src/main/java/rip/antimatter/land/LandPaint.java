@@ -11,7 +11,7 @@ public final class LandPaint {
      */
     static long column(int level, int x, int z, int ground, int sea, int water, boolean ice, boolean snow, LandLook.Biome look, int guess, int tree, LandTree.Around around) {
         if (ground < sea) {
-            if (ice) return LandColumn.of(LandColumn.GROUND, sea, ground, 0x91B7FD, 0, false);
+            if (ice) return LandColumn.of(LandColumn.GROUND, sea, ground, ICE, 0, false);
             return LandColumn.water(sea, ground, water, 0, bed(guess));
         }
         if (guess == SEA || guess == MILD) guess = ISLAND;
@@ -29,6 +29,22 @@ public final class LandPaint {
             if (crown != 0) return snow ? LandColumn.markCapped(crown) : crown;
         }
         return LandColumn.of(LandColumn.GROUND, ground, ground, rgb, 0, grassy);
+    }
+
+    /** The mean of the picture of ice, as a column holds it. */
+    static final int ICE = 0x91B7FD;
+    /** Ice is a quarter transparent. Below it lies water, and that is dark. */
+    private static final int BELOW = 0x04002D;
+    private static final double THROUGH = .255;
+
+    /** Ice as it lies on water, and not the one of spikes and glaciers, which is a little darker and lets nothing through. */
+    static boolean frozen(int rgb) {
+        return (rgb >> 16 & 255) >= 143 && (rgb >> 16 & 255) <= 149 && (rgb >> 8 & 255) >= 181 && (rgb >> 8 & 255) <= 187 && (rgb & 255) >= 251;
+    }
+
+    /** What one sees of it, {@code rgb}: its own colour, in any light. */
+    static int onWater(int rgb) {
+        return mix(rgb, BELOW, THROUGH);
     }
 
     static final int SNOW = 0xF4F8F8;

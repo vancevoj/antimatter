@@ -180,16 +180,16 @@ public final class NavGui {
         @Override
         public void quad(float x0, float y0, float x1, float y1, int tl, int tr, int bl, int br) {
             use(WHITE);
-            corner(0, x0, y0, 0, 0, tl);
-            corner(1, x0, y1, 0, 1, bl);
-            corner(2, x1, y1, 1, 1, br);
-            corner(3, x1, y0, 1, 0, tr);
+            corner(0, x0, y0, 0, 0, Tint.light(tl));
+            corner(1, x0, y1, 0, 1, Tint.light(bl));
+            corner(2, x1, y1, 1, 1, Tint.light(br));
+            corner(3, x1, y0, 1, 0, Tint.light(tr));
             quads++;
         }
 
         @Override
         public void text(String s, float x, float y, float scale, int argb) {
-            if (argb >>> 24 >= 5) glyphs(s, x, y, scale, argb);
+            if (argb >>> 24 >= 5) glyphs(s, x, y, scale, Tint.words(argb));
         }
 
         @Override

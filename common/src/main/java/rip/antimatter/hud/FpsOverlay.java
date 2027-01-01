@@ -48,8 +48,8 @@ public final class FpsOverlay {
     private static final String[] DIGIT = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
 
     private static long lastPresent;
-    /** Mean frame time, ns (0 until the first interval). */
-    private static double meanNs;
+    /** Frames per second (0 until the first interval). */
+    private static double meanRate;
     private static int shown = -1, prev = -1;
     private static long rollStart;
     private static PerformanceOverlay panel;
@@ -92,7 +92,7 @@ public final class FpsOverlay {
                     if (Config.hudFps.equals("right")) Config.set("hud.corner", Config.hudCorner);
                     Config.hudFps = value.id;
                     panel = null;
-                    meanNs = 0;
+                    meanRate = 0;
                     lastPresent = 0;
                     shown = prev = -1;
                     Config.set("hud.fps", value.id);
@@ -110,9 +110,11 @@ public final class FpsOverlay {
         boolean first = lastPresent == 0;
         lastPresent = now;
         if (first || dt <= 0) return;
-        if (meanNs <= 0 || dt > 2_000_000_000L) meanNs = Math.min(dt, 2_000_000_000L);
-        else meanNs += (dt - meanNs) * (1 - Math.exp(-dt / TAU));
-        track(1e9 / meanNs, now);
+        // The mean of the rates and not of the times, each for as long as it lasted: that is frames over time, also when they come unevenly.
+        double rate = 1e9 / Math.min(dt, 2_000_000_000L);
+        if (meanRate <= 0 || dt > 2_000_000_000L) meanRate = rate;
+        else meanRate += (rate - meanRate) * (1 - Math.exp(-dt / TAU));
+        track(meanRate, now);
     }
 
     private static void track(double value, long now) {

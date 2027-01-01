@@ -21,7 +21,7 @@ public final class AntimatterMixinPlugin implements IMixinConfigPlugin {
 
     /** Editions that patch the game ahead of time put in the hooks of everything a player can switch on later. */
     private static final boolean AHEAD = Boolean.getBoolean("antimatter.patch");
-    private static final java.util.Set<Feature> PLAYER_SWITCHES = java.util.EnumSet.of(Feature.RENDER_SCALE, Feature.FRAMEGEN, Feature.FAR_TERRAIN,
+    private static final java.util.Set<Feature> PLAYER_SWITCHES = java.util.EnumSet.of(Feature.RENDER_SCALE, Feature.ANTI_ALIAS, Feature.FRAMEGEN, Feature.FAR_TERRAIN,
             Feature.TERRAIN_FOG_CULL, Feature.LEAF_CULL, Feature.ENTITY_CULL, Feature.TERRAIN_OCCLUSION, Feature.DH_LIGHTING, Feature.DH_BLEND, Feature.CAPE_PHYSICS);
 
     /** Whether its hooks are always put in ahead of time. */
@@ -65,6 +65,8 @@ public final class AntimatterMixinPlugin implements IMixinConfigPlugin {
         if (group.equals("shaderoptions")) return Compat.present("antimatter_shaders");
         // Immersive Portals has its own way out of that loop, in place of the whole method.
         if (rest.equals("fixes.FrustumOffsetMixin")) return !Compat.present("immersive_portals") && !Compat.present("immersive_portals_core");
+        // Iris makes that room itself.
+        if (rest.equals("fixes.TextureUnitsMixin")) return !Compat.present("iris");
         // Decided on the startup switches, never the live ones: Mixin asks when each target class loads, and a group
         // must be applied whole or not at all whatever happens to the switch in between.
         boolean anyFeature = false;
