@@ -19,7 +19,7 @@ abstract class GlowSpritesMixin {
             return;
         }
         boolean selected = ((EditBox) (Object) this).isFocused();
-        GlowUi.sprite(g, selected ? "widget/text_field_highlighted" : "widget/text_field", x, y, right - x, bottom - y);
+        GlowUi.sprite(g, selected ? "widget/text_field_highlighted" : "widget/text_field", x + 1, y + 1, right - x - 2, bottom - y - 2);
     }
 
     @WrapOperation(method = "renderWidget", at = @At(value = "INVOKE",

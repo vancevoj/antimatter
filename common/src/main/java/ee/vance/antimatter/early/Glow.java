@@ -42,7 +42,7 @@ public final class Glow {
     private static final float TEXT = 1f, QUIET = .62f, OFF = .34f;
 
     private static float lampX = -4000, lampY = -4000, lamp;
-    private static double run;
+    private static double time, run;
     private static long last;
 
     private Glow() {
@@ -54,6 +54,7 @@ public final class Glow {
     public static void frame(float x, float y, boolean there) {
         long now = System.nanoTime();
         boolean first = last == 0 || now - last > 400_000_000L;
+        if (!first) time += (now - last) / 1e9;
         last = now;
         if (first) {
             lampX = x;
@@ -68,6 +69,10 @@ public final class Glow {
         lampX = x;
         lampY = y;
         lamp = there ? 1 : 0;
+    }
+
+    static double seconds() {
+        return time;
     }
 
     private static float go(float from, float to, float reach) {
@@ -359,6 +364,11 @@ public final class Glow {
         settle(s, false, hot, 0);
     }
 
+    /** Nothing any more; the shader pack screens of 0.4.4 still ask for it. */
+    @Deprecated
+    public static void dots(Canvas c, State s, float x, float y, float w, float h) {
+    }
+
     /** Quick at first and settling when it opens, gentle at both ends when it closes. */
     static float eased(float t, boolean opens) {
         return opens ? 1 - (float) Math.pow(1 - t, 2.2) : t * t * (3 - 2 * t);
@@ -584,12 +594,14 @@ public final class Glow {
             }
             case FRAMES -> {   // strokes that stand closer and closer
                 double u = 0;
+                int i = 0;
                 while (u < 1) {
                     float cx = x0 + w * (float) u, a = shine((float) u, .03f, cx, m);
                     if (u < now && hover > 0) a *= 1 - hover * (.18f - .38f * (float) Math.pow(.5 + .5 * Math.sin(run * 7 - u * 26), 3));
                     float s = 2 + 2 * (float) u;
                     box(c, cx, m - s, cx + .8f, m + s, white(a));
                     u += (6.5 - 4.9 * u) / w;
+                    i++;
                 }
             }
             case LIGHT -> {

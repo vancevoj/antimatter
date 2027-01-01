@@ -61,6 +61,7 @@ public abstract class VideoSettingsScreenMixin extends OptionsSubScreen implemen
         if (done instanceof AbstractWidget button) {
             button.setWidth(150);
             button.setX(width / 2 - 75);
+            button.setY(height - 26);
         }
         return vanilla.call(self, done);
     }

@@ -21,6 +21,12 @@ public class WidgetList extends OptionsList {
         super(mc, width, screen.height, HEADER, screen.height - FOOTER, 25);
     }
 
+    /** Keep drawing and hit testing on the same edge, ten pixels past the rows. */
+    @Override
+    protected int getScrollbarPosition() {
+        return width / 2 + 165;
+    }
+
     public int getHeight() { return y1 - y0; }
     public int getY() { return y0; }
 

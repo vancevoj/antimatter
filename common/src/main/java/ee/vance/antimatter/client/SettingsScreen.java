@@ -55,7 +55,7 @@ public final class SettingsScreen {
         SERVER("Simulation", "World generation, server ticks, mobs, recipes and event handling."),
         MEMORY("Memory", "Shared data, lazy models and caches."),
         DIAGNOSTICS("Diagnostics", "Overlay support, F3 counters, timing tools and safety checks."),
-        TUNING("Limits", "Set limits for memory, loading and rendering.");
+        TUNING("Fine tuning", "Set limits for memory, loading and rendering.");
 
         final String title;
         final String what;

@@ -53,6 +53,11 @@ public final class GlowLoading {
         picture(c, width, height, progress, alpha, (System.nanoTime() - start) / 1e9f, calm);
     }
 
+    /** How far the bar is. */
+    public float shown() {
+        return shown;
+    }
+
     void picture(Glow.Canvas c, float width, float height, float progress, float alpha, float time, boolean calm) {
         float to = ee.vance.antimatter.plain.Old.clamp(progress, 0, 1);
         shown = Math.max(shown, to - (to - shown) * (float) Math.exp(-(time - last) / .12f));
