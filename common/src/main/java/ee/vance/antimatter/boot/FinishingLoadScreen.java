@@ -18,7 +18,7 @@ public final class FinishingLoadScreen extends Screen {
 
     @Override
     public void tick() {
-        if (!fired) {
+        if (!fired && !Deferred.pending()) {
             fired = true;
             then.run();
         }

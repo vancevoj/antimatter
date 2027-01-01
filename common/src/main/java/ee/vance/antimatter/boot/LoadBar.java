@@ -10,6 +10,8 @@ import net.minecraft.client.gui.GuiGraphics;
 public final class LoadBar {
     private static float shown;
 
+    static void reset() { shown = 0f; }
+
     private LoadBar() {
     }
 

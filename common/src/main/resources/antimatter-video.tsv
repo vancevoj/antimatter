@@ -176,3 +176,4 @@ mem.lazyModels	true	Load models on demand
 boot.modelKeys	true	Reuse model lookups
 boot.instantFancy	true	Early custom title screens
 boot.setupLock	true	Mod setup protection
+boot.split	true	Background loading

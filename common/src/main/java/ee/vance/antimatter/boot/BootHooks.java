@@ -21,7 +21,7 @@ public final class BootHooks {
                         ee.vance.antimatter.core.Log.info(String.format("boot process CPU at title %.1f s", d.toMillis() / 1000.0)));
             }
         }
-        if (titleSeen && !fullSeen) {
+        if (titleSeen && !fullSeen && !Deferred.pending()) {
             // Without the two-phase load (or once it is done) the title screen means everything is loaded.
             fullSeen = true;
             BootClock.mark("loaded.full");

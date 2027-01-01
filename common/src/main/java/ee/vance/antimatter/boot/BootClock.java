@@ -50,6 +50,12 @@ public final class BootClock {
         return (MS0 - JVM_START_MS) / 1000.0 + (System.nanoTime() - NANO0) / 1e9;
     }
 
+    public static double boot(String name) {
+        synchronized (BOOT) {
+            return BOOT.getOrDefault(name, -1.0);
+        }
+    }
+
     /** Boot timeline mark. The first mark of a name wins. */
     public static void mark(String name) {
         double t = now();
@@ -59,8 +65,8 @@ public final class BootClock {
             ShapeMemo.clear();
         }
         InstantHome.mark(name, t);
-        if (name.equals("mods.network_registry_lock.end")) {
-            SetupLock.loadingDone(); // NeoForge's last loading step: no parallel step follows
+        if (name.equals("mods.network_registry_lock.end") || name.equals("loaded.full")) {
+            SetupLock.loadingDone();
         }
         if (!Feature.BOOT_PROBE.on()) {
             return;

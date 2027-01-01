@@ -22,7 +22,7 @@ public final class MemoryClient {
             Minecraft mc = Minecraft.getInstance();
             // Loading is over when the loading overlay is gone and a screen or a world is up (quick play goes
             // straight into a world without a title screen).
-            if (mc.getOverlay() == null && (mc.screen != null || mc.level != null)) {
+            if (!ee.vance.antimatter.boot.Deferred.pending() && mc.getOverlay() == null && (mc.screen != null || mc.level != null)) {
                 started = true;
                 ee.vance.antimatter.core.Log.info("Memory: load done (" + (mc.level != null ? "world" : "menu") + ")");
                 MemStats.renderThread(Thread.currentThread());
