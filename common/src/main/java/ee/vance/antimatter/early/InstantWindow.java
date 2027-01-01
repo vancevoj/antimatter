@@ -128,7 +128,8 @@ public final class InstantWindow {
             GL.createCapabilities();
             initial = new WindowState.Saved(pack == null ? 1 : 16);
             glfwSwapInterval(0);
-            if (LoadingWindow.wanted()) {
+            long first = System.nanoTime();
+            if (LoadingWindow.wanted() && pack == null) {
                 loading = new LoadingWindow();
                 loading.draw(fbW, fbH);
                 glfwSwapBuffers(window);
@@ -137,7 +138,8 @@ public final class InstantWindow {
                 long then = System.nanoTime();
                 synchronized (this) {
                     if (fbW > 0 && fbH > 0 && winW > 0 && winH > 0) {
-                        draw(0);
+                        if (loading != null && then - first < 450_000_000L) loading.draw(fbW, fbH);
+                        else draw(0);
                         glfwSwapBuffers(window);
                     }
                 }

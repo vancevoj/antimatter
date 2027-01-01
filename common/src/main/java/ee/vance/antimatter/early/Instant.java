@@ -5,8 +5,8 @@ import java.util.function.Consumer;
 
 /** The title and its menus work on the very same window the game takes over. */
 public final class Instant {
-    // The standard start shows the animated resource loader. The interactive title is opt-in.
-    public static final boolean DEFAULT_ON = false;
+    // Existing choices are kept. A new installation opens the interactive title.
+    public static final boolean DEFAULT_ON = true;
     public static final boolean NAV_DEFAULT_ON = true;
     public static final String SETTINGS_BUTTON = "Advanced";
     public static final String SCREENS_HEADER = "screens\t4";
