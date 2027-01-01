@@ -14,6 +14,7 @@ public final class Memory {
     private Memory() { }
 
     public static void init() {
+        DfuCache.init(FMLPaths.GAMEDIR.get());
         MemStats.start();
         runAsync("client startup");
     }

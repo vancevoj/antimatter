@@ -156,3 +156,4 @@ boot.instantNav	true	Early menu navigation
 mem.ids	true	Shared identifiers
 mem.templates	true	Shared template positions
 mem.states	true	Block and fluid states
+mem.dfu	true	Cache structure upgrades
