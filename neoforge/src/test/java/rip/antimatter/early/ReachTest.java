@@ -113,7 +113,8 @@ class ReachTest {
             w.heavier = Math.max(1, 1.15 / w.load());
             w.play(25);
             int[] now = w.reach.at();
-            if (w.reach.stuck()) for (int i = 0; i < now.length; i++) if (w.l.knobs.get(i).live()) assertEquals(0, now[i], c.name + ": " + w.l.knobs.get(i).key());
+            // A smaller picture helps the graphics card only.
+            if (w.reach.stuck()) for (int i = 0; i < now.length; i++) if (w.l.knobs.get(i).live() && !w.l.knobs.get(i).size()) assertEquals(0, now[i], c.name + ": " + w.l.knobs.get(i).key());
             w.reach.menu(c.time(), 0);
             w.late = 0;
             w.play(60);
@@ -149,8 +150,9 @@ class ReachTest {
             w.play(200);
             int[] before = w.reach.at();
             // The driver stops every frame for two refreshes, the threads have little to do.
-            for (int i = 0; i < 120; i++) assertFalse(w.reach.second(Reach.processor(.15 * c.time(), 2 * c.time()), .3 * c.time(), c.time(), .06, true), c.name);
-            assertArrayEquals(before, w.reach.at(), c.name);
+            for (int i = 0; i < 120; i++) w.reach.second(Reach.processor(.15 * c.time(), 2 * c.time()), .3 * c.time(), c.time(), .06, true);
+            int[] after = w.reach.at();
+            for (int i = 0; i < after.length; i++) assertTrue(w.l.knobs.get(i).size() ? after[i] >= before[i] : after[i] == before[i], c.name + ": " + w.l.knobs.get(i).key());
             assertFalse(w.reach.stuck(), c.name);
         }
         assertEquals(1.3, Reach.processor(1, 0), 1e-9);
@@ -162,8 +164,8 @@ class ReachTest {
         for (Computer c : computers()) {
             World w = new World(c, 1);
             w.play(200);
-            // A pack at 240 Hz in full size can be too much for a card at the lowest steps already.
-            assertEquals(Math.max(c.cpu, c.gpu) * 1.04 > Reach.HIGH * c.time(), w.reach.stuck(), c.name);
+            // In full size a pack at 240 Hz is too much for this card at the lowest steps already, with a smaller picture it is not.
+            assertFalse(w.reach.stuck(), c.name);
             for (int i = 0; i < 60; i++) w.reach.second(3 * c.time(), 3 * c.time(), c.time(), .06, false);
             assertTrue(w.reach.stuck(), c.name + ": everything is down and it is still too much");
             for (int i = 0; i < 60; i++) w.reach.second(.5 * c.time(), .5 * c.time(), c.time(), .06, false);
@@ -274,17 +276,113 @@ class ReachTest {
         for (int s = 0; s < 60; s++) assertFalse(reach.second(base[0] * l.work(reach.at(), 0), base[1] * l.work(reach.at(), 1), time, 0, false) && reach.urgent(), "calm");
         int late = 0, steps = 0;
         for (int s = 0; s < 600; s++) {
-            double gpu = base[1] * 2.6 * l.work(reach.at(), 1);
+            double gpu = base[1] * HARD * l.work(reach.at(), 1);
             if (gpu > time) late++;
             if (reach.second(base[0] * l.work(reach.at(), 0), gpu, time, 0, false) && reach.urgent()) steps++;
         }
         assertTrue(steps >= 1 && steps <= 4, steps + " steps");
-        assertTrue(base[1] * 2.6 * l.work(reach.at(), 1) <= Reach.HIGH * time, "the rate is held again");
-        assertTrue(late < 200, late + " late seconds of 600");
+        assertTrue(base[1] * HARD * l.work(reach.at(), 1) <= Reach.LOST * time, "the rate is nearly held again");
         // The heavy place is behind them: nothing of the programs comes back while playing.
         int[] then = reach.at();
         for (int s = 0; s < 1200; s++) reach.second(base[0] * l.work(reach.at(), 0), base[1] * l.work(reach.at(), 1), time, 0, false);
         for (int i = 0; i < then.length; i++) if (then[i] < at[i] && l.knobs.get(i).slow()) assertTrue(reach.at()[i] < at[i], l.knobs.get(i).key());
+    }
+
+    /** So much harder that even the smallest picture is too much with the shadows of the pack. */
+    private static final double HARD = 7;
+
+    /** 1 January 2027: Cinema and the finest distant land on a middle card at 240 Hz took 2.16 times what a frame may take. Nothing could change but a menu, and the pack lost its shadows. */
+    @Test
+    void aSmallerPictureComesAtOnceAndThePackStays() {
+        Ladder l = new Ladder(DeviceTable.DISCRETE_TABLE, false, true, true, 4 * GB, "Antimatter Cinema");
+        double time = 1000. / 240;
+        int pack = l.knobs.size() - 1, size = -1;
+        for (int i = 0; i < l.knobs.size(); i++) if (l.knobs.get(i).size()) size = i;
+        int[] at = l.first(Ladder.guess(DeviceTable.Tier.DISCRETE, 1920 * 1010, true, true), Reach.FULL * time);
+        at[pack] = 1;
+        at[size] = l.knobs.get(size).values().length - 1;
+        Reach reach = new Reach(l, at);
+        double base = 1.6 * time / l.work(at, 1);   // the land has its own part and takes itself back (LandPace)
+        int late = 0;
+        for (int s = 0; s < 30; s++) {
+            double gpu = base * l.work(reach.at(), 1);
+            if (gpu > time) late++;
+            reach.second(1, gpu, time, .06, false);
+        }
+        assertTrue(late <= 2, late + " late seconds");
+        assertEquals(1, reach.at()[pack], "the shadows stay");
+        // An easy place: every pixel is back, and soon.
+        int until = 0;
+        while (reach.at()[size] < l.knobs.get(size).values().length - 1 && until < 200) {
+            until++;
+            reach.second(1, .3 * base * l.work(reach.at(), 1), time, .06, false);
+        }
+        assertTrue(until <= 10, until + " seconds until the picture had its full size again");
+    }
+
+    /** The first seconds of a world are the hardest: the land is not taken back yet, chunks come. A menu opened then plans with them, and everything else goes down before the shadows do. */
+    @Test
+    void aMenuInTheFirstSecondsKeepsTheShadowsToo() {
+        for (double hard : new double[]{1.6, 12}) {
+            Ladder l = new Ladder(DeviceTable.DISCRETE_TABLE, false, true, true, 4 * GB, "Antimatter Cinema");
+            double time = 1000. / 240;
+            int pack = l.knobs.size() - 1;
+            int[] at = l.first(Ladder.guess(DeviceTable.Tier.DISCRETE, 1920 * 1010, true, true), Reach.FULL * time);
+            at[pack] = 1;
+            Reach reach = new Reach(l, at);
+            double base = hard * time / l.work(at, 1);
+            for (int s = 0; s < 8; s++) reach.second(1, base * l.work(reach.at(), 1), time, 0, false);
+            reach.menu(time, .12);
+            assertEquals(hard < 2 ? 1 : 0, reach.at()[pack], hard + " times what a frame may take");
+        }
+    }
+
+    /** The player locks a distance that is far too much, and later gives it back. What frames have cost is not forgotten, and everything else makes room as well as it can. */
+    @Test
+    void aLockedSettingIsNeverTouchedAndTheRestMakesRoom() {
+        DeviceTable row = DeviceTable.DISCRETE_TABLE;
+        Ladder free = new Ladder(row, true, false, false, 8 * GB);
+        double time = 1000. / 144;
+        Reach reach = new Reach(free, free.first(new double[]{1.4, 1.5}, Reach.FULL * time));
+        for (int s = 0; s < 30; s++) reach.second(1.4 * free.work(reach.at(), 0), 1.5 * free.work(reach.at(), 1), time, 0, false);
+        var now = new java.util.HashMap<>(free.values(reach.at()));
+        now.put("renderDistance", "32");
+        Ladder held = new Ladder(row, true, false, false, 8 * GB).keep(java.util.Map.of("renderDistance", "32"));
+        Reach locked = reach.with(held, now);
+        assertNotNull(locked);
+        assertEquals("32", held.values(locked.at()).get("renderDistance"));
+        for (var e : held.values(locked.at()).entrySet()) assertEquals(now.get(e.getKey()), e.getValue(), e.getKey() + ": nothing else has moved yet");
+        locked.menu(time, 0);
+        double heavy = 3;
+        for (int s = 0; s < 60; s++) {
+            locked.second(heavy * held.work(locked.at(), 0), heavy * held.work(locked.at(), 1), time, 0, false);
+            assertEquals("32", held.values(locked.at()).get("renderDistance"), "even when it cannot be reached with it");
+        }
+        locked.menu(time, 0);
+        assertEquals("32", held.values(locked.at()).get("renderDistance"));
+        assertEquals("75", held.values(locked.at()).get("render.scale"), "the rest gives what it has");
+        Reach again = locked.with(new Ladder(row, true, false, false, 8 * GB), held.values(locked.at()));
+        assertNotNull(again);
+        again.menu(time, 0);
+        assertTrue(again.load(time) > 0, "what was measured counts on");
+        assertNull(reach.with(new Ladder(row, false, false, false, 8 * GB), now), "another ladder altogether");
+    }
+
+    @Test
+    void anotherLimitForgetsWhatWasTooMuchBefore() {
+        Computer c = computers()[7];
+        World w = new World(c, 1);
+        w.play(120);
+        int[] before = w.reach.at();
+        w.reach.anew();
+        double slow = 1000. / 100;
+        w.reach.menu(slow, 0);
+        for (int i = 0; i < 20; i++) w.reach.second(w.work(0), w.work(1), slow, 0, false);
+        int[] after = w.reach.at();
+        boolean more = false;
+        for (int i = 0; i < before.length; i++) more |= after[i] > before[i];
+        assertTrue(more, Arrays.toString(before) + " at 240, " + Arrays.toString(after) + " at 100");
+        assertTrue(Math.max(w.work(0), w.work(1)) < slow);
     }
 
     private static String last(String[] v) {

@@ -44,15 +44,57 @@ public final class Nav {
     /** The settings of a preset when it was chosen, or when Video Settings was first looked at: what differs from it is the player's change. */
     private Map<String, String> goalBase;
 
-    /** The preset whose button is lit. A setting of it that was changed since makes it Custom, with a note for the game: the preset first, then only these changes. */
+    /** What the player has locked for Best Graphics, by name: as it was saved, and as it was changed here. */
+    private java.util.Set<String> locks;
+
+    boolean locked(String key) {
+        return locks().contains(key);
+    }
+
+    java.util.Set<String> locks() {
+        if (locks == null) {
+            locks = new java.util.TreeSet<>(Goal.values(saved.getProperty(Goal.LOCKS_KEY, "")).keySet());
+            String limit = saved.getProperty(Goal.LIMIT_KEY, Goal.UNLIMITED);
+            if (!limit.equals(Goal.UNLIMITED)) locks.add(Goal.LIMIT);
+        }
+        return locks;
+    }
+
+    /** The game does it as soon as it is there, with the values from here. */
+    void lock(String key, boolean on) {
+        if (!(on ? locks().add(key) : locks().remove(key)) && !on) return;
+        note(Goal.LOCK_KEY, key, on);
+        note(Goal.UNLOCK_KEY, key, !on);
+    }
+
+    private void note(String list, String key, boolean in) {
+        var all = new java.util.TreeSet<>(java.util.List.of(videoEdits.getOrDefault(list, "").split(",")));
+        all.remove("");
+        if (in) all.add(key);
+        else all.remove(key);
+        if (all.isEmpty()) videoEdits.remove(list);
+        else videoEdits.put(list, String.join(",", all));
+    }
+
+    /** The preset whose button is lit. A setting of it that was changed since makes it Custom, with a note for the game: the preset first, then only these changes. Best Graphics locks it instead. */
     String goal() {
         String g = videoEdits.getOrDefault(Goal.KEY, saved.getProperty(Goal.KEY, Goal.NONE)), from = videoEdits.get(Goal.FROM_KEY);
         if (!Presets.preset(g) && from == null) return g.equals(Goal.NONE) && saved.isEmpty() ? Goal.DEFAULT : g;
         Map<String, String> now = new TreeMap<>();
         for (String k : Goal.OWNED) now.put(k, videoEdits.getOrDefault(k, saved.getProperty(k, "")) + " " + opts.get(k, ""));
+        boolean graphics = g.equals(Goal.GRAPHICS) && from == null;
+        for (String k : List.of(Goal.LAND_DISTANCE, Goal.LAND_DETAIL)) if (graphics) now.put(k, videoEdits.getOrDefault(k, saved.getProperty(k, "")));
         if (goalBase == null) goalBase = now;
-        var after = now.keySet().stream().filter(k -> !now.get(k).equals(goalBase.get(k))).toList();
+        var after = now.keySet().stream().filter(k -> !now.get(k).equals(goalBase.getOrDefault(k, now.get(k)))).toList();
         if (after.isEmpty()) return g;
+        if (graphics) {
+            for (String k : after) {
+                String s = k.equals(HardwareDefaults.SCALE_MODE_KEY) ? HardwareDefaults.SCALE_KEY : k;
+                if (Goal.lockable(s)) lock(s, !(Goal.land(s) && Goal.auto(now.get(s))));
+            }
+            goalBase = now;
+            return g;
+        }
         if (from == null) videoEdits.put(Goal.FROM_KEY, g);
         videoEdits.put(Goal.AFTER_KEY, String.join(",", after));
         videoEdits.put(Goal.KEY, Goal.CUSTOM);
@@ -86,6 +128,7 @@ public final class Nav {
         } catch (java.io.IOException | IllegalArgumentException none) {
             // as it comes
         }
+        Tint.saved(saved.getProperty(Tint.KEY));
         String lang = opts.get("lang", "en_us");
         lastLang = lang;
         if (!lang.equals("en_us")) {
@@ -349,7 +392,7 @@ public final class Nav {
         if (x1 > x0) {
             float hb = halfBand(g.scale);
             float top = y + h - 3 + (1 - hb) / 2;
-            g.blit("antimatter:white", x0, top, x1, top + hb, 0, 0, 1, 1, 0xE6FFFFFF);
+            g.blit("antimatter:white", x0, top, x1, top + hb, 0, 0, 1, 1, Tint.light(0xE6FFFFFF));
         }
     }
 
@@ -1339,10 +1382,10 @@ public final class Nav {
             float hb = halfBand(g.scale);
             int cx = width / 2, half = 50;
             float top = y + 12 + (1 - hb) / 2;
-            g.blit("antimatter:white", cx - half, top, cx + half, top + hb, 0, 0, 1, 1, 0x40FFFFFF);
+            g.blit("antimatter:white", cx - half, top, cx + half, top + hb, 0, 0, 1, 1, Tint.light(0x40FFFFFF));
             int w = Math.round(2 * half * v);
             if (w > 0) {
-                g.blit("antimatter:white", cx - half, top, cx - half + w, top + hb, 0, 0, 1, 1, 0xFFFFFFFF);
+                g.blit("antimatter:white", cx - half, top, cx - half + w, top + hb, 0, 0, 1, 1, Tint.light(0xFFFFFFFF));
             }
         }
 

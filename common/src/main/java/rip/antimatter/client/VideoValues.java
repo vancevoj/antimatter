@@ -61,7 +61,7 @@ final class VideoValues {
         }));
         m.put(HardwareDefaults.FAST_KEY, new Value(() -> Config.fastRendering, FastRenderingOption::apply));
         m.put(HardwareDefaults.SHADOW_REUSE_KEY, new Value(() -> String.valueOf(Config.shadowReuse), v -> SettingsScreen.shadowReuse(Boolean.parseBoolean(v))));
-        for (Feature f : new Feature[]{Feature.TERRAIN_SURFACE, Feature.LEAF_CULL, Feature.TERRAIN_FOG_CULL}) {
+        for (Feature f : new Feature[]{Feature.TERRAIN_SURFACE, Feature.LEAF_CULL, Feature.TERRAIN_FOG_CULL, Feature.ANTI_ALIAS}) {
             m.put(f.id, new Value(() -> String.valueOf(Config.fileValue(f)), v -> Live.choose(java.util.List.of(f), Boolean.parseBoolean(v))));
         }
         var packs = PackLevels.source();
@@ -116,5 +116,9 @@ final class VideoValues {
     /** The game menu, which does not stop the game on a server. */
     static boolean menu(Minecraft mc) {
         return mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen;
+    }
+
+    static boolean open(Minecraft mc) {
+        return mc.screen instanceof net.minecraft.client.gui.screens.options.VideoSettingsScreen;
     }
 }

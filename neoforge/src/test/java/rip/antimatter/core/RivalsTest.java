@@ -8,14 +8,19 @@ import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Other performance mods do not stop the game, and every start names them. */
 class RivalsTest {
     @Test
     void theLoaderLetsThemIn() throws Exception {
-        assertFalse(Files.readString(Path.of("src/main/resources/META-INF/neoforge.mods.toml")).contains("incompatible"));
+        int refused = 0;
+        for (String entry : Files.readString(Path.of("src/main/resources/META-INF/neoforge.mods.toml")).split("\\[\\[dependencies")) {
+            if (!entry.contains("incompatible")) continue;
+            refused++;
+            assertTrue(entry.contains("modId = \"antimatter_shaders\"") && entry.contains("versionRange = \"(,"), "only the own add-on, and only when it is too old: " + entry);
+        }
+        assertEquals(1, refused);
     }
 
     @Test

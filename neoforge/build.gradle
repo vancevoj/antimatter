@@ -118,7 +118,9 @@ tasks.named('processResources', ProcessResources).configure {
         version        : version,
         loader_range   : loader_range,
         minecraft_range: minecraft_range,
-        neoforge_range : neoforge_range
+        neoforge_range : neoforge_range,
+        minecraft_version: minecraft_version,
+        shaders_least  : shaders_least
     ]
     inputs.properties props
     filesMatching(['META-INF/neoforge.mods.toml']) {

@@ -51,7 +51,7 @@ class LandReaderTest {
         @Override
         public LandWorld.Paint paint(BlockState s) {
             boolean leaves = s.is(Blocks.OAK_LEAVES) || s.is(Blocks.SPRUCE_LEAVES), log = s.is(Blocks.OAK_LOG) || s.is(Blocks.SPRUCE_LOG);
-            return new LandWorld.Paint(leaves ? LandWorld.Paint.LEAVES : log ? LandWorld.Paint.TRUNK : s.is(Blocks.VINE) ? LandWorld.Paint.SMALL : LandWorld.Paint.SOLID,
+            return new LandWorld.Paint(leaves ? LandWorld.Paint.LEAVES : log ? LandWorld.Paint.TRUNK : s.is(Blocks.WATER) ? LandWorld.Paint.WATER : s.is(Blocks.VINE) ? LandWorld.Paint.SMALL : LandWorld.Paint.SOLID,
                     leaves ? 0x283F28 : 0x808080, null, s.is(Blocks.GRASS_BLOCK), s.is(Blocks.SPRUCE_LEAVES) ? LandTree.SPRUCE : LandTree.OAK);
         }
 
@@ -117,11 +117,21 @@ class LandReaderTest {
         assertEquals(15, LandColumn.gap(w.read(4, 4)));
         assertFalse(LandColumn.trunk(w.read(4, 4)));
         assertEquals(10, LandColumn.gap(w.read(6, 6)));
-        // Leaves far above a valley hang there too, as high as a column can tell.
+        // Leaves far above a valley hang there too. Higher than a tree can tell they float by themselves, and never go on down.
         w.ground = 40;
         assertEquals(50, LandColumn.gap(w.read(2, 2)) + (LandColumn.kind(w.read(2, 2)) == LandColumn.TREE ? 0 : 999));
         w.ground = 20;
-        assertEquals(LandColumn.GROUND, LandColumn.kind(w.read(2, 2)));
-        assertEquals(20, LandColumn.top(w.read(2, 2)));
+        assertAdrift(w.read(2, 2), 93, 3, 20);
+        // Over water too: a tree on an island in the sky, over the edge of it, and a lake far below.
+        w.ground = 10;
+        w.line(2, 2, 10, 14, Blocks.WATER);
+        assertAdrift(w.read(2, 2), 93, 3, 14);
+    }
+
+    private static void assertAdrift(long c, int top, int thick, int below) {
+        assertTrue(LandColumn.floating(c));
+        assertEquals(top, LandColumn.top(c));
+        assertEquals(thick, LandColumn.thick(c));
+        assertEquals(below, LandColumn.ground(c));
     }
 }

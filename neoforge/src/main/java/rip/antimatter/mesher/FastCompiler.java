@@ -679,13 +679,13 @@ public final class FastCompiler {
         int p1 = base + a.c1;
         int p2 = base + a.c2;
         int p3 = base + a.c3;
-        int i = s.light(p0);
+        int i = s.around(p0);
         float f = s.shade(p0);
-        int j = s.light(p1);
+        int j = s.around(p1);
         float f1 = s.shade(p1);
-        int k = s.light(p2);
+        int k = s.around(p2);
         float f2 = s.shade(p2);
-        int l = s.light(p3);
+        int l = s.around(p3);
         float f3 = s.shade(p3);
         boolean beyond = rip.antimatter.platform.Seam.CORNERS_BEYOND;
         boolean flag = beyond ? s.openBeyond(p0, d) : s.open(p0);
@@ -700,7 +700,7 @@ public final class FastCompiler {
         } else {
             int q = p0 + a.c2;
             f4 = s.shade(q);
-            i1 = s.light(q);
+            i1 = s.around(q);
         }
         float f5;
         int j1;
@@ -710,7 +710,7 @@ public final class FastCompiler {
         } else {
             int q = p0 + a.c3;
             f5 = s.shade(q);
-            j1 = s.light(q);
+            j1 = s.around(q);
         }
         float f6;
         int k1;
@@ -720,7 +720,7 @@ public final class FastCompiler {
         } else {
             int q = p1 + a.c2;
             f6 = s.shade(q);
-            k1 = s.light(q);
+            k1 = s.around(q);
         }
         float f7;
         int l1;
@@ -730,12 +730,12 @@ public final class FastCompiler {
         } else {
             int q = p1 + a.c3;
             f7 = s.shade(q);
-            l1 = s.light(q);
+            l1 = s.around(q);
         }
         int i3 = s.light(self);
         int n = self + Snapshot.OFF[d];
         if (cubic || !s.solid(n)) {
-            i3 = s.light(n);
+            i3 = s.around(n);
         }
         float f8 = cubic ? s.shade(base) : s.shade(self);
         float[] br = c.br;

@@ -33,7 +33,7 @@ public final class LoadBar {
         g.pose().pushPose();
         g.pose().translate(0, top, 0);
         g.pose().scale(1f, h, 1f);
-        g.fill(x0, 0, x1, 1, color);
+        g.fill(x0, 0, x1, 1, rip.antimatter.early.Tint.light(color));
         g.pose().popPose();
     }
 

@@ -26,6 +26,22 @@ public final class LandWindow {
         return count >= 64 ? ALL : Long.rotateLeft((1L << count) - 1, from);
     }
 
+    /** What lies at a place, for {@link #empty}. */
+    public interface Ground {
+        /** There is no block from the sky to the bottom of the world. */
+        boolean none(int x, int z);
+    }
+
+    /** The directions in which there is nothing at all at the edge of the real chunks, as between the islands of the End and around a skyblock: no section there says that one sees past it. */
+    public static long empty(double x, double z, double edge, Ground ground) {
+        long out = 0;
+        for (int i = 0; i < 64; i++) {
+            double angle = (i + .5) * Math.PI / 32, dx = Math.cos(angle) * edge, dz = Math.sin(angle) * edge;
+            if (ground.none((int) Math.floor(x + dx), (int) Math.floor(z + dz))) out |= over(dx - 1, dz - 1, dx + 1, dz + 1);
+        }
+        return out;
+    }
+
     /** The same with one more direction on both sides. */
     public static long wider(long directions) {
         return directions | Long.rotateLeft(directions, 1) | Long.rotateRight(directions, 1);

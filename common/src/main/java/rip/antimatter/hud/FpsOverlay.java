@@ -99,12 +99,12 @@ public final class FpsOverlay {
 
     // averages, written on every real present (render thread)
     private static long lastPresent;
-    /** Mean frame time, ns (0 until the first interval). */
-    private static double meanNs;
-    /** Mean generated frames per real frame (frame generation on the render thread). */
+    /** Real frames per second (0 until the first interval). */
+    private static double meanRate;
+    /** Generated frames per second (frame generation on the render thread). */
     private static double meanExtra;
     private static int extraSinceReal;
-    /** Mean frames shown by frame generation's present thread per real frame (real and generated). */
+    /** Frames per second shown by frame generation's present thread (real and generated). */
     private static double meanShown;
     /** The present thread's count at the last real frame, -1 while it is not running. */
     private static long lastPresents = -1;
@@ -205,7 +205,7 @@ public final class FpsOverlay {
                     }
                     Config.hudFps = value.id;
                     panel = null;
-                    meanNs = 0;
+                    meanRate = 0;
                     lastPresent = lastPresents = -1;
                     extraSinceReal = 0;
                     Draw.FPS.reset();
@@ -233,22 +233,22 @@ public final class FpsOverlay {
         lastPresents = presents;
         if (dt <= 0 || dt > 1_000_000_000L) {
             // first frame, or a stop (loading, a debugger): start over instead of averaging the pause in
-            meanNs = 0;
+            meanRate = 0;
             return;
         }
-        if (meanNs == 0) {
-            meanNs = dt;
-            meanExtra = extra;
-            meanShown = Math.max(0, shown);
+        double second = 1e9 / dt;
+        if (meanRate == 0) {
+            meanRate = second;
+            meanExtra = extra * second;
+            meanShown = Math.max(0, shown) * second;
             return;
         }
-        // time-weighted: a long frame counts for its length, so 1 / mean is frames over time
+        // The mean of the rates and not of the times, each for as long as it lasted: that is frames over time, also when they come unevenly.
         double a = dt / (TAU + dt);
-        meanNs += a * (dt - meanNs);
-        meanExtra += a * (extra - meanExtra);
+        meanRate += a * (second - meanRate);
+        meanExtra += a * (extra * second - meanExtra);
         if (shown >= 0) {
-            // presents per real frame with the same weights: real rate times this is the presents delta over time
-            meanShown += a * (shown - meanShown);
+            meanShown += a * (shown * second - meanShown);
         } else {
             meanShown = 0;
         }
@@ -257,9 +257,9 @@ public final class FpsOverlay {
     /** Frames shown per second with frame generation on: the present thread's presents, or real plus generated. */
     private static double shownFps(double real) {
         if (meanShown > 0 && lastPresents >= 0) {
-            return real * meanShown;
+            return meanShown;
         }
-        return real * (1.0 + meanExtra);
+        return real + meanExtra;
     }
 
     /** A frame presented by frame generation (not a real frame). */
@@ -271,7 +271,7 @@ public final class FpsOverlay {
 
     /** Averaged real frames per second while a display is enabled (0 before the first interval). */
     public static double realFps() {
-        return meanNs > 0 ? 1e9 / meanNs : 0;
+        return meanRate;
     }
 
     public static void render(GuiGraphics g, DeltaTracker delta) {
@@ -292,13 +292,13 @@ public final class FpsOverlay {
             if (!Feature.PROBE.onAtStart()) {
                 Draw.FPS.track(mc.getFps(), System.nanoTime());
             }
-            if (meanNs <= 0 && Draw.FPS.shown < 0) {
+            if (meanRate <= 0 && Draw.FPS.shown < 0) {
                 return;
             }
             long now = System.nanoTime();
-            boolean fg = meanNs > 0 && (rip.antimatter.fg.FrameGen.active() || rip.antimatter.fg.FgPresenter.running());
+            boolean fg = meanRate > 0 && (rip.antimatter.fg.FrameGen.active() || rip.antimatter.fg.FgPresenter.running());
             double real = realFps();
-            if (meanNs > 0) {
+            if (meanRate > 0) {
                 // frames actually presented (by the present thread, or real swaps plus generated ones), not real frames
                 // times the setting: honest when the multiplier lowers itself
                 Draw.FPS.track(fg ? shownFps(real) : real, now);

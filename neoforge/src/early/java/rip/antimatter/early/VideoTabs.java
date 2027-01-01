@@ -12,14 +12,14 @@ public final class VideoTabs {
     /** How far apart the rows are. */
     public static final int ROW = 25;
 
-    /** With GUI Scale on Auto the window is low on every monitor, and the first page still has to fit. Its eight rows need this much height of the list. */
+    /** With GUI Scale on Auto the window is low on every monitor, and the first page still has to fit. Its nine rows need this much height of the list. */
     public static boolean low(int height) {
-        return height < 4 + 8 * ROW;
+        return height < 4 + 9 * ROW;
     }
 
     /**
-     * In a low window, and the one the game starts with is low, the rows stand closer: seven of them, never less than one line apart. The presets keep their size there and go without the
-     * heading over them, which says no more than they do.
+     * In a low window, and the one the game starts with is low, the rows stand closer: seven of them, never less than one line apart. The first page goes without its headings there, and the
+     * presets keep their size.
      */
     public static int row(int height) {
         return low(height) ? Math.clamp((height - 4) / 7, 21, 22) : ROW;
@@ -57,8 +57,8 @@ public final class VideoTabs {
     public static final String BENCHMARK = "Run Benchmark";
 
     /** Sections of the pages ({@link VideoPages}). */
-    public static final String PRESETS = "Presets", RESOLUTION = "Render Resolution", QUALITY = "Quality", LAND = "Distant Land", SHADER_PACKS = "Shader Packs",
-            CULLING = "Culling", EFFECTS = "Effects", GUI = "GUI", RENDERING = "Rendering", FEATURES = "Antimatter Features";
+    public static final String PRESETS = "Presets", GENERAL = "General", FRAME_RATE = "Frame Rate", SCREEN = "Screen", RESOLUTION = "Render Resolution", QUALITY = "Quality", LAND = "Distant Land", SHADER_PACKS = "Shader Packs",
+            CULLING = "Culling", EFFECTS = "Effects", MENUS = "Menus", ON_SCREEN = "On Screen", RENDERING = "Rendering", FEATURES = "Antimatter Features";
 
     private VideoTabs() {}
 }

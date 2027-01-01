@@ -9,9 +9,11 @@ import rip.antimatter.early.Goal;
 import rip.antimatter.early.HardwareDefaults;
 import rip.antimatter.early.Ladder;
 import rip.antimatter.early.Presets;
+import rip.antimatter.land.LandWish;
 import rip.antimatter.machine.Machine;
 import net.minecraft.client.Minecraft;
 
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,11 +24,30 @@ public final class Goals {
     private static Presets presets;
     private static boolean started;
 
+    static {
+        PackLevels.answer(new PackLevels.Locks() {
+            @Override
+            public boolean there() {
+                return graphics() && !Config.safeMode();
+            }
+
+            @Override
+            public boolean locked(String pack) {
+                return Goals.locked(Goal.PACK + pack);
+            }
+
+            @Override
+            public void lock(String pack, boolean on) {
+                Goals.lock(Minecraft.getInstance(), Goal.PACK + pack, on);
+            }
+        });
+    }
+
     private Goals() {
     }
 
     private static Presets presets() {
-        if (presets == null) presets = new Presets(Config.videoGoal, Config.videoGoalValues, Config.videoGoalOwn);
+        if (presets == null) presets = new Presets(Config.videoGoal, Config.videoGoalValues, Config.videoGoalOwn, Config.videoGoalLocks);
         return presets;
     }
 
@@ -37,6 +58,122 @@ public final class Goals {
 
     static boolean graphics() {
         return presets().goal().equals(Goal.GRAPHICS);
+    }
+
+    // ---- locks: what Best Graphics leaves as the player has set it
+
+    /** What was locked in the early menu: each at the value it has as soon as everything from there is set. */
+    private static final Set<String> waiting = new java.util.LinkedHashSet<>();
+
+    /** The settings that show a lock now: what Best Graphics sets on this computer, and of Distant Land what the player has chosen. Empty while it is not on. */
+    public static Set<String> lockable(Minecraft mc) {
+        if (!graphics() || Config.safeMode()) return Set.of();
+        Set<String> out = new HashSet<>();
+        for (String k : ladder(mc).keys()) if (Goal.lockable(k)) out.add(k);
+        if (Config.fileValue(Feature.DISTANT_LAND)) out.addAll(landNow().keySet());
+        return out;
+    }
+
+    public static boolean locked(String key) {
+        return graphics() && presets().locked(key);
+    }
+
+    /** How many settings are locked. */
+    public static int locks() {
+        return presets().locks().size();
+    }
+
+    /** A click on a lock. The value it has now stays, or Best Graphics may adjust it again: at once where it always sets the same, with all others as soon as the settings are closed. */
+    public static void lock(Minecraft mc, String key, boolean on) {
+        if (!graphics()) return;
+        Map<String, String> before = now(mc);
+        if (on) {
+            String v = Goal.land(key) ? landAs(key) : before.get(key);
+            if (v == null) return;
+            presets().lock(key, v);
+        } else if (presets().unlock(key)) free(mc, key);
+        kept(mc, before, (on ? "locked " : "unlocked ") + key);
+    }
+
+    public static void unlockAll(Minecraft mc) {
+        Map<String, String> before = now(mc);
+        for (String k : List.copyOf(presets().locks().keySet())) {
+            presets().unlock(k);
+            free(mc, k);
+        }
+        kept(mc, before, "nothing locked");
+    }
+
+    private static void free(Minecraft mc, String key) {
+        String fixed = ladder(mc).fixed.get(key);
+        var value = VideoValues.all(mc).get(key);
+        if (fixed == null || value == null) return;
+        value.set().accept(fixed);
+        adjusted(Map.of(key, value.get().get()));
+    }
+
+    private static void kept(Minecraft mc, Map<String, String> before, String what) {
+        save();
+        VideoValues.settle(mc, before);
+        Reaching.again();
+        Log.info("Best Graphics: " + what + (locks() == 0 ? "" : "; locked are " + Goal.text(presets().locks())));
+    }
+
+    /** What the player has chosen for Distant Land. It is no setting of a preset, only Best Graphics may take some of it back. */
+    private static Map<String, String> landNow() {
+        return Map.of(Goal.LAND_DISTANCE, Integer.toString(Config.landDistance), Goal.LAND_DETAIL, Config.landDetail);
+    }
+
+    private static Map<String, String> land;
+
+    /** How far or how fine it is now, as a choice: what it has found by itself counts as chosen from here on. Null while there is no land to ask. */
+    private static String landAs(String key) {
+        String v = landNow().get(key);
+        if (!Goal.auto(v)) return v;
+        if (!rip.antimatter.land.Land.showing()) return null;
+        if (key.equals(Goal.LAND_DISTANCE)) Config.set(key, v = Integer.toString(Config.landDistance = LandWish.DISTANCES.get(LandWish.index(LandWish.now()))));
+        else Config.set(key, v = Config.landDetail = LandWish.detail());
+        land = landNow();
+        return v;
+    }
+
+    /** A setting was changed while Best Graphics is on: it is locked at its new value, and the preset goes on with all others. */
+    private static void keep(Minecraft mc, Map<String, String> now) {
+        Set<String> kept = new java.util.LinkedHashSet<>(presets().kept(now));
+        for (String k : waiting) {
+            String v = Goal.land(k) ? landNow().get(k) : now.get(k);
+            if (v != null && !(Goal.land(k) && Goal.auto(v))) {
+                presets().lock(k, v);
+                kept.add(k);
+            }
+        }
+        waiting.clear();
+        Map<String, String> is = landNow();
+        if (land != null && !is.equals(land)) is.forEach((k, v) -> {
+            if (v.equals(land.get(k))) return;
+            if (Goal.auto(v)) presets().unlock(k);
+            else presets().lock(k, v);
+            kept.add(k);
+        });
+        if (kept.isEmpty()) return;
+        save();
+        Reaching.again();
+        Log.info("Best Graphics: " + String.join(", ", kept) + " changed; locked are " + Goal.text(presets().locks()));
+    }
+
+    /** Before there were locks, a limit for Best Graphics had a key of its own, and a distance chosen for Distant Land was never taken back. */
+    private static void olderLocks() {
+        String limit = Config.fileText(Goal.LIMIT_KEY);
+        if (limit != null && !limit.isBlank() && !limit.equals(Goal.UNLIMITED)) {
+            if (!presets().locked(Goal.LIMIT)) presets().lock(Goal.LIMIT, limit.strip());
+            Config.set(Goal.LIMIT_KEY, Goal.UNLIMITED);
+            save();
+        }
+        String locks = Config.fileText(Goal.LOCKS_KEY);   // "none" once there were locks
+        if ((locks == null || locks.isBlank()) && graphics() && Config.landDistance > 0) {
+            presets().lock(Goal.LAND_DISTANCE, Integer.toString(Config.landDistance));
+            save();
+        }
     }
 
     /** Best Graphics itself has set something. */
@@ -88,7 +225,16 @@ public final class Goals {
         }
         m.put(HardwareDefaults.LEAF_KEY, "true");
         m.put(HardwareDefaults.FOG_KEY, "true");
+        m.put(HardwareDefaults.SMOOTH_KEY, String.valueOf(smooth(goal)));
         return m;
+    }
+
+    /** Smooth edges belong to the picture of Default and Best Graphics, where a graphics card of its own has the time for them. Performance takes what is fastest. */
+    private static boolean smooth(String goal) {
+        return !goal.equals(Goal.FPS) && switch (DeviceSettings.tier()) {
+            case DISCRETE_HIGH, DISCRETE -> true;
+            default -> false;
+        };
     }
 
     /** Sets them, all but those the player has just chosen in the early menu. */
@@ -112,6 +258,12 @@ public final class Goals {
             presets().leave(all(mc), defaults);
             if (goal.equals(Goal.GRAPHICS)) {
                 presets().took(goal, Map.of());
+                // The limit first: it says what is aimed at.
+                var values = VideoValues.all(mc);
+                values.get(Goal.LIMIT).set().accept(presets().locks().getOrDefault(Goal.LIMIT, Goal.UNLIMITED));
+                presets().locks().forEach((k, v) -> {
+                    if (values.containsKey(k) && !values.get(k).get().get().equals(v)) values.get(k).set().accept(v);
+                });
                 Reaching.chosen(mc);
                 VideoValues.settle(mc, before);
             } else {
@@ -158,22 +310,33 @@ public final class Goals {
         Config.videoGoal = presets().goal();
         Config.videoGoalValues = presets().values();
         Config.videoGoalOwn = presets().own();
+        Config.videoGoalLocks = presets().locks().isEmpty() ? "none" : Goal.text(presets().locks());
         Config.set(Goal.KEY, Config.videoGoal);
         Config.set(Goal.VALUES_KEY, Config.videoGoalValues);
         Config.set(Goal.OWN_KEY, Config.videoGoalOwn);
+        Config.set(Goal.LOCKS_KEY, Config.videoGoalLocks);
     }
 
-    /** Once a tick. A setting of the preset that the player has changed: from now on all of them are the player's own. */
+    /** Once a tick. A setting of the preset that the player has changed: from now on all of them are the player's own, or this one is locked (Best Graphics). */
     public static void tick(Minecraft mc) {
         // From before there were presets, with everything as Antimatter had set it: that is Performance now.
         if (!started && presets().goal().equals(Goal.NONE) && "done".equals(Config.firstBoot) && !Config.safeMode() && Machine.ready() && standard(mc, Goal.FPS)) {
             took(mc, Goal.FPS);
             save();
         }
+        // From before there was this setting: a preset has it as it is meant to be from now on, and somebody's own settings stay as they are.
+        if (!started && Presets.preset(presets().goal()) && Config.unset(Feature.ANTI_ALIAS) && !Config.safeMode()) {
+            if (!Machine.ready()) return;
+            Live.choose(List.of(Feature.ANTI_ALIAS), smooth(presets().goal()));
+        }
         if (Presets.preset(presets().goal()) && !Config.safeMode()) {
             Map<String, String> now = now(mc);
             now.putAll(autos());
-            if (!started) presets().start(now);
+            if (!started) {
+                olderLocks();
+                presets().start(now);
+            }
+            if (graphics()) keep(mc, now);
             String key = presets().changed(now);
             if (key != null) {
                 save();
@@ -181,6 +344,7 @@ public final class Goals {
                 Log.info("Video Settings: Custom, because " + key + " was changed to " + now.get(key));
             }
         }
+        land = landNow();
         started = true;
         Reaching.tick(mc);
     }
@@ -188,6 +352,6 @@ public final class Goals {
     /** What may be raised on this computer now. */
     static Ladder ladder(Minecraft mc) {
         boolean pack = Reaching.pack();
-        return new Ladder(DeviceSettings.table(), VideoValues.MODERN, pack, Config.fileValue(Feature.DISTANT_LAND), Machine.MAX_HEAP, pack ? Reaching.ours() : null);
+        return new Ladder(DeviceSettings.table(), VideoValues.MODERN, pack, Config.fileValue(Feature.DISTANT_LAND), Machine.MAX_HEAP, pack ? Reaching.ours() : null).keep(presets().locks());
     }
 }

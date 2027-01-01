@@ -1,6 +1,8 @@
 package rip.antimatter.early;
 
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Keeps a computer at the refresh rate of its monitor with the best picture that leaves a reserve. It is told once a second how long the processor and
@@ -15,6 +17,8 @@ public final class Reach {
     public static final double FULL = .78, HIGH = .92, FAR = 1.12;
     /** Seconds: calm before a step up, rest after any change, and how long a step stays forbidden at first and at most. */
     static final int CALM = 3, REST = 2, FIRST = 30, LONGEST = 3600;
+    /** The size of the picture may come back sooner: nobody sees it change, and a hard place is often over in a moment. */
+    static final int SIZE_FIRST = 4, SIZE_LONGEST = 64;
     /** With less than this share of the time in use, everything there is room for goes up at once, not one step after the other. */
     static final double AMPLE = .6;
     private static final int MEMORY = 20;
@@ -32,6 +36,8 @@ public final class Reach {
     private boolean stuck, urgent;
     /** So many seconds in a row nothing smooth is left and the rate is missed; then one step down of what a late frame is paid for, at most once in so many seconds. */
     static final int MISSED = 5, URGENT = 60;
+    /** Nothing that is seen so clearly is given for less than that: a few frames too few are not missed, the shadows are. */
+    static final double LOST = 1.3;
     private int missed, lastUrgent = -URGENT;
 
     /** @param at the steps in use, by the settings of the ladder */
@@ -75,9 +81,35 @@ public final class Reach {
 
     /** The share of a frame's time that is worked, at the hardest second of the last twenty, at the steps in use. 0: not known yet. */
     public double load(double time) {
+        return load(time, MEMORY);
+    }
+
+    /** The same for the last few seconds only. */
+    private double load(double time, int last) {
         double most = 0;
-        for (double[] b : base) if (b != null) most = Math.max(most, Math.max(b[0] * ladder.work(at, 0), b[1] * ladder.work(at, 1)));
+        for (int i = 0; i < last && i < seconds; i++) {
+            double[] b = base[(seconds - i) % MEMORY];
+            if (b != null) most = Math.max(most, Math.max(b[0] * ladder.work(at, 0), b[1] * ladder.work(at, 1)));
+        }
         return most / time;
+    }
+
+    /** The picture gets its full size back after a few easy seconds: a hard moment before them says nothing any more, and when it comes again the size goes down at once. */
+    private boolean grow(double time, double share) {
+        boolean changed = false;
+        for (int i = 0; i < at.length; i++) {
+            if (!ladder.knobs.get(i).size()) continue;
+            while (at[i] + 1 < until[i].length && seconds >= until[i][at[i] + 1]) {
+                at[i]++;
+                if (load(time, CALM) > share) {
+                    at[i]--;
+                    break;
+                }
+                moved[i] = seconds;
+                changed = true;
+            }
+        }
+        return changed;
     }
 
     /**
@@ -108,10 +140,17 @@ public final class Reach {
             boolean changed = down(cpu, gpu, time);
             stuck = !changed;
             if (changed || hold) missed = 0;
+            else if (load < LOST) missed = 0;
             else if (++missed >= MISSED && seconds - lastUrgent >= URGENT) return urgent(cpu, gpu);
             return changed;
         }
-        if (hold || quiet < CALM || load(time) > FULL - room) return false;
+        if (quiet < CALM) return false;
+        if (grow(time, FULL - room)) {
+            changed();
+            return true;
+        }
+        if (hold) return false;
+        if (load(time) > FULL - room) return false;
         boolean changed = up(time, FULL - room), more = changed && load(time) < AMPLE;
         while (more) more = up(time, AMPLE) && load(time) < AMPLE;
         if (changed) changed();
@@ -176,7 +215,8 @@ public final class Reach {
             if (best < 0) break;
             // This value was too much: not again soon.
             int n = Math.min(6, times[best][at[best]]++);
-            until[best][at[best]] = seconds + Math.min(LONGEST, (long) (ladder.knobs.get(best).slow() ? SLOW_FIRST : FIRST) << n);
+            Ladder.Knob k = ladder.knobs.get(best);
+            until[best][at[best]] = seconds + (k.size() ? Math.min(SIZE_LONGEST, SIZE_FIRST << n) : Math.min(LONGEST, (long) (k.slow() ? SLOW_FIRST : FIRST) << n));
             because(best, at[best], c0, g0);
             at[best]--;
             moved[best] = seconds;
@@ -208,6 +248,25 @@ public final class Reach {
         return true;
     }
 
+    /**
+     * The player has locked a setting or given one back: the same settings in the same order, and for some of them one value is left or all of them are there again. What frames have
+     * cost goes on counting, what was too much before does not. Null when it is another ladder altogether.
+     */
+    public Reach with(Ladder next, java.util.Map<String, String> now) {
+        if (next.knobs.size() != at.length) return null;
+        int[] to = new int[at.length];
+        for (int i = 0; i < to.length; i++) {
+            Ladder.Knob k = next.knobs.get(i);
+            if (!k.key().equals(ladder.knobs.get(i).key())) return null;
+            int is = k.of(now.getOrDefault(k.key(), ""));
+            to[i] = is >= 0 ? is : Math.min(at[i], k.values().length - 1);
+        }
+        Reach r = new Reach(next, to);
+        System.arraycopy(base, 0, r.base, 0, MEMORY);
+        r.seconds = seconds;
+        return r;
+    }
+
     private void changed() {
         rest = REST;
         quiet = 0;
@@ -222,7 +281,7 @@ public final class Reach {
         // One hard second, a flight into new land for example, does not decide: what counts is the load that comes again and again.
         double[] often = often();
         double now = Math.max(often[0] * ladder.work(at, 0), often[1] * ladder.work(at, 1)) / time;
-        int[] then = ladder.plan(often, (FULL - room) * time, null, null);
+        int[] then = plan(often, (FULL - room) * time, time);
         boolean needed = now > HIGH || gaveWay();
         if (!needed && sight(then) < sight(at) + .02) return false;
         // What was too much a moment ago stays down, unless something else makes room for it now.
@@ -240,6 +299,21 @@ public final class Reach {
         System.arraycopy(then, 0, at, 0, at.length);
         changed();
         return true;
+    }
+
+    /** The best picture for this budget. A pack keeps its shadows here too, as long as everything else together can nearly make up for it. */
+    private int[] plan(double[] often, double budget, double time) {
+        int[] then = ladder.plan(often, budget, null, null);
+        for (int i = 0; i < then.length; i++) {
+            if (!ladder.knobs.get(i).slow() || then[i] > 0 || at[i] == 0) continue;
+            int[] held = new int[then.length];
+            held[i] = 1;
+            if (Math.max(often[0] * ladder.work(held, 0), often[1] * ladder.work(held, 1)) >= LOST * time) continue;
+            Set<Integer> rest = new HashSet<>();
+            for (int k = 0; k < then.length; k++) if (k != i) rest.add(k);
+            then = ladder.plan(often, budget, held, rest);
+        }
+        return then;
     }
 
     /** What a frame cost at the lowest steps when a value was found too much, by setting and step, and which side it was: +processor, -graphics card. */

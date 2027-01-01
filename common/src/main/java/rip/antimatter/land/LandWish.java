@@ -41,6 +41,14 @@ public final class LandWish {
         };
     }
 
+    /** The detail that comes closest to what the land has now. */
+    public static String detail() {
+        double now = Land.pixels();
+        String best = "medium";
+        for (String d : DETAILS) if (pixels(d) > 0 && Math.abs(Math.log(pixels(d) / now)) < Math.abs(Math.log(pixels(best) / now))) best = d;
+        return best;
+    }
+
     /** The distance now, in chunks. */
     public static int now() {
         return Land.range() / 16;

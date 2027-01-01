@@ -205,6 +205,27 @@ class LandTreeTest {
         assertArrayEquals(new int[]{0, N, N, N, N}, crowns);
     }
 
+    /** 0.6.3 has stored trees with more air below them than the number can say. They are on many disks, and no green tower goes down from them. */
+    @Test
+    void noTowerBelowATreeThatHangsTooHigh() {
+        for (int level = 0; level <= 4; level++) {
+            long[] c = new long[RIM * RIM];
+            Arrays.fill(c, LandColumn.of(LandColumn.GROUND, 70, 70, 0x55AA55, 0, true));
+            c[10 * RIM + 10] = LandColumn.tree(240, 70, 160, 0x283F28, 0, LandTree.SPRUCE, true);
+            LandMesher.Mesh m = new LandMesher().mesh(LandKey.of(level, 5, 5), c);
+            int walls = 0;
+            for (int i = 0; i < m.count(); i++) {
+                if (i % LandMesher.PAGE == 0) continue;
+                int a = m.slots()[2 * i], b = m.slots()[2 * i + 1], side = a >>> 20 & 7;
+                if (side == 0 || LandMesher.top(b) <= 70 + (1 << level)) continue; // the ground itself
+                assertTrue(side != LandMesher.TRUNK, "no trunk down to the valley");
+                assertTrue(LandMesher.drop(a, b) <= Math.max(8, 1 << level) + 1, "level " + level);
+                walls++;
+            }
+            assertTrue(walls >= 4);
+        }
+    }
+
     @Test
     void trunksStandBelowTheirCrownsAndAreThin() {
         for (int level = 0; level <= LandMesher.SHAPES; level++) {

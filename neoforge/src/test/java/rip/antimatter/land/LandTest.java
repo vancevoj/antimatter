@@ -26,6 +26,22 @@ class LandTest {
     private static final int N = LandKey.SIZE, RIM = LandMesher.RIM;
 
     @Test
+    void theDistanceGlides() {
+        assertEquals(4096, LandPace.glide(0, 4096, 5_000_000L)); // the first picture is there at once
+        double seen = 4096;
+        int frames = 0;
+        for (; seen > 1024; frames++) {
+            double next = LandPace.glide(seen, 1024, 10_000_000L);
+            assertTrue(next < seen && next > seen * .98);
+            seen = next;
+        }
+        assertEquals(80, frames, 2); // a quarter as far in 0.8 seconds
+        for (frames = 0; seen < 4096; frames++) seen = LandPace.glide(seen, 4096, 10_000_000L);
+        assertEquals(240, frames, 2);
+        assertEquals(4096, LandPace.glide(seen, 4096, 10_000_000L));
+    }
+
+    @Test
     void columnsKeepWhatTheyAreMadeOf() {
         long c = LandColumn.of(LandColumn.TREE, 319, -64, 0x123456, 13, true);
         assertEquals(LandColumn.TREE, LandColumn.kind(c));
@@ -497,6 +513,45 @@ class LandTest {
         far.wish(0, 1.8, 0);
         play(far, 40_000, 4_000_000, px -> 5_000_000, 0);
         assertEquals(1024, far.range(), "too much is too much");
+    }
+
+    /** A view far into the land: Ultra up to 4096 blocks took more than a whole frame at 240 Hz. Best Graphics has the land at its part after two measurements, and everything is back when there is time again. */
+    @Test
+    void withBestGraphicsLandFitsAtOnce() {
+        LandPace p = new LandPace(4, 3, 4096, 8192, 4);
+        p.wish(0, 1.3, 0);
+        p.budget(1_500_000, true);
+        java.util.function.DoubleUnaryOperator costs = px -> 1_150_000 * Math.log(p.range() / 256.) / Math.log(2) * 1.69 / (px * px);
+        play(p, 1_500, 1_700_000, costs, 0);
+        assertEquals(1024, p.range());
+        assertTrue(p.pixels() > 1.3 && p.pixels() <= 2.6, p.pixels() + " pixels");
+        assertTrue(costs.applyAsDouble(p.pixels()) < 1_500_000 * 1.25);
+        p.budget(9_000_000, false);
+        play(p, 60_000, 1_700_000, costs, 0);
+        assertEquals(1.3, p.pixels(), 1e-9);
+        assertTrue(p.range() >= 4096, p.range() + " blocks");
+        p.budget(0, true);
+        assertEquals(1.3, p.pixels(), 1e-9, "only Best Graphics does this");
+    }
+
+    /** What is locked under Best Graphics is not taken back, however much it costs. What was only chosen may be less for a while. */
+    @Test
+    void lockedLandStaysAsItWasChosen() {
+        for (int locks = 0; locks < 4; locks++) {
+            boolean range = (locks & 1) != 0, detail = (locks & 2) != 0;
+            LandPace p = new LandPace(4, 3, 4096, 8192, 4);
+            p.wish(4096, 1.3, 0);
+            p.keep(range, detail);
+            p.budget(1_500_000, true);
+            java.util.function.DoubleUnaryOperator costs = px -> 1_150_000 * Math.log(p.range() / 256.) / Math.log(2) * 1.69 / (px * px);
+            play(p, 12_000, 1_700_000, costs, 0);
+            assertEquals(range ? 4096 : 1024, p.range(), "distance locked: " + range);
+            if (detail) assertEquals(1.3, p.pixels(), 1e-9);
+            else assertTrue(p.pixels() > 1.3, p.pixels() + " pixels");
+            p.budget(0, true);
+            assertEquals(4096, p.range(), "only Best Graphics takes anything back");
+            assertEquals(1.3, p.pixels(), 1e-9);
+        }
     }
 
     @Test
@@ -1190,5 +1245,45 @@ class LandTest {
             }
             for (int z = -10; z < 10; z++) for (int x = -10; x < 10; x++) assertTrue(cells.contains(LandKey.of(0, x, z)), "hole at " + x + ", " + z);
         }
+    }
+
+    /** Ice on a lake is darker than its picture, because one looks through it into the water. Spikes and glaciers are of another ice, which stays as it is. */
+    @Test
+    void iceOnWaterIsAsDarkAsUpClose() {
+        int near = LandPaint.onWater(LandPaint.ICE);
+        int[] seen = {109, 136, 200};   // in the game, at noon, over deep water
+        for (int i = 0; i < 3; i++) assertEquals(seen[i], near >> 16 - 8 * i & 255, 3);
+        assertTrue(LandPaint.frozen(LandPaint.ICE));
+        assertTrue(LandPaint.frozen(0x91B7FE), "as the picture's own mean has it");
+        for (int other : new int[]{0x8DB4FA, 0x74A7FD, LandPaint.SNOW, 0x7E7E7E, near}) assertFalse(LandPaint.frozen(other), Integer.toHexString(other));
+    }
+
+    /** #17: the outer islands of the End were gone for everybody who stood lower than about the height of a small island in between. Its piece counted as a wall, with all the nothing around it. */
+    @Test
+    void anIslandIsNoWallForWhatLiesBehindIt() {
+        int n = LandKey.SIZE, rim = n + 2;
+        long[] island = new long[rim * rim], land = new long[rim * rim];
+        for (int z = 0; z < rim; z++) for (int x = 0; x < rim; x++) {
+            land[z * rim + x] = LandColumn.of(LandColumn.GROUND, 90, 90, 0xDDDFA5, 0, false);
+            if (Math.hypot(x - rim / 2., z - rim / 2.) < n / 4.) island[z * rim + x] = land[z * rim + x];
+        }
+        for (boolean whole : new boolean[]{true, false}) {
+            LandMesher.Mesh m = new LandMesher().mesh(LandKey.of(2, 1, 0), whole ? land : island);
+            LandHorizon h = new LandHorizon(0, 78, 64);
+            double width = n << 2;
+            assertTrue(h.sees(width, 0, width, m.wall(), m.high()));
+            assertTrue(m.low() > 60, "its own height stays, for what is in view");
+            assertEquals(!whole, h.sees(4000, 0, width, 60, 85), whole ? "a wall of land hides it" : "one looks past an island");
+        }
+    }
+
+    /** #17: in the End nothing stands at the edge of the real chunks, so nobody lower than the surface saw the outer islands. */
+    @Test
+    void oneLooksPastTheEdgeWhereThereIsNothing() {
+        assertEquals(LandWindow.ALL, LandWindow.empty(5, -7, 170, (x, z) -> true));
+        assertEquals(0, LandWindow.empty(5, -7, 170, (x, z) -> false));
+        long east = LandWindow.wider(LandWindow.empty(0, 0, 170, (x, z) -> x > 0 && Math.abs(z) < 60));
+        assertTrue((east & LandWindow.over(990, -10, 1010, 10)) != 0, "an island in the east");
+        assertEquals(0, east & LandWindow.over(-1010, -10, -990, 10), "none in the west, where land stands at the edge");
     }
 }

@@ -34,6 +34,28 @@ class PerformanceOverlayTest {
         }
     }
 
+    /** With VSync and OpenGL every sixth frame began two pictures of the screen after the one before, and the next ones caught up. 240 frames came in a second, and 188 were shown. */
+    @Test
+    void unevenFramesAreCountedLikeEvenOnes() throws ReflectiveOperationException {
+        String saved = Config.hudFps;
+        var on = rip.antimatter.core.Feature.class.getDeclaredField("on");   // another test blocks it for the whole session
+        on.setAccessible(true);
+        boolean was = on.getBoolean(rip.antimatter.core.Feature.HUD);
+        try {
+            on.setBoolean(rip.antimatter.core.Feature.HUD, true);
+            Config.hudFps = "fps";
+            long now = 1_000_000_000L;
+            double[] parts = {2, .8, .8, .8, .8, .8};   // of 1/240 of a second, six of them
+            FpsOverlay.onFrame(now);
+            for (int i = 0; i < 2400; i++) FpsOverlay.onFrame(now += (long) (parts[i % 6] * 1e9 / 240));
+            assertEquals(240, FpsOverlay.realFps(), 2);
+        } finally {
+            FpsOverlay.onFrame(1L << 62);   // a long stop: it starts over
+            on.setBoolean(rip.antimatter.core.Feature.HUD, was);
+            Config.hudFps = saved;
+        }
+    }
+
     @Test
     void workerWaitDoesNotShortenTheNextSamplingWindow() {
         long submitted = System.nanoTime() - 3_000_000_000L;

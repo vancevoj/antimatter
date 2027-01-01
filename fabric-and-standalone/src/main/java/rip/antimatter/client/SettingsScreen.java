@@ -67,7 +67,7 @@ public final class SettingsScreen {
 
         static Area of(Feature f) {
             if (f.id.startsWith("shaders.") && shaderPacks == null) return null;
-            if (f == Feature.FRAMEGEN || f == Feature.TERRAIN_FOG_CULL || f == Feature.RENDER_SCALE || f == Feature.FAR_TERRAIN || f == Feature.DISTANT_LAND || f == Feature.CAPE_PHYSICS) {
+            if (f == Feature.ANTI_ALIAS || f == Feature.FRAMEGEN || f == Feature.TERRAIN_FOG_CULL || f == Feature.RENDER_SCALE || f == Feature.FAR_TERRAIN || f == Feature.DISTANT_LAND || f == Feature.CAPE_PHYSICS) {
                 return null; // quick controls, and what has its place on the capes' page
             }
             return GROUPS[VideoTabs.group(f.id)];
@@ -120,7 +120,7 @@ public final class SettingsScreen {
     AbstractWidget control(String key) {
         boolean land = Config.fileValue(Feature.DISTANT_LAND);
         return switch (key) {
-            case VideoPages.SHOW_FPS -> plainRow("Show FPS", VideoPages.help(key), () -> status(FpsOverlay.mode() != FpsOverlay.Mode.OFF), SettingsScreen::showFps).sign(key);
+            case VideoPages.SHOW_FPS -> FpsOverlay.option().createButton(options, 0, 0, 150);
             case VideoPages.PACKS -> explained(packsButton(parent, list::applyUnsavedChanges, 150), VideoPages.help(key));
             case VideoPages.BENCHMARK -> benchmark();
             case "terrain.distantLand" -> explained(switched(Feature.DISTANT_LAND, "Distant Land"), VideoPages.help(key));
@@ -129,6 +129,7 @@ public final class SettingsScreen {
             case "land.speed" -> land ? LandOptions.speed().createButton(options, 0, 0, 150) : null;
             case HardwareDefaults.SCALE_KEY -> RenderScaleOption.option().createButton(options, 0, 0, 150);
             case HardwareDefaults.SHARPEN_KEY -> SharpenOption.option().createButton(options, 0, 0, 150);
+            case HardwareDefaults.SMOOTH_KEY -> explained(switched(Feature.ANTI_ALIAS, "Anti-Aliasing"), "Draws smooth edges and stops distant snow, leaves and stairs from flickering while you move. It puts the last few frames together, and it also brings back the detail of a smaller picture when Render Scale is below 100 percent. Antimatter Cinema and Vivid use it too, other shader packs have their own.");
             case HardwareDefaults.SHADOW_KEY -> shaderPacksInstalled() ? ShadowQualityOption.option().createButton(options, 0, 0, 150) : null;
             case HardwareDefaults.SHADOW_REUSE_KEY -> shaderPacksInstalled() ? plainRow("Shadow Reuse", "Shader packs draw the shadows of the land every few frames while the sun and you move, which is faster. OFF draws them in every frame, so shadows move without steps.",
                     () -> status(Config.shadowReuse), () -> shadowReuse(!Config.shadowReuse)).sign(HardwareDefaults.SHADOW_KEY) : null;
@@ -147,7 +148,7 @@ public final class SettingsScreen {
                 Row row = new Row("Distant Terrain", Component.translatable("antimatter.options.farTerrain.tooltip").getString(), () -> FarTerrainOption.caption(far.get()), () -> {
                     far.set(far.get().next());
                     list.refresh();
-                }, 310).plain().sign(key).of(() -> far.get().ordinal(), far.get().getDeclaringClass().getEnumConstants().length);
+                }, 150).plain().sign(key).of(() -> far.get().ordinal(), far.get().getDeclaringClass().getEnumConstants().length);
                 rows.add(row);
                 yield row;
             }
@@ -156,6 +157,7 @@ public final class SettingsScreen {
             case "inventory.dimming" -> InventoryDimming.option().createButton(options, 0, 0, 150);
             case "theme.settings" -> plainRow("Theme in Settings", "Antimatter's look for Video Settings and the shader screens.", () -> status(Config.themeSettings), () -> Config.set("theme.settings", String.valueOf(Config.themeSettings = !Config.themeSettings)));
             case "theme.game" -> plainRow("Theme in All Menus", "Antimatter's look for all of Minecraft's menus, inventories and the F3 screen.", () -> status(Config.themeGame), () -> Config.set("theme.game", String.valueOf(Config.themeGame = !Config.themeGame)));
+            case rip.antimatter.early.Tint.KEY -> new ColorWidget();
             case VideoPages.LOADING -> {
                 Row row = new Row("Loading Screen", "The picture while the game starts and while resource packs are loaded.", () -> Config.loadingScreen ? "Antimatter" : "Minecraft", () -> {
                     Config.setLoadingScreen(!Config.loadingScreen);
@@ -164,7 +166,6 @@ public final class SettingsScreen {
                 rows.add(row);
                 yield row;
             }
-            case "hud.fps" -> FpsOverlay.option().createButton(options, 0, 0, 310);
             case "hud.corner" -> plainRow("Overlay Position", "Choose a corner for the overlay.", this::corner, this::nextCorner).sign(key).of(() -> Math.max(0, CORNERS.indexOf(Config.hudCorner)), 4);
             case "hud.size" -> plainRow("Overlay Size", "Normal follows your GUI scale.", () -> display(Config.hudSize), this::nextSize).sign(key).of(() -> SIZES.indexOf(Config.hudSize), 3);
             default -> null;
@@ -177,15 +178,6 @@ public final class SettingsScreen {
             w.setTooltipDelay(java.time.Duration.ofMillis(420));
         }
         return w;
-    }
-
-    /** What the overlay showed before it was switched off here. */
-    private static FpsOverlay.Mode lastShown = FpsOverlay.Mode.FPS;
-
-    private static void showFps() {
-        var now = FpsOverlay.mode();
-        if (now != FpsOverlay.Mode.OFF) lastShown = now;
-        FpsOverlay.option().set(now == FpsOverlay.Mode.OFF ? lastShown : FpsOverlay.Mode.OFF);
     }
 
     private static final List<String> CORNERS = List.of("left", "right", "bottomRight", "bottomLeft"), SIZES = List.of("small", "normal", "large");

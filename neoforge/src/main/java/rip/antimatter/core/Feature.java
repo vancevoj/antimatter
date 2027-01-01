@@ -130,6 +130,7 @@ public enum Feature {
     TERRAIN_FOG_CULL("terrain.fogCull", null, true, Tier.T3, "On by default, a Video Settings switch; changes pixels: sections whose every point lies beyond the fog end are not drawn (Sodium does this). Their fragments would be pure fog colour; the sky behind them shows instead, which near the horizon is close to but not exactly the fog colour. Needs terrain.regions and the GL 4.3 occlusion path."),
     // On by default, per device through Auto: the Auto mode resolves to off on discrete, unknown and software
     // renderers, so only integrated graphics render below the window's resolution unless the player picks a scale.
+    ANTI_ALIAS("render.antiAlias", "antialias,renderscale", false, Tier.T3, "Smooth edges and no flicker in the distance: every frame is drawn moved by a part of a pixel, and the last frames are put together."),
     RENDER_SCALE("render.scale", "renderscale", true, Tier.T3, "Renders the world at a lower internal resolution and scales it to the window while the hand, HUD and menus stay at full resolution."),
     TERRAIN_MERGE_BLENDED("terrain.mergeBlended", null, false, Tier.T1, "Translucent and tripwire draws of one region share a multi-draw where screen rectangles prove no draw in between touches the same pixels. Needs terrain.regions."),
     TERRAIN_RESORT_SKIP("terrain.resortSkip", null, true, Tier.T0, "A translucency resort that yields the order already on the GPU skips its upload. Needs terrain.regions."),

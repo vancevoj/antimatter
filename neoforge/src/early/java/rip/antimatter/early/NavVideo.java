@@ -153,7 +153,51 @@ final class NavVideo extends Nav.Screen {
 
     @Override void click(double mx, double my, int button) {
         search.focused = false;
+        colorClicked = false;
         super.click(mx, my, button);
+        if (!colorClicked) color.leave();
+    }
+
+    @Override void key(int key, int mods) {
+        if (color.typing() && key != 256) {   // escape closes the page
+            boolean control = (mods & 10) != 0;   // or command
+            if (control && key == 86) color.paste(org.lwjgl.glfw.GLFW.glfwGetClipboardString(0));
+            else color.key(key);
+            return;
+        }
+        super.key(key, mods);
+    }
+
+    @Override void chr(int cp) {
+        if (color.typing()) color.type(cp);
+        else super.chr(cp);
+    }
+
+    // ---- the color of the menus, as in the game (client/ColorWidget)
+
+    private boolean colorClicked;
+    private final ColorRow color = new ColorRow(rgb -> {
+        Tint.set(rgb);
+        nav.videoEdits.put(Tint.KEY, Tint.name(rgb));
+    });
+
+    private final class Colors extends W {
+        Colors() {
+            w = ColorRow.WIDTH;
+            h = 20;
+        }
+
+        @Override
+        void render(NavGui g, int mx, int my) {
+            color.draw(g.light, x, y, w, h, mx - x, my - y, false);
+        }
+
+        @Override
+        boolean click(double mx, double my, int button) {
+            if (button != 0 || !over(mx, my) || !color.click((float) mx - x, w)) return false;
+            Instant.click();
+            return colorClicked = true;
+        }
     }
 
     private void show(int page) {
@@ -214,11 +258,13 @@ final class NavVideo extends Nav.Screen {
                 if (!all && !Goal.matches(query)) continue;
             } else {
                 w = control(key, wide(key) ? 310 : 150);
-                String text = (w instanceof Button b ? b.label.get() : ((Slider) w).label.get()) + " " + VideoPages.words(key)
+                String text = (w instanceof Button b ? b.label.get() : w instanceof Slider s ? s.label.get() : ColorRow.NAME) + " " + VideoPages.words(key)
                         + (nativeOptions.containsKey(key) ? " " + nativeOptions.get(key).caption : "");
                 if (!all && !text.toLowerCase(Locale.ROOT).contains(query)) continue;
+                if (w.w == 150 && Goal.lockable(key) && nav.goal().equals(Goal.GRAPHICS)) w = new Kept(w, key);
             }
-            if (heading != null && (!all || !low || !key.equals(VideoPages.GOAL))) add(new Heading(heading)); // the presets speak for themselves where room is short
+            if (heading != null && (!all || VideoPages.heading(page, low))) add(new Heading(heading));
+            else if (heading != null) finishRow();
             heading = null;
             if (w != null) add(w);
             else if (key.equals(VideoPages.GOAL)) {
@@ -231,7 +277,7 @@ final class NavVideo extends Nav.Screen {
     }
 
     private static boolean wide(String key) {
-        return key.equals("resolution") || key.equals("hud.fps") || key.equals("terrain.farTerrain") || key.equals(VideoPages.BENCHMARK);
+        return key.equals("resolution") || key.equals("graphicsPreset") || key.equals(VideoPages.BENCHMARK);
     }
 
     private boolean there(String key) {
@@ -281,6 +327,107 @@ final class NavVideo extends Nav.Screen {
         }
         list.entries.add(row(all));
         list.entries.add(row(lower));
+        list.entries.add(new OptionRow(width, new Note(), null));
+    }
+
+    /** The line below the presets, as in the game: what the chosen one does, and under Best Graphics how many settings are locked. */
+    private final class Note extends W {
+        private static final int WORD = 60;
+
+        Note() {
+            w = 310;
+            h = 20;
+        }
+
+        private int locks() {
+            return nav.goal().equals(Goal.GRAPHICS) ? nav.locks().size() : -1;
+        }
+
+        @Override
+        void render(NavGui g, int mx, int my) {
+            int locks = locks();
+            String s = Goal.line(nav.goal(), Math.max(0, locks));
+            if (g.glowing()) Glow.note(g.light, s, x, y, locks > 0 ? w - WORD - 4 : w, h, locks);
+            else g.text(s, x + 1, y + 6, 0xFFA0A0A0, true);
+            if (locks <= 0) return;
+            if (g.glowing()) Glow.word(g.light, UNLOCK, x + w - WORD, y, WORD, h, Goal.UNLOCK_ALL, word(mx, my));
+            else g.text(Goal.UNLOCK_ALL, x + w - font().width(Goal.UNLOCK_ALL), y + 6, word(mx, my) ? 0xFFFFFFFF : 0xFFC0C0C0, true);
+        }
+
+        private boolean word(double mx, double my) {
+            return over(mx, my) && mx >= x + w - WORD;
+        }
+
+        @Override
+        boolean click(double mx, double my, int button) {
+            if (button != 0 || locks() <= 0 || !word(mx, my)) return false;
+            Instant.click();
+            for (String k : List.copyOf(nav.locks())) nav.lock(k, false);
+            return true;
+        }
+    }
+
+    private static final Glow.State UNLOCK = new Glow.State();
+    /** Outlive the rows. */
+    private static final Map<String, Glow.State> LOCKS = new HashMap<>();
+
+    /** A setting Best Graphics adjusts, and the lock behind it (client/LockButton). */
+    final class Kept extends W {
+        final W control;
+        final String key;
+        final Glow.State light;
+
+        Kept(W control, String key) {
+            this.control = control;
+            this.key = key;
+            light = LOCKS.computeIfAbsent(key, k -> new Glow.State());
+            control.w = Goal.LOCKED;
+            w = 150;
+            h = control.h;
+        }
+
+        private boolean lock(double mx, double my) {
+            return over(mx, my) && mx >= x + w - Goal.LOCK;
+        }
+
+        /** How far and how fine the land is as long as it finds it out by itself only the game knows. */
+        private boolean known() {
+            return !Goal.land(key) || !Goal.auto(get(key, "auto"));
+        }
+
+        @Override
+        void render(NavGui g, int mx, int my) {
+            control.x = x;
+            control.y = y;
+            control.render(g, mx, my);
+            boolean shut = nav.locked(key), hot = known() && lock(mx, my);
+            int at = x + w - Goal.LOCK;
+            if (g.glowing()) {
+                Glow.lock(g.light, light, at, y, Goal.LOCK, h, shut, hot);
+                return;
+            }
+            g.sprite(hot ? "widget/button_highlighted" : "widget/button", at, y, Goal.LOCK, h);
+            Glow.padlock(g.light, at + 3, y + 5, shut ? 1 : 0, shut ? 1 : .6f);
+        }
+
+        @Override
+        boolean click(double mx, double my, int button) {
+            if (!lock(mx, my)) return control.click(mx, my, button);
+            if (button != 0 || !known()) return false;
+            Instant.click();
+            nav.lock(key, !nav.locked(key));
+            return true;
+        }
+
+        @Override
+        boolean drag(double mx, double my, int button, double dx, double dy) {
+            return control.drag(mx, my, button, dx, dy);
+        }
+
+        @Override
+        boolean release(double mx, double my, int button) {
+            return control.release(mx, my, button);
+        }
     }
 
     private OptionRow row(List<W> four) {
@@ -322,6 +469,7 @@ final class NavVideo extends Nav.Screen {
         boolean click(double mx, double my, int button) {
             if (button != 0 || !over(mx, my)) return false;
             nav.goal(goal);
+            fill(list.scroll);   // the locks come and go with Best Graphics
             return true;
         }
     }
@@ -480,16 +628,11 @@ final class NavVideo extends Nav.Screen {
                 case "off" -> "Off";
                 default -> get(key, "auto") + "%";
             }, w, b -> nav.videoEdits.put(key, HardwareDefaults.FAST_MODES.get((HardwareDefaults.FAST_MODES.indexOf(get(key, "auto")) + 1) % HardwareDefaults.FAST_MODES.size())));
-            case VideoPages.SHOW_FPS -> {
-                Supplier<Boolean> shown = () -> !get("hud.fps", "off").equals("off");
-                Button b = new Button(() -> "Show FPS: " + (shown.get() ? "ON" : "OFF"), w, x -> nav.videoEdits.put("hud.fps", shown.get() ? "off" : "fps"));
-                b.count = 2;
-                b.index = () -> shown.get() ? 0 : 1;
-                yield b;
-            }
+            case VideoPages.SHOW_FPS -> cycle(key, "Show FPS", w, "off", "off", "fps", "performance");
             case VideoPages.PACKS -> later("Shader Packs...", w);
             case VideoPages.BENCHMARK -> later(VideoTabs.BENCHMARK, w);
             case HardwareDefaults.SHADOW_REUSE_KEY -> cycle(key, "Shadow Reuse", w, "true", "true", "false");
+            case HardwareDefaults.SMOOTH_KEY -> cycle(key, "Anti-Aliasing", w, saved.isEmpty() ? "true" : "false", "true", "false");
             case "terrain.fogCull" -> cycle(key, "Fog Culling", w, "true", "true", "false");
             case "ui.loadingFade" -> cycle(key, "Loading Screen Fade", w, "false", "true", "false");
             case "cosmetics.tabStar" -> cycle(key, "Player List Star", w, "false", "true", "false");
@@ -509,6 +652,7 @@ final class NavVideo extends Nav.Screen {
             case "land.speed" -> cycle(key, "Land Building", w, "auto", "auto", "gentle", "fast");
             case "theme.settings" -> cycle(key, "Theme in Settings", w, "true", "true", "false");
             case "theme.game" -> cycle(key, "Theme in All Menus", w, "false", "true", "false");
+            case Tint.KEY -> new Colors();
             case VideoPages.LOADING -> cycle(key, "Loading Screen", w, "antimatter", "antimatter", "minecraft");
             case "terrain.farTerrain" -> new Button(() -> "Distant Terrain: " + switch (farMode()) {
                 case "full" -> "Full";
@@ -532,7 +676,6 @@ final class NavVideo extends Nav.Screen {
                     });
             case "inventory.blur" -> new Slider(w, () -> blur() / 10.0, v -> nav.videoEdits.put(key, Long.toString(Math.round(v * 10))),
                     () -> "Inventory Blur: " + (blur() == 0 ? "Off" : blur()));
-            case "hud.fps" -> cycle(key, "Overlay", w, "off", "off", "fps", "performance");
             case "hud.corner" -> cycle(key, "Overlay Position", w, "left", "left", "right", "bottomLeft", "bottomRight");
             case "hud.size" -> cycle(key, "Overlay Size", w, "normal", "small", "normal", "large");
             default -> throw new IllegalArgumentException(key);
@@ -631,6 +774,7 @@ final class NavVideo extends Nav.Screen {
             case "bottomLeft" -> "Bottom left";
             case "bottomRight" -> "Bottom right";
             case "fps" -> "FPS";
+            case "performance" -> "Stats";
             case "" -> "?";
             default -> Character.toUpperCase(v.charAt(0)) + v.substring(1);
         };

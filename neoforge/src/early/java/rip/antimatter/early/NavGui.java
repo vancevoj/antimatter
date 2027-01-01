@@ -261,16 +261,16 @@ final class NavGui {
         public void quad(float x0, float y0, float x1, float y1, int tl, int tr, int bl, int br) {
             whiteTexture();
             use("antimatter:white");
-            vertex(x0, y0, 0, 0, 0, tl);
-            vertex(x0, y1, 0, 0, 1, bl);
-            vertex(x1, y1, 0, 1, 1, br);
-            vertex(x1, y0, 0, 1, 0, tr);
+            vertex(x0, y0, 0, 0, 0, Tint.light(tl));
+            vertex(x0, y1, 0, 0, 1, Tint.light(bl));
+            vertex(x1, y1, 0, 1, 1, Tint.light(br));
+            vertex(x1, y0, 0, 1, 0, Tint.light(tr));
             quads++;
         }
 
         @Override
         public void text(String s, float x, float y, float scale, int argb) {
-            if (argb >>> 24 >= 5) glyphs(s, x, y, scale, argb);
+            if (argb >>> 24 >= 5) glyphs(s, x, y, scale, Tint.words(argb));
         }
 
         @Override

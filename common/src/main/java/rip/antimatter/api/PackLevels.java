@@ -25,6 +25,28 @@ public final class PackLevels {
         boolean changing();
     }
 
+    /** What the player has locked there: Best Graphics leaves it as it is. The core answers. */
+    public interface Locks {
+        /** Best Graphics is on, so a lock has something to say. */
+        boolean there();
+
+        boolean locked(String pack);
+
+        /** Locks the level it has now, or gives it back. */
+        void lock(String pack, boolean on);
+    }
+
+    private static Locks locks;
+
+    /** Null until the game runs. */
+    public static Locks locks() {
+        return locks;
+    }
+
+    public static void answer(Locks l) {
+        locks = l;
+    }
+
     private static Source source;
     private static boolean byItself;
 

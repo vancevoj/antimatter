@@ -6,16 +6,53 @@ import java.util.Map;
 /**
  * Which of the presets counts: Performance, Default, Best Graphics, or the player's own settings. A preset owns the settings it has set. As soon as one of them
  * has another value, and it was not the preset itself that changed it, all of them are the player's own and nothing adjusts itself any more.
+ * Best Graphics is different: there a setting the player changes is locked. It stays as it is, and everything else goes on adjusting itself around it.
  */
 public final class Presets {
     private String goal = Goal.NONE;
     private Map<String, String> ours = new LinkedHashMap<>(), own = new LinkedHashMap<>();
+    /** What the player has locked for Best Graphics. It is kept while another preset is on. */
+    private final Map<String, String> locks = new LinkedHashMap<>();
 
     /** As it was saved. */
-    public Presets(String goal, String values, String own) {
+    public Presets(String goal, String values, String own, String locks) {
         this.goal = goal;
         ours.putAll(Goal.values(values));
         this.own.putAll(Goal.values(own));
+        this.locks.putAll(Goal.values(locks));
+    }
+
+    public Map<String, String> locks() {
+        return java.util.Collections.unmodifiableMap(locks);
+    }
+
+    public boolean locked(String key) {
+        return locks.containsKey(key);
+    }
+
+    /** This setting stays at this value. */
+    public void lock(String key, String value) {
+        locks.put(key, value);
+        if (goal.equals(Goal.GRAPHICS) && ours.containsKey(key)) ours.put(key, value);
+    }
+
+    /** Best Graphics may adjust it again. True if it was locked. */
+    public boolean unlock(String key) {
+        return locks.remove(key) != null;
+    }
+
+    /** What the player has changed while Best Graphics is on: locked from now on, each at its new value. Gives the names. */
+    public java.util.List<String> kept(Map<String, String> now) {
+        if (!goal.equals(Goal.GRAPHICS)) return java.util.List.of();
+        java.util.List<String> out = new java.util.ArrayList<>();
+        now.forEach((k, v) -> {
+            if (!Goal.lockable(k)) return;
+            String was = ours.putIfAbsent(k, v);   // on the title screen nothing was set yet, and some of it never is here: from now on a change is seen
+            if (was == null || was.equals(v)) return;
+            lock(k, v);
+            out.add(k);
+        });
+        return out;
     }
 
     /** What is saved: the preset, the values it has set, and the player's own from before it. */
@@ -74,7 +111,7 @@ public final class Presets {
         if (!preset(goal)) return null;
         for (var e : ours.entrySet()) {
             String v = now.get(e.getKey());
-            if (v == null || v.equals(e.getValue())) continue;
+            if (v == null || v.equals(e.getValue()) || goal.equals(Goal.GRAPHICS) && Goal.lockable(e.getKey())) continue;   // there it is locked (kept)
             stop();
             return e.getKey();
         }
@@ -83,6 +120,8 @@ public final class Presets {
 
     /** The game starts. What Best Graphics changed last may be saved in one file and not in the other: what is there now counts. */
     public void start(Map<String, String> now) {
-        if (goal.equals(Goal.GRAPHICS)) ours.replaceAll((k, v) -> now.getOrDefault(k, v));
+        if (!goal.equals(Goal.GRAPHICS)) return;
+        ours.replaceAll((k, v) -> now.getOrDefault(k, v));
+        locks.replaceAll((k, v) -> now.getOrDefault(k, v));
     }
 }

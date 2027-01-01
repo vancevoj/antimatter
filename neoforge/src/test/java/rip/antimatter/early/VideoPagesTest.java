@@ -13,8 +13,8 @@ class VideoPagesTest {
     private static final List<String> BOTH = List.of("renderDistance", "simulationDistance", "terrain.distantLand", "land.distance", "land.detail", "land.speed", "maxFps", "enableVsync", "gamma",
             "fullscreen", "guiScale", "resolution", "renderClouds", "ao", "entityShadows", "particles", "entityDistanceScaling", "mipmapLevels", "biomeBlendRadius", "render.scale", HardwareDefaults.SHARPEN_KEY,
             HardwareDefaults.SHADOW_KEY, "terrain.occlusion", "render.entityCull", "terrain.fogCull", "terrain.leafCull", "bobView", "fovEffectScale", "screenEffectScale", "glintStrength", "glintSpeed",
-            "menuBackgroundBlurriness", "inventory.blur", "inventory.dimming", "theme.settings", "theme.game", VideoPages.LOADING, "hud.fps", "hud.corner", "hud.size", "attackIndicator", "showAutosaveIndicator",
-            "prioritizeChunkUpdates", HardwareDefaults.FAST_KEY, HardwareDefaults.SHADOW_REUSE_KEY, "cosmetics.tabStar", "ui.loadingFade");
+            "menuBackgroundBlurriness", "inventory.blur", "inventory.dimming", "theme.settings", "theme.game", Tint.KEY, VideoPages.LOADING, "hud.fps", "hud.corner", "hud.size", "attackIndicator", "showAutosaveIndicator",
+            "prioritizeChunkUpdates", HardwareDefaults.FAST_KEY, HardwareDefaults.SHADOW_REUSE_KEY, "cosmetics.tabStar", "ui.loadingFade", HardwareDefaults.SMOOTH_KEY);
     private static final List<String> OLDER = List.of("graphicsMode", "terrain.farTerrain", "frame.generation");
     private static final List<String> NEWER = List.of("inactivityFpsLimit", "preferredGraphicsBackend", "exclusiveFullscreen", "graphicsPreset", "cloudRange", "weatherRadius", "cutoutLeaves", "improvedFog",
             "improvedTransparency", "textureFiltering", "maxAnisotropyBit", "vignette", "chunkSectionFadeInTime");
@@ -45,8 +45,12 @@ class VideoPagesTest {
         assertEquals(310, VideoTabs.WIDTHS.stream().mapToInt(w -> w).sum() + VideoTabs.GAP, "the strip is as wide as the rows below it");
         for (boolean modern : new boolean[]{false, true}) {
             assertEquals(VideoTabs.NAMES.size(), VideoPages.of(modern, "linux").size());
-            assertEquals(List.of("#Presets", VideoPages.GOAL, "renderDistance", "simulationDistance", "terrain.distantLand", "gamma", "renderClouds", "particles", "fullscreen", "guiScale",
+            assertEquals(List.of("#Presets", VideoPages.GOAL, "#General", "renderDistance", "simulationDistance", "terrain.distantLand", "gamma", "fullscreen", "guiScale",
                     VideoPages.SHOW_FPS, VideoPages.PACKS), VideoPages.of(modern, "linux").get(VideoPages.BASIC));
+            // Clouds belong to the graphics, particles to the effects.
+            assertTrue(VideoPages.of(modern, "linux").get(VideoPages.GRAPHICS).contains("renderClouds"));
+            assertTrue(VideoPages.of(modern, "linux").get(VideoPages.EFFECTS).contains("particles"));
+            for (var page : VideoPages.of(modern, "linux")) assertTrue(page.getFirst().startsWith("#") || page.getFirst().equals(VideoPages.BENCHMARK), "a page begins with the name of what is on it");
         }
     }
 
@@ -59,6 +63,7 @@ class VideoPagesTest {
                 for (String word : List.of("chunk", "render scale", "VSync", "tick", "API", "simulation", "polygon")) assertFalse(help.contains(word), key + ": " + word);
             }
         }
+        for (boolean modern : new boolean[]{false, true}) for (var page : VideoPages.of(modern, "linux")) for (String key : page) if (Goal.lockable(key)) assertNotEquals("resolution", key, "a lock needs a control of half a row");
         for (int i = VideoPages.DISPLAY; i <= VideoPages.ADVANCED; i++) for (String key : VideoPages.page(i)) assertNull(VideoPages.help(key), key);
     }
 

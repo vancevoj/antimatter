@@ -37,3 +37,11 @@ type = "required"
 versionRange = "${minecraft_range}"
 ordering = "NONE"
 side = "CLIENT"
+
+[[dependencies.${mod_id}]]
+modId = "antimatter_shaders"
+type = "incompatible"
+reason = "Antimatter Shaders is too old for this Antimatter. Get its newest version on vancevoj.com."
+versionRange = "(,${minecraft_version}-${shaders_least})"
+ordering = "NONE"
+side = "CLIENT"

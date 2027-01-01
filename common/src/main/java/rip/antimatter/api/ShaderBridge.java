@@ -299,6 +299,11 @@ public final class ShaderBridge {
         return mode.equals("auto") ? 1 : Integer.parseInt(mode);
     }
 
+    /** Anti-Aliasing of Video Settings: packs that leave it to the add-on put their picture together from several frames, at every size. */
+    public static boolean antiAlias() {
+        return rip.antimatter.core.Feature.ANTI_ALIAS.on() && !rip.antimatter.core.Config.safeMode();
+    }
+
     /**
      * Whether the shadow map of a pack may be shown for more than one frame while the sun or the camera moves. False: it is drawn in every frame, with that frame's own light, as Iris and
      * OptiFine do it. May be asked every frame.

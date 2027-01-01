@@ -26,9 +26,41 @@ public final class Ladder {
             return key.startsWith(Goal.PACK);
         }
 
+        /** How many pixels the world is drawn with. It changes from one frame to the next and costs nothing to change, so it is what answers first when frames are late. */
+        public boolean size() {
+            return key.equals(HardwareDefaults.SCALE_KEY);
+        }
+
         public int of(String value) {
             for (int i = 0; i < values.length; i++) if (values[i].equals(value)) return i;
             return -1;
+        }
+
+        /** The step that comes closest: the same value, else the nearest number, else the first one. */
+        private int near(String value) {
+            int same = of(value);
+            if (same >= 0) return same;
+            try {
+                double v = Double.parseDouble(value), least = Double.MAX_VALUE;
+                int best = 0;
+                for (int i = 0; i < values.length; i++) {
+                    if (values[i].equals("off")) continue;
+                    double off = Math.abs(Double.parseDouble(values[i]) - v);
+                    if (off < least) {
+                        least = off;
+                        best = i;
+                    }
+                }
+                return best;
+            } catch (NumberFormatException words) {
+                return 0;
+            }
+        }
+
+        /** Only this value is left, with the price of the step that comes closest. */
+        private Knob only(String value, double more) {
+            int i = near(value);
+            return new Knob(key, live, new String[]{value}, new double[]{cpu[i] + more}, new double[]{gpu[i] + more}, new double[]{sight[i]});
         }
     }
 
@@ -52,7 +84,7 @@ public final class Ladder {
         int least = row == null ? 8 : row.renderDistance(), most = land ? Math.max(least, 16) : 32;
         // The chunks themselves have to fit into the game's memory.
         most = Math.min(most, heap <= 0 || heap < 2L << 30 ? least : heap < 3L << 30 ? Math.max(least, 12) : heap < 5L << 30 ? 20 : heap < 7L << 30 ? 26 : 32);
-        double area = card ? .0012 : .0025;
+        area = card ? .0012 : .0025;
         List<String> d = new ArrayList<>();
         for (int r = least; r <= most; r += 2) d.add(Integer.toString(r));
         double[] price = new double[d.size()], sight = new double[d.size()];
@@ -65,7 +97,7 @@ public final class Ladder {
         knobs.add(new Knob("renderDistance", false, d.toArray(new String[0]), price, price, sight));
         int least2 = Math.min(row == null ? 8 : row.simulationDistance(), DeviceTable.MOST_SIMULATION_DISTANCE);
         fixed.put("simulationDistance", Integer.toString(card ? DeviceTable.MOST_SIMULATION_DISTANCE : least2));
-        fixed.put("maxFps", "260");
+        fixed.put(Goal.LIMIT, Goal.UNLIMITED);
         fixed.put("enableVsync", "true");
         fixed.put("mipmapLevels", "4");
         fixed.put("entityShadows", "true");
@@ -91,9 +123,20 @@ public final class Ladder {
         int blend = row == null ? 2 : row.biomeBlend();
         // It costs nothing in a frame, only when chunks are built.
         fixed.put("biomeBlendRadius", Integer.toString(card ? 5 : Math.max(blend, 2)));
-        // Every picture in its full size and each one drawn anew, with a pack too: what this preset spends goes into the picture and is not taken from it again.
+        // Each picture drawn anew, with a pack too, and in its full size as long as there is time for it. In a place that is too much for the graphics card a smaller picture, enlarged and
+        // sharpened, is missed less than late frames or a pack without shadows, and the next moment it is the full one again.
         fixed.putAll(Goal.plain());
+        fixed.remove(HardwareDefaults.SCALE_KEY);
+        String[] sizes = pack ? new String[]{"66", "75", "90", "off"} : new String[]{"75", "90", "off"};
+        double[] worth = new double[sizes.length];
+        for (int i = 0; i < worth.length; i++) worth[i] = 260 * (part(sizes[i]) - part(sizes[0]));
+        pixels = pack ? .8 : .5;
+        knobs.add(new Knob(HardwareDefaults.SCALE_KEY, true, sizes, new double[sizes.length], new double[sizes.length], worth));
         fixed.put(HardwareDefaults.FOG_KEY, "true");
+        // Far snow and leaves flicker without it, the more the smaller the picture is. A graphics card of its own needs a twentieth of a frame for it. With a pack it means other programs there.
+        if (card) fixed.put(HardwareDefaults.SMOOTH_KEY, "true");
+        else if (pack) fixed.put(HardwareDefaults.SMOOTH_KEY, "false");
+        else knobs.add(new Knob(HardwareDefaults.SMOOTH_KEY, true, new String[]{"false", "true"}, new double[]{0, 0}, new double[]{0, .14}, new double[]{0, 26}));
         // The leaves inside a tree are drawn too. Where frames get too long for it, they are what goes first.
         knobs.add(new Knob(HardwareDefaults.LEAF_KEY, false, new String[]{"true", "false"}, new double[]{0, card ? .02 : .04}, new double[]{0, card ? .06 : .12}, new double[]{0, 20}));
         // Low has no shadows of the sun and no light in the air: the largest step of all. High is the same picture with finer clouds and reflections.
@@ -102,20 +145,63 @@ public final class Ladder {
         if (pack && ours != null) knobs.add(new Knob(Goal.PACK + ours, false, new String[]{"low", "medium", "high"}, new double[]{0, .1, .3}, new double[]{0, .35, .7}, new double[]{0, 60, 65}));
     }
 
+    /** What a chunk further costs, by the area it adds. */
+    private final double area;
+
+    /** What the player has locked stays: one value and nothing to choose. Everything else is planned around what it costs. */
+    public Ladder keep(Map<String, String> locks) {
+        for (int i = 0; i < knobs.size(); i++) {
+            Knob k = knobs.get(i);
+            String v = locks.get(k.key);
+            if (v == null) continue;
+            double more = 0;
+            if (k.key.equals("renderDistance")) {   // farther or nearer than this preset would ever go: its price follows the area
+                double r = Double.parseDouble(v), n = Double.parseDouble(k.values[k.near(v)]);
+                more = area * (r * r - n * n);
+            }
+            knobs.set(i, k.only(v, more));
+        }
+        fixed.replaceAll((k, v) -> locks.getOrDefault(k, v));
+        return this;
+    }
+
+    /** All that this preset sets here, by name. */
+    public Set<String> keys() {
+        Set<String> out = new java.util.LinkedHashSet<>(fixed.keySet());
+        for (Knob k : knobs) out.add(k.key);
+        return out;
+    }
+
+    /** What follows the number of pixels in the work of the graphics card, as a share. */
+    private double pixels;
+
+    private static double part(String size) {
+        return size.equals("off") || size.equals("auto") ? 1 : Integer.parseInt(size) / 100.;
+    }
+
     private static double[] less(double[] all, int from) {
         double[] out = new double[all.length - from];
         for (int i = 0; i < out.length; i++) out[i] = all[from + i] - all[from];
         return out;
     }
 
-    /** The work of the processor (0) or the graphics card (1) at these steps, as a multiple of the lowest ones. */
+    /** What the size of the picture leaves of the work of the graphics card, 1 with every pixel drawn. */
+    public double size(int[] at) {
+        for (int i = 0; i < at.length; i++) {
+            Knob k = knobs.get(i);
+            if (k.size()) return 1 - pixels * (1 - part(k.values[at[i]]) * part(k.values[at[i]]));
+        }
+        return 1;
+    }
+
+    /** The work of the processor (0) or the graphics card (1) at these steps, as a multiple of the lowest ones with every pixel drawn. */
     public double work(int[] at, int side) {
         double sum = 1;
         for (int i = 0; i < at.length; i++) {
             Knob k = knobs.get(i);
             sum += (side == 0 ? k.cpu : k.gpu)[at[i]];
         }
-        return sum;
+        return side == 0 ? sum : sum * size(at);
     }
 
     /**

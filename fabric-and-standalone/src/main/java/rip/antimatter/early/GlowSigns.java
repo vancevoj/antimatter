@@ -339,7 +339,7 @@ public final class GlowSigns {
                 "#..#...#..#",
                 "#.........#",
                 "###########");
-        sign("gauge", "antimatter.options.fpsOverlay hud.fps hud.show group.6",
+        sign("gauge", "antimatter.options.fpsOverlay hud.fps group.6",
                 "...........",
                 "...#####...",
                 ".##.....##.",
@@ -399,7 +399,7 @@ public final class GlowSigns {
                 "#.#.....#.#",
                 ".#.....#.#.",
                 "#.#.....#.#");
-        sign("edge", "antimatter.options.sharpen render.upscaleSharpening",
+        sign("edge", "antimatter.options.sharpen render.upscaleSharpening render.antiAlias",
                 ".....#.....",
                 ".....#.....",
                 "....###....",
@@ -471,6 +471,18 @@ public final class GlowSigns {
                 "..#....#...",
                 "..#....#...",
                 "..#....#...");
+        sign("drop", "theme.color",
+                "...........",
+                ".....#.....",
+                "....###....",
+                "....###....",
+                "...#####...",
+                "..#####o#..",
+                "..####oo#..",
+                "..#####o#..",
+                "..#######..",
+                "...#####...",
+                "...........");
         sign("eye", "options.renderCloudsAlways",
                 "...........",
                 "...........",
