@@ -417,6 +417,8 @@
     "shaderoptions.TelemetryConsentMixin",
     "shaderoptions.TelemetrySenderMixin",
     "settings.VideoSettingsScreenMixin",
+    "settings.FpsCapMixin",
+    "settings.FpsCapOptionMixin",
     "settings.WideControlMixin",
     "settings.GlowListMixin",
     "settings.GlowRoomMixin",

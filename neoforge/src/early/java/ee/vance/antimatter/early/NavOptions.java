@@ -384,8 +384,18 @@ final class NavOptions {
                 "options.prioritizeChunkUpdates.byPlayer", "options.prioritizeChunkUpdates.nearby"));
         l.add(new IntSlide("simulationDistance", "options.simulationDistance", "12", 5, maxDistance(), CHUNKS));
         l.add(bool("ao", "options.ao", true));
-        l.add(new IntSlide("maxFps", "options.framerateLimit", "120", 1, 26, 10, 1, false, (t, c, o, v) -> (int) d(v) == 260
-                ? generic(t, c, t.tr("options.framerateLimit.max")) : generic(t, c, t.fmt("options.framerate", (int) d(v)))));
+        l.add(new IntSlide("maxFps", "options.framerateLimit", "120", 1, FpsCap.steps(), (t, c, o, v) -> (int) d(v) == FpsCap.UNLIMITED
+                ? generic(t, c, t.tr("options.framerateLimit.max")) : generic(t, c, t.fmt("options.framerate", (int) d(v)))) {
+            @Override
+            int raw(String stored) {
+                return FpsCap.step((int) d(stored));
+            }
+
+            @Override
+            String fromSlider(double s) {
+                return Integer.toString(FpsCap.value(Integer.parseInt(super.fromSlider(s))));
+            }
+        });
         l.add(bool("enableVsync", "options.vsync", true));
         l.add(bool("bobView", "options.viewBobbing", true));
         l.add(guiScale(maxScale));

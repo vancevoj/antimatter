@@ -1,5 +1,6 @@
 package ee.vance.antimatter.frame;
 
+import ee.vance.antimatter.early.FpsCap;
 import ee.vance.antimatter.core.Feature;
 import ee.vance.antimatter.core.Guard;
 
@@ -43,7 +44,7 @@ public final class PresentLock {
         }
         try {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-            if (mc.level == null || mc.options.framerateLimit().get() >= 260) {
+            if (mc.level == null || !FpsCap.limits(mc.options.framerateLimit().get())) {
                 return;
             }
             long slot = Metronome.lastDeadline();

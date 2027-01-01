@@ -1,5 +1,6 @@
 package ee.vance.antimatter.frame;
 
+import ee.vance.antimatter.early.FpsCap;
 import ee.vance.antimatter.core.Feature;
 import ee.vance.antimatter.core.Guard;
 import ee.vance.antimatter.core.Log;
@@ -11,7 +12,7 @@ import net.minecraft.client.Minecraft;
  */
 public final class ScreenClock {
     private static final SwapLock LOCK = new SwapLock();
-    private static final int NONE = 260;
+    private static final int NONE = FpsCap.UNLIMITED;
     private static long before, after, asked;
     private static int hz, said;
     private static boolean was;
