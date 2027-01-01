@@ -8,7 +8,6 @@ boot.modOrder
 boot.modelKeys
 boot.modelPredicates
 boot.parallel
-boot.resolveOnce
 boot.setupLock
 boot.split
 check.dataLoads
