@@ -83,7 +83,7 @@ public enum Feature {
     SIM_REGISTRY_LOOKUPS("sim.registryLookups", "registrylookups", false, Tier.T1, "Reuse registry references within one immutable registry set and skip the duplicate name lookup while a registry has no aliases."),
     SIM_CHUNK_ACCESS("sim.chunkAccess", "simchunk", true, Tier.T0, "A level reuses the last chunk it looked up for block and fluid reads while the chunk cache is unchanged (same chunk vanilla's cache would return, no side effects skipped)."),
     SIM_ENTITY_FLUID("sim.entityFluid", "simfluid", true, Tier.T0, "The per tick water and lava scan of every entity is skipped where no chunk section palette under it holds a fluid (vanilla would find none)."),
-    SIM_HOPPER("sim.hopper", "simhopper", true, Tier.T0, "A hopper's vanilla container-entity query reuses the empty answer NeoForge's item handler lookup just got for the same box (nothing moved in between)."),
+    SIM_HOPPER("sim.hopper", "simhopper", true, Tier.T0, "Hoppers share empty container lookups for the same box during the same tick, until an entity moves, appears or leaves."),
     SIM_BRAIN("sim.brain", "simbrain", true, Tier.T0, "Mob brains walk their behaviour lists as flat arrays in the maps' own order (rebuilt whenever behaviours are added or cleared) instead of iterating three nested maps twice per tick."),
     BOOT_FADE("boot.fade", "bootfade", true, Tier.T1, "The loading screen hands over to the title screen in 0.5 s instead of 2 s (input is blocked while it fades)."),
     MEM_PROBE("mem.probe", null, true, Tier.T0, "Memory facts from the JVM's counters: heap after GC, GC pauses per minute, metaspace, RSS, exact server thread allocation (/antimatter memory)."),
