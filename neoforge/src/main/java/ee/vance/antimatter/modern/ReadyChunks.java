@@ -1,6 +1,7 @@
 package ee.vance.antimatter.modern;
 
 import ee.vance.antimatter.core.Feature;
+import ee.vance.antimatter.core.ForeignPatches;
 import ee.vance.antimatter.core.Guard;
 import ee.vance.antimatter.fx.Foreign;
 import java.util.Set;
@@ -28,8 +29,11 @@ public final class ReadyChunks {
 
         private static boolean none() {
             try {
-                String c = "net.minecraft.world.level.chunk.", who = Foreign.touchingAny(Set.of("<init>", "read", "setHeightmap", "initializeLightSources", "replaceWithPacketData"),
+                String c = "net.minecraft.world.level.chunk.", who = Foreign.touchingAny(Set.of("read", "setHeightmap", "initializeLightSources", "replaceWithPacketData"),
                         c + "LevelChunk", c + "ChunkAccess", c + "LevelChunkSection", c + "PalettedContainer");
+                if (who == null) who = Foreign.touchingAny(Set.of("<init>"), c + "ChunkAccess", c + "LevelChunkSection", c + "PalettedContainer");
+                // A chunk has a second constructor, in which the server finishes one it has just made. What takes that unfinished chunk hangs there (Fabric API does) and is never asked here.
+                if (who == null) for (var hit : ForeignPatches.hits(c + "LevelChunk", Set.of("<init>"))) if (!hit.desc().contains("Lnet/minecraft/world/level/chunk/ProtoChunk;")) who = "LevelChunk <- " + hit.mixin() + "." + hit.handler();
                 if (who != null) Guard.disable(Feature.CHUNK_READY, "another mod has a hand in how chunks are made (" + who + ")");
                 return who == null;
             } catch (Throwable t) {
