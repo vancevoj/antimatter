@@ -13,7 +13,7 @@ import java.util.function.Consumer;
  * Everything else is used while the game starts and waits for the next time (Config.stage).
  */
 public final class Live {
-    private static final Set<Feature> NOW = EnumSet.of(Feature.TERRAIN_OCCLUSION, Feature.TERRAIN_FOG_CULL, Feature.ENTITY_CULL, Feature.LEAF_CULL, Feature.DISTANT_LAND, Feature.CAPE_PHYSICS, Feature.TAB_STAR,
+    private static final Set<Feature> NOW = EnumSet.of(Feature.TERRAIN_OCCLUSION, Feature.TERRAIN_FOG_CULL, Feature.ENTITY_CULL, Feature.LEAF_CULL, Feature.DISTANT_LAND, Feature.CAPE_PHYSICS, Feature.TAB_STAR, Feature.LOADING_FADE,
             Feature.RENDER_SCALE, Feature.TERRAIN_SURFACE);
     /** What has to happen after a change, for example land that is built once more. Set by the version's client part. Game thread. */
     public static volatile Consumer<Feature> after = f -> {

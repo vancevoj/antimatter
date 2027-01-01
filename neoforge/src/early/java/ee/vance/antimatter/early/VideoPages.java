@@ -55,7 +55,7 @@ public final class VideoPages {
         effects.addAll(List.of("glintStrength", "glintSpeed", "menuBackgroundBlurriness"));
         if (modern) effects.add("chunkSectionFadeInTime");
         effects.addAll(List.of("inventory.blur", "inventory.dimming",
-                "#" + VideoTabs.GUI, "theme.settings", "theme.game", LOADING, "hud.fps", "hud.corner", "hud.size", "cosmetics.tabStar", "attackIndicator", "showAutosaveIndicator"));
+                "#" + VideoTabs.GUI, "theme.settings", "theme.game", LOADING, "ui.loadingFade", "hud.fps", "hud.corner", "hud.size", "cosmetics.tabStar", "attackIndicator", "showAutosaveIndicator"));
 
         List<String> advanced = new ArrayList<>(List.of(BENCHMARK, "#" + VideoTabs.RENDERING, "prioritizeChunkUpdates"));
         if (!modern) advanced.add("frame.generation");
@@ -110,6 +110,7 @@ public final class VideoPages {
             case "hud.corner" -> "overlay position corner";
             case "hud.size" -> "overlay size";
             case "theme.settings", "theme.game" -> "antimatter theme look style dark";
+            case "ui.loadingFade" -> "loading screen fade smooth resource pack server reload animation";
             case LOADING -> "loading screen mojang logo start reload picture";
             case "inventory.blur" -> "inventory blur";
             case "inventory.dimming" -> "inventory dimming opacity darkness background";

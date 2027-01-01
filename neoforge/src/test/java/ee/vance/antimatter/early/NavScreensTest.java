@@ -199,10 +199,10 @@ class NavScreensTest {
         dim.set.accept(1);
         assertEquals("100", nav.videoEdits.get("inventory.dimming"));
         assertFalse(nav.videoEdits.containsKey("inventory.blur"));
-        // GUI: a heading, the look (two switches), the loading screen, which overlay, its place and size as a pair, the star in the player list and the two indicators
+        // GUI: a heading, the look (two switches), the loading screen and its fade, which overlay, its place and size as a pair, the star in the player list and the two indicators
         var gui = video.list.entries.stream().skip(rec == null ? 5 : 6).toList();
-        assertEquals(List.of(1, 2, 1, 1, 2, 2, 1), gui.stream().map(e -> e.children.size()).toList());
-        assertEquals(310, gui.get(2).children.getFirst().w);
+        assertEquals(List.of(1, 2, 2, 1, 2, 2, 1), gui.stream().map(e -> e.children.size()).toList());
+        assertEquals(150, gui.get(2).children.getFirst().w);
         assertEquals("Loading Screen: Antimatter", assertInstanceOf(NavUi.Button.class, gui.get(2).children.getFirst()).label.get());
         assertEquals(310, gui.get(3).children.getFirst().w);
         assertTrue(gui.get(4).children.stream().allMatch(w -> w.w == 150));
@@ -235,7 +235,7 @@ class NavScreensTest {
     @Test
     void earlySwitchesUseTheSameDefaultsAsTheGame() {
         for (var f : ee.vance.antimatter.core.Feature.values()) {
-            if (List.of("frame.generation", "render.scale", "terrain.fogCull", "terrain.leafCull", "terrain.occlusion", "render.entityCull", "terrain.farTerrain", "terrain.distantLand", "cosmetics.tabStar").contains(f.id)) continue;
+            if (List.of("frame.generation", "render.scale", "terrain.fogCull", "terrain.leafCull", "terrain.occlusion", "render.entityCull", "terrain.farTerrain", "terrain.distantLand", "cosmetics.tabStar", "ui.loadingFade").contains(f.id)) continue;
             var o = NavVideo.CATALOG.stream().filter(row -> row.key().equals(f.id)).findFirst().orElseThrow();
             assertEquals(Boolean.toString(f.defaultOn), o.initial(), f.id);
         }
