@@ -34,6 +34,11 @@ public final class InstantDisplay {
                 pictures = InstantWindow.frames();
                 Instant.NavHandOver h = Instant.navHandOver();
                 boolean welcome = InstantWindow.finishedWelcome();
+                if (mc.screen instanceof TitleScreen && h == null) {
+                    Window w = mc.getWindow();
+                    InstantWindow.comparePack(mc.getMainRenderTarget().frameBufferId, w.getWidth(), w.getHeight(),
+                            w.getScreenWidth(), w.getScreenHeight(), mc.mouseHandler.xpos(), mc.mouseHandler.ypos());
+                }
                 InstantWindow.done();
                 if (welcome && mc.screen instanceof AccessibilityOnboardingScreen) {
                     mc.options.onboardAccessibility = false;

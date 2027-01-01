@@ -174,3 +174,4 @@ chunks.pace	true	Arriving chunks in steps
 boot.modelPredicates	true	Reuse model rules
 mem.lazyModels	true	Load models on demand
 boot.modelKeys	true	Reuse model lookups
+boot.instantFancy	true	Early custom title screens

@@ -23,6 +23,7 @@ public final class InstantWindow {
     private final boolean forge;
     private final boolean demo;
     private final String splash;
+    private final PackTitle pack;
     private long window;
     private int fbW, fbH, winW, winH;
     private double mouseX, mouseY;
@@ -46,6 +47,8 @@ public final class InstantWindow {
         Instant.preferences = nav.opts.snapshot();
         String words = files.text("minecraft/texts/splashes.txt");
         splash = words == null ? "" : words.lines().filter(v -> !v.isBlank() && v.hashCode() != 125780783).findFirst().orElse("");
+        nav.vt.splash = splash;
+        pack = !demo && Feature.BOOT_INSTANT_FANCY.on() ? PackTitle.find(game, nav.vt) : null;
         if (Boolean.parseBoolean(nav.opts.get("onboardAccessibility", "true"))) nav.pushOnboarding();
         if (!"0.0".equals(nav.opts.get("soundCategory_master", "1.0")))
             Instant.sound(nav.vt, nav.opts.get("soundCategory_master", "1.0"), "1.0", nav.opts.get("soundDevice", ""));
@@ -123,7 +126,7 @@ public final class InstantWindow {
         try {
             glfwMakeContextCurrent(window);
             GL.createCapabilities();
-            initial = new WindowState.Saved(1);
+            initial = new WindowState.Saved(pack == null ? 1 : 16);
             glfwSwapInterval(0);
             if (LoadingWindow.wanted()) {
                 loading = new LoadingWindow();
@@ -144,7 +147,7 @@ public final class InstantWindow {
             Log.warn("Early title waits for the game's window: " + failure);
         } finally {
             try {
-                if (loading != null) loading.delete();
+                if (loading != null) { loading.delete(); loading = null; }
                 if (initial != null) initial.restore();
             } finally {
                 GL.setCapabilities(null);
@@ -217,7 +220,7 @@ public final class InstantWindow {
     public static void picture(int target, int width, int height, int screenW, int screenH, double x, double y) {
         InstantWindow e = open;
         if (e == null || e.closed || width < 1 || height < 1 || screenW < 1 || screenH < 1) return;
-        WindowState.Saved state = new WindowState.Saved(1);
+        WindowState.Saved state = new WindowState.Saved(e.pack == null ? 1 : 16);
         try {
             synchronized (e) {
                 e.fbW = width; e.fbH = height; e.winW = screenW; e.winH = screenH;
@@ -240,13 +243,24 @@ public final class InstantWindow {
         nav.size(fbW, fbH);
         if (nav.active()) {
             nav.render(target, fbW, fbH, winW, winH, mouseX, mouseY, Instant.spin, Instant.bar);
+        } else if (pack != null) {
+            ready = false;
+            if (!pack.draw(target, fbW, fbH, winW, winH, mouseX, mouseY, nav.opts.snapshot())) {
+                if (target == 0 && loading != null) loading.draw(fbW, fbH);
+                return;
+            }
         } else {
             gui.begin(target, fbW, fbH, nav.guiScale(fbW, fbH), themed);
             home();
             gui.end();
         }
         if (frames++ == 0) Log.info("Instant home: first picture");
-        ready = true;
+        ready = nav.active() || pack == null || pack.interactive();
+    }
+
+    public static void comparePack(int target, int width, int height, int screenW, int screenH, double x, double y) {
+        InstantWindow e = open;
+        if (e != null && e.pack != null) e.pack.compare(target, width, height, screenW, screenH, x, y);
     }
 
     private record Target(String action, String label, int x, int y, int w) {
@@ -310,6 +324,15 @@ public final class InstantWindow {
             return true;
         }
         if (button != 0 || action != GLFW_PRESS) return false;
+        if (pack != null) {
+            Scene.Widget w = pack.button(mouseX, mouseY);
+            if (w == null) return false;
+            Instant.click();
+            String key = Nav.action(w, nav.vt);
+            if (key != null && navigation && nav.openFromTitle(key)) return true;
+            nav.queue("click", null, null, w.label, w.label);
+            return true;
+        }
         for (Target b : buttons()) {
             if (!forge && b.action.equals("mods")) continue;
             if (!b.hot(mouseX * gui.guiW / winW, mouseY * gui.guiH / winH)) continue;
@@ -336,6 +359,7 @@ public final class InstantWindow {
     public static boolean finishedWelcome() { return open != null && open.nav.onboardingFinished; }
 
     private void delete() {
+        if (pack != null) pack.delete();
         nav.delete();
         if (gui != null) {
             gui.delete();
@@ -349,7 +373,7 @@ public final class InstantWindow {
         open = null;
         e.closed = true;
         e.stopPainter();
-        WindowState.Saved state = new WindowState.Saved(1);
+        WindowState.Saved state = new WindowState.Saved(e.pack == null ? 1 : 16);
         try {
             e.delete();
         } finally {

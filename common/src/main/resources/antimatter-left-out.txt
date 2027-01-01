@@ -1,5 +1,4 @@
 boot.gc
-boot.instantFancy
 boot.joinOverlap
 boot.mixinFast
 boot.mixinFixed

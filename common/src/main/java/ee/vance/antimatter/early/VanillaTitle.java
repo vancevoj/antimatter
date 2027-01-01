@@ -80,6 +80,7 @@ final class VanillaTitle {
             next.putIfAbsent("options.accessibility", next.getOrDefault("options.accessibility.title", "Accessibility Settings..."));
             next.putIfAbsent("options.accessibility.menu_background_blurriness", "Menu Background Blur");
             words = next;
+            langVersion++;
         }
     }
 
@@ -128,13 +129,53 @@ final class VanillaTitle {
         return out;
     }
 
+    private volatile int langVersion;
+    private volatile boolean changed;
+    private NavFont font;
+    String splash = "";
+    int mods() { return ee.vance.antimatter.platform.Mods.ids().size(); }
+    String mcVersion() { return "1.20.1"; }
+    String todaySplash() { return splash; }
+    int langVersion() { return langVersion; }
+    void relayout() { changed = true; }
+    boolean layoutChanged() { boolean redraw = changed; changed = false; return redraw; }
+    private NavFont font() { return font == null ? (font = NavFont.load(this)) : font; }
+    int width(String text) { return font().width(text); }
+    int advance(char c) { return Math.round(font().advance(c)); }
+
+    private Img legacySprite(String key) {
+        String prefix = "textures/gui/sprites/";
+        if (!key.startsWith(prefix)) return null;
+        return switch (key.substring(prefix.length())) {
+            case "widget/button.png" -> crop("widgets", 256, 256, 66, 200);
+            case "widget/button_highlighted.png" -> crop("widgets", 256, 256, 86, 200);
+            case "icon/language.png" -> crop("widgets", 256, 256, 106, 20);
+            case "icon/accessibility.png" -> crop("accessibility", 32, 64, 0, 20);
+            default -> null;
+        };
+    }
+
+    private Img crop(String sheet, int width, int height, int y, int columns) {
+        Img img = image("textures/gui/" + sheet + ".png");
+        if (img == null) return null;
+        int xSize = columns * img.w / width;
+        int ySize = 20 * img.h / height;
+        int at = y * img.h / height;
+        if (xSize == 0 || ySize == 0 || at + ySize > img.h) return null;
+        byte[] out = new byte[4 * xSize * ySize];
+        for (int row = 0; row < ySize; row++) {
+            System.arraycopy(img.rgba, (at + row) * img.w * 4, out, row * xSize * 4, xSize * 4);
+        }
+        return new Img(xSize, ySize, out);
+    }
+
     // ---- pictures
 
     /** "textures/...": null when missing or not readable. */
     synchronized Img image(String key) {
         if (!images.containsKey(key)) {
             byte[] b = files.apply("minecraft/" + key);
-            images.put(key, b == null ? null : decodeImage(b));
+            images.put(key, b == null ? legacySprite(key) : decodeImage(b));
         }
         return images.get(key);
     }
