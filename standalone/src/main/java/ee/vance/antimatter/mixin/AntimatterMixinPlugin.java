@@ -63,6 +63,8 @@ public final class AntimatterMixinPlugin implements IMixinConfigPlugin {
         String group = rest.substring(0, dot);
         // Keep both the Options slot and the telemetry senders completely vanilla without the add-on.
         if (group.equals("shaderoptions")) return Compat.present("antimatter_shaders");
+        // Immersive Portals has its own way out of that loop, in place of the whole method.
+        if (rest.equals("fixes.FrustumOffsetMixin")) return !Compat.present("immersive_portals") && !Compat.present("immersive_portals_core");
         // Decided on the startup switches, never the live ones: Mixin asks when each target class loads, and a group
         // must be applied whole or not at all whatever happens to the switch in between.
         boolean anyFeature = false;
