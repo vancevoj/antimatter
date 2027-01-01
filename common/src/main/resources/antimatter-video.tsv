@@ -170,3 +170,4 @@ terrain.oled	false	Predictive terrain loading
 worldgen.parallelSteps	false	Parallel world generation
 sim.recipes	true	Recipe lookups
 sim.hopper	true	Hopper lookups
+chunks.pace	true	Arriving chunks in steps

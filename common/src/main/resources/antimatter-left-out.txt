@@ -9,7 +9,6 @@ boot.modelPredicates
 boot.parallel
 boot.setupLock
 boot.split
-chunks.pace
 events.compiled
 events.route
 join.advancements
