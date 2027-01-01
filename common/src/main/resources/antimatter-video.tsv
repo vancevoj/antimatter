@@ -166,3 +166,4 @@ check.dataLoads	true	Data loading checks
 ui.prewarm	true	Prepare menus during world load
 quit.guard	true	Quit protection
 gc.g1Room	false	Heap headroom for G1
+terrain.oled	false	Predictive terrain loading

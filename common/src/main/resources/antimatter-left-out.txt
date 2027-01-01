@@ -17,5 +17,4 @@ mem.lazyModels
 mem.lazyPrebake
 sim.hopper
 sim.recipes
-terrain.oled
 worldgen.parallelSteps
