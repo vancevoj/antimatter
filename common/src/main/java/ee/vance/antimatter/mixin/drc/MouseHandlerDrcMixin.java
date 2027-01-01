@@ -25,7 +25,9 @@ abstract class MouseHandlerDrcMixin implements DrcMouse {
     }
 
     /** A report that will turn the camera: its arrival, for mouse-to-present latency. */
-    @Inject(method = "onMove", at = @At("TAIL"))
+    // 1.20.1 turns and clears both deltas inside onMove, before returning to the event loop.
+    @Inject(method = "onMove", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/MouseHandler;handleAccumulatedMovement()V"))
     private void antimatter$drcMoveTail(long window, double x, double y, CallbackInfo ci) {
         if (this.accumulatedDX != this.antimatter$drcBeforeX || this.accumulatedDY != this.antimatter$drcBeforeY) {
             Drc.onMouseReport(System.nanoTime(), this.accumulatedDX - this.antimatter$drcBeforeX);
