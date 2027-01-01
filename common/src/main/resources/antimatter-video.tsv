@@ -139,7 +139,7 @@ terrain.stagedUploads	false	Staged terrain uploads
 render.mapAtlas	true	Map atlas
 gui.spriteBatch	true	Batch HUD sprites
 render.core	true	Rendering state cache
-terrain.leafCull	false	Leaf culling
+terrain.leafCull	true	Leaf culling
 terrain.indoor	false	Skip distant terrain indoors
 oled.sky	true	Sky and weather visibility
 oled.particles	true	Particle visibility

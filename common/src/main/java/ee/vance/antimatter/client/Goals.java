@@ -75,7 +75,7 @@ public final class Goals {
         return true;
     }
 
-    /** Antimatter's own settings that change the picture, as this preset wants them. Performance also reduces the detail inside trees. */
+    /** Antimatter's own settings that change the picture, as this preset wants them. What is hidden stays out in both. */
     private static Map<String, String> looks(String goal) {
         Map<String, String> m = new LinkedHashMap<>();
         if (goal.equals(Goal.DEFAULT)) m.putAll(Goal.plain());
@@ -83,7 +83,7 @@ public final class Goals {
             m.put(HardwareDefaults.SHADOW_REUSE_KEY, "true");
             m.put(HardwareDefaults.SURFACE_KEY, "true");
         }
-        m.put(HardwareDefaults.LEAF_KEY, Boolean.toString(Goal.FPS.equals(goal)));
+        m.put(HardwareDefaults.LEAF_KEY, "true");
         m.put(HardwareDefaults.FOG_KEY, "true");
         return m;
     }
