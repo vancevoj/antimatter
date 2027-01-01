@@ -27,7 +27,7 @@ public final class InstantWindow {
     private final String splash;
     private final PackTitle pack;
     private final Thread owner = Thread.currentThread();
-    private boolean borrowed, startFull, polling;
+    private boolean borrowed, ownerDraw, startFull, polling;
     private long nextPoll, nextDraw, window;
     private int fbW, fbH, winW, winH;
     private double mouseX, mouseY;
@@ -87,13 +87,27 @@ public final class InstantWindow {
             InstantWindow e = new InstantWindow(game, packs == null ? game.resolve("resourcepacks") : packs,
                     assets == null ? game.resolve("assets") : assets, index, demo);
             open = e;
-            if (Platform.get() == Platform.MACOSX) return;
+            if (Platform.get() == Platform.MACOSX && !onAppKitThread()) {
+                Log.info("Instant home: waiting for the game window on the main thread");
+                return;
+            }
             int w = e.files.number("overrideWidth", 0), h = e.files.number("overrideHeight", 0);
             if (w > 0 && h > 0) { width = w; height = h; }
             e.first(width, height, full || e.files.on("fullscreen", false));
         } catch (Exception | LinkageError failure) {
             Log.warn("Early window unavailable: " + failure.getClass().getSimpleName());
             if (open != null) open.abandon();
+        }
+    }
+
+    /** An alternate launcher may have started Java off the AppKit thread.
+     * Check before GLFW initialization so it can still provide the real window. */
+    private static boolean onAppKitThread() {
+        try {
+            long probe = org.lwjgl.system.macosx.LibSystem.getLibrary().getFunctionAddress("pthread_main_np");
+            return probe != 0 && org.lwjgl.system.JNI.invokeI(probe) != 0;
+        } catch (RuntimeException | LinkageError unavailable) {
+            return false;
         }
     }
 
@@ -177,8 +191,16 @@ public final class InstantWindow {
             pump();
             return;
         }
+        ownerDraw = Platform.get() == Platform.MACOSX || Boolean.getBoolean("antimatter.ownerWindow");
+        if (ownerDraw) {
+            glfwMakeContextCurrent(window);
+            GL.createCapabilities();
+            glfwSwapInterval(0);
+            pump();
+        }
         glfwShowWindow(window);
         glfwPollEvents();
+        if (ownerDraw) return;
         painter = new Thread(this::paint, "Antimatter Title");
         painter.setDaemon(true);
         painter.start();
@@ -230,7 +252,8 @@ public final class InstantWindow {
             glfwPollEvents();
             // Forge can repaint on this thread during bootstrap. Never make its context
             // current on two threads, even while other mods are doing setup work.
-            if (e.borrowed && !e.closed && System.nanoTime() >= e.nextDraw) {
+            if ((e.borrowed || e.ownerDraw) && !e.closed && System.nanoTime() >= e.nextDraw
+                    && glfwGetCurrentContext() == e.window && e.fbW > 0 && e.fbH > 0 && e.winW > 0 && e.winH > 0) {
                 e.nextDraw = System.nanoTime() + 16_666_667L;
                 picture(0, e.fbW, e.fbH, e.winW, e.winH, e.mouseX, e.mouseY);
                 if (!e.closed) glfwSwapBuffers(e.window);
@@ -284,6 +307,10 @@ public final class InstantWindow {
         }
         if (interrupted) Thread.currentThread().interrupt();
         painter = null;
+        if (ownerDraw && window != 0 && glfwGetCurrentContext() == window) {
+            GL.setCapabilities(null);
+            glfwMakeContextCurrent(0);
+        }
     }
 
     private void releaseObjects(long id) {

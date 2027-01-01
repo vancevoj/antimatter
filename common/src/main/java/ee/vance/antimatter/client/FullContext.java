@@ -40,7 +40,7 @@ public final class FullContext {
     /** Creates the window through {@code create} (vanilla's handoff), trying the higher versions first. */
     public static long create(LongSupplier create) {
         if (!Feature.GL_FULL_CONTEXT.on() || askedMajor < 0 || askedMinor < 0 || askedProfile != GLFW.GLFW_OPENGL_CORE_PROFILE
-                || System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac")) {
+                || org.lwjgl.system.Platform.get() == org.lwjgl.system.Platform.MACOSX) {
             return create.getAsLong();
         }
         return create(create, askedMajor, askedMinor);
@@ -48,6 +48,7 @@ public final class FullContext {
 
     /** The early window becomes the game window. A forward-compatible 3.2 request can cap every later draw at 3.2. */
     public static long early(LongSupplier create) {
+        if (org.lwjgl.system.Platform.get() == org.lwjgl.system.Platform.MACOSX) return create.getAsLong();
         return create(create, 3, 2);
     }
 
