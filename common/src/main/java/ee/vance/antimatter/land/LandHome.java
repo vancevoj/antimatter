@@ -82,8 +82,8 @@ final class LandHome {
         LandWish.tell(pack);
         // Eight kilobytes a piece: between 8 and 48 MB, a hundredth of the game's memory.
         folder = world.folder();
-        store = new LandStore(new LandFiles(folder, false), (int) ee.vance.antimatter.plain.Old.clamp(Machine.MAX_HEAP / 100 / 8192, 1024, 6144));
-        maker = LandStore.NONE;
+        store = new LandStore(new LandFiles(folder, world.seeded()), (int) ee.vance.antimatter.plain.Old.clamp(Machine.MAX_HEAP / 100 / 8192, 1024, 6144));
+        maker = world.seeded() ? new Careful(new LandSeed(world::ground, looks)) : LandStore.NONE;
         sure = !world.unsure();
         land = new Land(this, painter, pace(painter), null);
         int threads = pace(painter).workersWhileLoading();
@@ -95,7 +95,7 @@ final class LandHome {
             t.start();
         }
         world.loaded(this::read);
-        Log.info("Distant land from visited chunks, up to " + threads + " threads");
+        Log.info("Distant land: on" + (world.seeded() ? ", computed from the world's seed" : ", only what was seen before") + ", up to " + threads + " threads");
     }
 
     /** For tests: without a world and without threads. */
@@ -217,14 +217,31 @@ final class LandHome {
 
         @Override
         public void fill(long key, long[] columns) {
-            if (errors.get() >= 8) return;
+            make(key, columns);
+        }
+
+        @Override
+        public long[] hang(long key, long[] columns) {
             try {
-                seed.fill(key, columns);
+                return errors.get() >= 8 ? columns : seed.hang(key, columns);
+            } catch (RuntimeException | LinkageError e) {
+                errors.incrementAndGet();
+                return columns;
+            }
+        }
+
+        @Override
+        public long[] make(long key, long[] columns) {
+            if (errors.get() >= 8) return columns;
+            try {
+                long[] made = seed.make(key, columns);
                 computed.incrementAndGet();
+                return made;
             } catch (Throwable t) {
                 int n = errors.incrementAndGet();
                 if (n == 1) Log.error("Distant land: this world's generator could not be asked for a piece", t);
                 if (n == 8) Log.warn("Distant land: only what was seen before is shown in this world");
+                return columns;
             }
         }
     }

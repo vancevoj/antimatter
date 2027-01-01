@@ -27,12 +27,14 @@ public final class LandFiles {
      * Stands behind the pieces, where versions before 0.5.15 do not look, so they read the file as before. Then follow four numbers, a
      * bit for every piece whose guessed columns are marked. A file one of those versions has written has none of this. The number is
      * another one whenever land is painted differently than before: what older versions have computed is then painted again once. Last: trees
-     * with a trunk and a crown (0x414D5033 up to 0.6.1).
+     * with a trunk and a crown (0x414D5033 up to 0.6.1), then the exact shape of steep land with what hangs in the air (0x414D5034 up to 0.6.3).
      */
-    private static final int MARKS = 0x414D5034;
+    private static final int MARKS = 0x414D5035;
+    /** Behind the marks: what lies below land that hangs in the air ({@link LandStack}), again a length and that many bytes for every piece. Versions before do not look there either. */
+    private static final int FLOORS = 0x414D4C32;
 
     private static final class Region {
-        final byte[][] pieces = new byte[SIDE * SIDE][];
+        final byte[][] pieces = new byte[SIDE * SIDE][], below = new byte[SIDE * SIDE][];
         final long[] marked = new long[SIDE * SIDE / 64];
         boolean changed;
     }
@@ -55,22 +57,23 @@ public final class LandFiles {
     }
 
     public long[] read(long key) {
-        byte[] packed;
+        byte[] packed, below;
         boolean own;
         synchronized (this) {
             Region r = region(key);
             packed = r.pieces[index(key)];
+            below = r.below[index(key)];
             own = (r.marked[index(key) >> 6] >>> index(key) & 1) != 0;
         }
         if (packed == null) return null;
         try {
             long[] c = LandCode.unpack(packed);
-            // Older versions put no trees where nobody had seen the biome, and did not say where. So all they have computed counts as guessed.
+            // All that older versions have computed counts as guessed. So does what they have seen: nobody knows whether there is air below it.
             for (int i = 0; !own && i < c.length; i++) {
-                if (seeded && LandColumn.painted(c[i])) c[i] = LandColumn.markGuessed(c[i]);
+                if (seeded && c[i] != 0) c[i] = LandColumn.markGuessed(c[i]);
                 c[i] = LandColumn.uncover(c[i]);
             }
-            return c;
+            return !own || below == null ? c : LandCode.floors(c, below);
         } catch (IOException e) {
             synchronized (this) {
                 region(key).pieces[index(key)] = null;
@@ -80,10 +83,11 @@ public final class LandFiles {
     }
 
     public void write(long key, long[] columns) {
-        byte[] packed = LandCode.pack(columns);
+        byte[] packed = LandCode.pack(columns), below = LandCode.floors(columns);
         synchronized (this) {
             Region r = region(key);
             r.pieces[index(key)] = packed;
+            r.below[index(key)] = below;
             r.marked[index(key) >> 6] |= 1L << index(key);
             r.changed = true;
         }
@@ -91,17 +95,17 @@ public final class LandFiles {
 
     /** Writes what has changed. Called by a worker now and then, and at the end. */
     public void save() {
-        record Copy(long name, byte[][] pieces, long[] marked) {
+        record Copy(long name, byte[][] pieces, byte[][] below, long[] marked) {
         }
         List<Copy> todo = new ArrayList<>();
         synchronized (this) {
             for (Map.Entry<Long, Region> e : open.entrySet()) {
                 if (!e.getValue().changed) continue;
                 e.getValue().changed = false;
-                todo.add(new Copy(e.getKey(), e.getValue().pieces.clone(), e.getValue().marked.clone()));
+                todo.add(new Copy(e.getKey(), e.getValue().pieces.clone(), e.getValue().below.clone(), e.getValue().marked.clone()));
             }
         }
-        for (Copy c : todo) store(c.name, c.pieces, c.marked);
+        for (Copy c : todo) store(c.name, c.pieces, c.below, c.marked);
     }
 
     /** Keeps the folder below a size: files nobody has changed for the longest time go first, their land is made anew when needed. */
@@ -161,7 +165,7 @@ public final class LandFiles {
                 if (length < 0 || length > LARGEST) throw new IOException("length " + length);
                 if (length > 0) in.readFully(r.pieces[i] = new byte[length]);
             }
-            marks(in, r.marked);
+            if (marks(in, r.marked)) below(in, r.below);
         } catch (IOException e) {
             Log.warn("Distant land: " + file.getFileName() + " cannot be read and is made anew (" + e + ")");
             return new Region();
@@ -170,18 +174,37 @@ public final class LandFiles {
     }
 
     /** Nothing behind the pieces, or something that ends too early: an older version has written this, and no piece is marked. */
-    private static void marks(DataInputStream in, long[] marked) {
+    private static boolean marks(DataInputStream in, long[] marked) {
         long[] m = new long[marked.length];
         try {
-            if (in.readInt() != MARKS) return;
+            if (in.readInt() != MARKS) return false;
             for (int i = 0; i < m.length; i++) m[i] = in.readLong();
             System.arraycopy(m, 0, marked, 0, m.length);
+            return true;
         } catch (IOException e) {
-            // as above
+            return false; // as above
         }
     }
 
-    private void store(long name, byte[][] pieces, long[] marked) {
+    /** What cannot be read is missing: the ground below that piece's islands then looks as it does beside them. */
+    private static void below(DataInputStream in, byte[][] below) {
+        try {
+            if (in.readInt() != FLOORS) return;
+            for (int i = 0; i < below.length; i++) {
+                int length = in.readInt();
+                if (length < 0 || length > LARGEST * LandStack.MOST) return;
+                if (length > 0) {
+                    byte[] b = new byte[length];
+                    in.readFully(b);
+                    below[i] = b;
+                }
+            }
+        } catch (IOException e) {
+            // the rest is missing
+        }
+    }
+
+    private void store(long name, byte[][] pieces, byte[][] below, long[] marked) {
         if (broken || folder == null) return;
         Path file = file(name), beside = file.resolveSibling(file.getFileName() + ".new");
         try {
@@ -195,6 +218,11 @@ public final class LandFiles {
                 }
                 out.writeInt(MARKS);
                 for (long m : marked) out.writeLong(m);
+                out.writeInt(FLOORS);
+                for (byte[] b : below) {
+                    out.writeInt(b == null ? 0 : b.length);
+                    if (b != null) out.write(b);
+                }
             }
             try {
                 Files.move(beside, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);

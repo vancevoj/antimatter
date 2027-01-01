@@ -23,6 +23,14 @@ public final class LandLook {
     public record Biome(double weight, double r, double g, double b, double grassy, double trees, double height, double tr, double tg, double tb) {
         static final Biome NONE = new Biome(0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
+        public int ground() {
+            return colour(r, g, b);
+        }
+
+        public int tree() {
+            return colour(tr, tg, tb);
+        }
+
         private static int colour(double r, double g, double b) {
             return part(r) << 16 | part(g) << 8 | part(b);
         }
@@ -74,6 +82,7 @@ public final class LandLook {
     }
 
     private static List<String> table() {
+        if (Boolean.getBoolean("antimatter.land.learn")) return List.of();
         try (var in = LandLook.class.getResourceAsStream(RESOURCE)) {
             return in == null ? List.of() : new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
         } catch (IOException e) {
@@ -125,7 +134,7 @@ public final class LandLook {
      */
     public boolean learn(long[] columns, String[] names) {
         Map<String, double[]> sums = new java.util.HashMap<>();
-        for (int i = 0; i < columns.length; i++) {
+        for (int i = 0; i < names.length; i++) {
             long c = columns[i];
             int kind = LandColumn.kind(c);
             if (kind != LandColumn.GROUND && kind != LandColumn.TREE) continue;

@@ -1,6 +1,7 @@
 package ee.vance.antimatter.land;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import ee.vance.antimatter.core.Log;
 import ee.vance.antimatter.mixin.distantland.LandSeedAccess;
 import ee.vance.antimatter.mixin.distantland.LandSpriteAccess;
 import net.minecraft.client.Minecraft;
@@ -16,14 +17,15 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.LightLayer;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -32,7 +34,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.DebugLevelSource;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
@@ -78,13 +82,16 @@ final class LandWorld {
 
     private final Minecraft mc = Minecraft.getInstance();
     private final ClientLevel level;
+    /** The same dimension of a world of one's own, for its formulas. Nothing is ever changed in it. */
+    private final ServerLevel own;
     private final Path folder;
     private final Map<BlockState, Paint> paints = new ConcurrentHashMap<>();
     private final ConcurrentLinkedQueue<BlockState> asked = new ConcurrentLinkedQueue<>();
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
-    private LandWorld(ClientLevel level, Path folder) {
+    private LandWorld(ClientLevel level, ServerLevel own, Path folder) {
         this.level = level;
+        this.own = own;
         this.folder = folder;
     }
 
@@ -93,14 +100,16 @@ final class LandWorld {
         if (!fits(level)) return null;
         Minecraft mc = Minecraft.getInstance();
         ServerData there = mc.getCurrentServer();
-        boolean local = mc.isLocalServer();
-        if (local ? Land.save == null : there == null) return new LandWorld(level, null);
+        var server = mc.getSingleplayerServer();
+        ServerLevel own = server == null ? null : server.getLevel(level.dimension());
+        boolean local = server != null;
+        if (local ? Land.save == null : there == null) return new LandWorld(level, own, null);
         String name = local ? "world " + Land.save : "server " + (there.isLan() ? there.ip.replaceFirst(":\\d+$", "") : there.ip);
         // Every client is told a number made from the seed. It tells apart worlds of one name, and worlds behind one address.
         long seed = ((LandSeedAccess) level.getBiomeManager()).antimatter$seed();
         String dimension = level.dimension().location().toString().replace(':', '_').replace('/', '_');
-        Path folder = shared0().resolve((local ? "visited-world-" : "visited-server-") + Integer.toHexString(name.hashCode()) + "-" + Long.toHexString(seed)).resolve(dimension);
-        return new LandWorld(level, folder);
+        Path folder = shared0().resolve((local ? "world-" : "server-") + Integer.toHexString(name.hashCode()) + "-" + Long.toHexString(seed)).resolve(dimension);
+        return new LandWorld(level, own, folder);
     }
 
     private static Path shared0() {
@@ -114,6 +123,24 @@ final class LandWorld {
 
     Path folder() {
         return folder;
+    }
+
+    /** The land can be computed: an own world, whatever makes its chunks. */
+    boolean seeded() {
+        return own != null && !(own.getChunkSource().getGenerator() instanceof DebugLevelSource);
+    }
+
+    /** The game's kind of terrain (data packs and most mods change only its formulas) is asked for its formulas, everything else for its heights. */
+    LandGround ground() {
+        var generator = own.getChunkSource().getGenerator();
+        if (generator.getClass() == NoiseBasedChunkGenerator.class) {
+            try {
+                return new LandNoise((NoiseBasedChunkGenerator) generator, own.getChunkSource().randomState());
+            } catch (RuntimeException | LinkageError e) {
+                Log.warn("Distant land: the formulas of this world cannot be taken apart, its generator is asked instead (" + e + ")");
+            }
+        }
+        return new LandAsk(generator, own, own.getChunkSource().randomState());
     }
 
     void loaded(Consumer<LevelChunk> each) {
@@ -149,6 +176,10 @@ final class LandWorld {
 
     int blockLight(BlockPos at) {
         return level.getLightEngine().getLayerListener(LightLayer.BLOCK).getLightValue(at);
+    }
+
+    int skyLight(BlockPos at) {
+        return level.getLightEngine().getLayerListener(LightLayer.SKY).getLightValue(at);
     }
 
     static Holder<Biome> biome(LevelChunk chunk, int x, int y, int z) {

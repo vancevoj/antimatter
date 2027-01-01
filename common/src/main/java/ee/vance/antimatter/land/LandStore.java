@@ -16,6 +16,17 @@ public final class LandStore {
     /** Fills the columns of a piece that are 0. Does nothing where the land cannot be computed (on a server). */
     public interface Maker {
         void fill(long key, long[] columns);
+
+        /** The same, where land may hang in the air: then the array that comes back has several floors ({@link LandStack}). */
+        default long[] make(long key, long[] columns) {
+            fill(key, columns);
+            return columns;
+        }
+
+        /** Columns that an older version has seen ({@link LandColumn#guessed} and seen) were pillars wherever something hangs in the air. Gives those the air below them, if anybody knows. */
+        default long[] hang(long key, long[] columns) {
+            return columns;
+        }
     }
 
     public static final Maker NONE = (key, columns) -> {
@@ -41,7 +52,7 @@ public final class LandStore {
         };
     }
 
-    /** The columns of a piece, 32 by 32, x running fastest. 0 where nobody knows. */
+    /** The columns of a piece, 32 by 32, x running fastest, and behind them what is below those that hang in the air ({@link LandStack}). 0 where nobody knows. */
     public long[] columns(long key, Maker maker) {
         synchronized (lock(key)) {
             long[] c = known(key);
@@ -52,8 +63,7 @@ public final class LandStore {
                 return c;
             }
             int now = round;
-            long[] full = c.clone();
-            maker.fill(key, full);
+            long[] full = LandStack.trim(maker.make(key, c.clone()), LandKey.COLUMNS);
             if (guessed(full)) guessed.putIfAbsent(key, stored ? -1 : now);
             if (Arrays.equals(c, full)) return c;
             keep(key, full);
@@ -89,11 +99,22 @@ public final class LandStore {
         synchronized (lock(key)) {
             int now = round;
             long[] c = known(key), full = c.clone();
-            for (int i = 0; i < full.length; i++) if (LandColumn.guessed(c[i]) && !LandColumn.seen(c[i])) full[i] = 0;
-            maker.fill(key, full);
-            for (int i = 0; i < full.length; i++) {
-                if (full[i] == 0) full[i] = c[i];
-                other |= LandColumn.look(full[i]) != LandColumn.look(c[i]);
+            for (int i = 0; i < LandKey.COLUMNS; i++) if (LandColumn.guessed(c[i]) && !LandColumn.seen(c[i])) LandStack.put(full, LandKey.COLUMNS, i, 0);
+            full = maker.make(key, full);
+            boolean old = false, hung = false;
+            for (int i = 0; i < LandKey.COLUMNS; i++) {
+                if (full[i] == 0) full = LandStack.copy(c, LandKey.COLUMNS, i, full, LandKey.COLUMNS, i);
+                old |= LandColumn.guessed(full[i]) && LandColumn.seen(full[i]);
+            }
+            if (old) {
+                full = maker.hang(key, full);
+                hung = LandStack.floors(full, LandKey.COLUMNS) > 1;
+                for (int i = 0; i < LandKey.COLUMNS; i++) if (LandColumn.seen(full[i])) full[i] = LandColumn.sure(full[i]);
+            }
+            full = LandStack.trim(full, LandKey.COLUMNS);
+            other = other(c, full);
+            if (other && hung) synchronized (toLift) {
+                toLift.add(key);
             }
             if (guessed(full)) guessed.put(key, now);
             else guessed.remove(key);
@@ -102,23 +123,31 @@ public final class LandStore {
         if (other) touch(key, changed);
     }
 
+    /** Whether two states of a piece look different. */
+    private static boolean other(long[] a, long[] b) {
+        for (int i = 0, n = Math.max(a.length, b.length); i < n; i++) if (LandColumn.look(i < a.length ? a[i] : 0) != LandColumn.look(i < b.length ? b[i] : 0)) return true;
+        return false;
+    }
+
     private static boolean guessed(long[] c) {
         for (long v : c) if (LandColumn.guessed(v)) return true;
         return false;
     }
 
-    /** With one column of every neighbour around them, as the mesher wants them. */
+    /** With one column of every neighbour around them, as the mesher wants them, with all their floors. */
     public long[] withRim(long key, Maker maker) {
-        int level = LandKey.level(key), x = LandKey.x(key), z = LandKey.z(key), r = LandMesher.RIM;
-        long[] c = columns(key, maker), out = new long[r * r];
-        for (int i = 0; i < N; i++) System.arraycopy(c, i * N, out, (i + 1) * r + 1, N);
-        long[] north = columns(LandKey.of(level, x, z - 1), maker), south = columns(LandKey.of(level, x, z + 1), maker);
-        System.arraycopy(north, (N - 1) * N, out, 1, N);
-        System.arraycopy(south, 0, out, (r - 1) * r + 1, N);
+        int level = LandKey.level(key), x = LandKey.x(key), z = LandKey.z(key), r = LandMesher.RIM, size = r * r;
+        long[] c = columns(key, maker), north = columns(LandKey.of(level, x, z - 1), maker), south = columns(LandKey.of(level, x, z + 1), maker);
         long[] west = columns(LandKey.of(level, x - 1, z), maker), east = columns(LandKey.of(level, x + 1, z), maker);
-        for (int i = 0; i < N; i++) {
-            out[(i + 1) * r] = west[i * N + N - 1];
-            out[(i + 1) * r + r - 1] = east[i * N];
+        long[] out = new long[Math.max(c.length, Math.max(Math.max(north.length, south.length), Math.max(west.length, east.length))) / LandKey.COLUMNS * size];
+        for (int from = 0, to = 0; to < out.length; from += LandKey.COLUMNS, to += size) {
+            if (from < c.length) for (int i = 0; i < N; i++) System.arraycopy(c, from + i * N, out, to + (i + 1) * r + 1, N);
+            if (from < north.length) System.arraycopy(north, from + (N - 1) * N, out, to + 1, N);
+            if (from < south.length) System.arraycopy(south, from, out, to + (r - 1) * r + 1, N);
+            for (int i = 0; i < N; i++) {
+                if (from < west.length) out[to + (i + 1) * r] = west[from + i * N + N - 1];
+                if (from < east.length) out[to + (i + 1) * r + r - 1] = east[from + i * N];
+            }
         }
         return out;
     }
@@ -126,7 +155,7 @@ public final class LandStore {
     /**
      * A chunk was seen.
      *
-     * @param chunk   its 16 by 16 columns, x running fastest, all known
+     * @param chunk   its 16 by 16 columns, x running fastest, all known, and behind them what is below those that hang in the air
      * @param changed gets the pieces whose picture is another one now
      */
     public void seen(int chunkX, int chunkZ, long[] chunk, LongConsumer changed) {
@@ -134,18 +163,15 @@ public final class LandStore {
         int x0 = (chunkX & 1) * 16, z0 = (chunkZ & 1) * 16;
         synchronized (lock(key)) {
             long[] old = known(key), c = old.clone();
-            boolean other = false;
-            for (int z = 0; z < 16; z++) {
-                for (int x = 0; x < 16; x++) {
-                    int at = (z0 + z) * N + x0 + x;
-                    long v = LandColumn.markSeen(chunk[z * 16 + x]);
-                    other |= LandColumn.look(c[at]) != LandColumn.look(v);
-                    c[at] = v;
-                }
+            for (int i = 0; i < 256; i++) {
+                int at = (z0 + (i >> 4)) * N + x0 + (i & 15);
+                c = LandStack.copy(chunk, 256, i, c, LandKey.COLUMNS, at);
+                for (int k = at; k < c.length; k += LandKey.COLUMNS) if (c[k] != 0) c[k] = LandColumn.markSeen(c[k]);
             }
+            c = LandStack.trim(c, LandKey.COLUMNS);
             if (Arrays.equals(old, c)) return;
             keep(key, c);
-            if (!other) return;
+            if (!other(old, c)) return;
         }
         touch(key, changed);
         synchronized (toLift) {
@@ -194,19 +220,17 @@ public final class LandStore {
         int x0 = (LandKey.x(key) & 1) * N / 2, z0 = (LandKey.z(key) & 1) * N / 2;
         synchronized (lock(parent)) {
             long[] old = known(parent), c = old.clone();
-            boolean other = false;
+            LandStack four = new LandStack();
             for (int z = 0; z < N / 2; z++) {
                 for (int x = 0; x < N / 2; x++) {
-                    int f = z * 2 * N + x * 2, at = (z0 + z) * N + x0 + x;
-                    long v = LandColumn.merge(fine[f], fine[f + 1], fine[f + N], fine[f + N + 1], LandKey.level(parent));
-                    if (!LandColumn.seen(v)) continue;
-                    other |= LandColumn.look(c[at]) != LandColumn.look(v);
-                    c[at] = v;
+                    int f = z * 2 * N + x * 2, floors = four.merge(fine, LandKey.COLUMNS, f, f + 1, f + N, f + N + 1, LandKey.level(parent));
+                    if (LandColumn.seen(four.out[0])) c = LandStack.put(c, LandKey.COLUMNS, (z0 + z) * N + x0 + x, four.out, floors);
                 }
             }
+            c = LandStack.trim(c, LandKey.COLUMNS);
             if (Arrays.equals(old, c)) return false;
             keep(parent, c);
-            if (!other) return false;
+            if (!other(old, c)) return false;
         }
         touch(parent, changed);
         return true;
@@ -244,7 +268,7 @@ public final class LandStore {
     }
 
     private static boolean holes(long[] c) {
-        for (long v : c) if (v == 0) return true;
+        for (int i = 0; i < LandKey.COLUMNS; i++) if (c[i] == 0) return true;
         return false;
     }
 

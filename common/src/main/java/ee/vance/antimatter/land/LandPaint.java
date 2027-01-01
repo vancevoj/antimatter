@@ -5,6 +5,42 @@ public final class LandPaint {
     private LandPaint() {
     }
 
+    /**
+     * @param level  the piece's level: columns are 2^level blocks wide
+     * @param x      the column's place in blocks
+     * @param ground the block above the ground
+     * @param sea    the block above the water, or a number below every ground
+     */
+    static long column(int level, int x, int z, int ground, int sea, int water, boolean ice, boolean snow, LandLook.Biome look, int guess) {
+        return column(level, x, z, ground, sea, water, ice, snow, look, guess, look == null ? 0 : LandTree.coloured(look.tree()), (a, b) -> ground);
+    }
+
+    /**
+     * @param tree   which trees grow here ({@link LandTree})
+     * @param around the height of the ground at other places
+     */
+    static long column(int level, int x, int z, int ground, int sea, int water, boolean ice, boolean snow, LandLook.Biome look, int guess, int tree, LandTree.Around around) {
+        if (ground < sea) {
+            if (ice) return LandColumn.of(LandColumn.GROUND, sea, ground, 0x91B7FD, 0, false);
+            return LandColumn.water(sea, ground, water, 0, bed(guess));
+        }
+        if (guess == SEA || guess == MILD) guess = ISLAND;
+        int rgb = look != null ? look.ground() : guess;
+        boolean grassy = look != null ? look.grassy() > .5 : (guess >> 8 & 255) > (guess >> 16 & 255) && (guess >> 8 & 255) > (guess & 255);
+        if (snow) {
+            rgb = SNOW;
+            // What the snow lies on: earth in the plains, stone and ice on mountains. The sides show it. Counted in real worlds: snowy slopes, peaks,
+            // beaches and frozen water have at most 28 percent of their ground on earth, everything else 57 and more (between ice spikes the spikes are the rest).
+            grassy = look == null || look.grassy() > .4;
+        }
+        double trees = look != null ? look.trees() : 0;
+        if (trees > .02) {
+            long crown = LandTree.column(level, x, z, ground, around, Math.min(.95, trees), Math.max(3, look.height()), tree, look.tree());
+            if (crown != 0) return snow ? LandColumn.markCapped(crown) : crown;
+        }
+        return LandColumn.of(LandColumn.GROUND, ground, ground, rgb, 0, grassy);
+    }
+
     static final int SNOW = 0xF4F8F8;
     /** So much snow was in the colour of a crown before 0.6.0. */
     private static final double MIXED = .45;
@@ -45,7 +81,7 @@ public final class LandPaint {
     }
 
     /** What lies under cold and temperate seas and rivers, and under lukewarm ones. Where such a biome rises out of the water, the game lets grass grow. */
-    private static final int SEA = 0xB5AB86;
+    private static final int SEA = 0xB5AB86, MILD = 0xD5C99B, ISLAND = 0x587346;
 
     public static int mix(int a, int b, double share) {
         int s = (int) Math.round(share * 256), o = 256 - s;
@@ -54,6 +90,20 @@ public final class LandPaint {
 
     static int scale(int c, double by) {
         return (int) ((c >> 16 & 255) * by) << 16 | (int) ((c >> 8 & 255) * by) << 8 | (int) ((c & 255) * by);
+    }
+
+    /** The ground of a biome nobody has seen yet, from its name and climate. */
+    public static int guess(String biome, float temperature, int grass) {
+        if (biome.contains("badlands")) return 0xB8642F;
+        if (biome.contains("desert") || biome.contains("beach") && !biome.contains("snowy")) return 0xDBCFA3;
+        if (biome.contains("lukewarm_ocean")) return MILD;
+        if (biome.contains("warm_ocean")) return 0xD5C99A;
+        if (biome.contains("ocean") || biome.contains("river")) return SEA;
+        if (biome.contains("stony") || biome.contains("jagged") || biome.contains("windswept_gravelly")) return 0x828282;
+        if (biome.contains("mushroom")) return 0x6F6265;
+        if (biome.startsWith("minecraft:end") || biome.contains("the_end") || biome.contains("small_end")) return 0xDBDE9E;
+        if (biome.contains("ice_spikes") || biome.contains("frozen_peaks") || temperature < 0) return 0xF0F6F8;
+        return scale(grass, .62);
     }
 
     /** 0 to 1, the same for the same place. */

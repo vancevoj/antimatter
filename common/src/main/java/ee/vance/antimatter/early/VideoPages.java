@@ -65,7 +65,7 @@ public final class VideoPages {
         return switch (key) {
             case "renderDistance", "options.renderDistance" -> "How far you can see.";
             case "simulationDistance", "options.simulationDistance" -> "How far around you animals move and plants grow.";
-            case "terrain.distantLand" -> "Shows distant land in places you have already visited.";
+            case "terrain.distantLand" -> "Shows land that is much farther away.";
             case "gamma", "options.gamma" -> "Makes caves and nights brighter.";
             case "renderClouds", "options.renderClouds" -> "How the clouds look.";
             case "particles", "options.particles" -> "How much smoke and sparks you see.";
