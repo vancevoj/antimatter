@@ -220,7 +220,7 @@ final class NavVideo extends Nav.Screen {
     }
 
     private static boolean wide(String key) {
-        return key.equals("resolution") || key.equals(VideoPages.LOADING) || key.equals("hud.fps") || key.equals("terrain.farTerrain") || key.equals(VideoPages.BENCHMARK);
+        return key.equals("resolution") || key.equals("hud.fps") || key.equals("terrain.farTerrain") || key.equals(VideoPages.BENCHMARK);
     }
 
     private boolean there(String key) {
@@ -482,6 +482,7 @@ final class NavVideo extends Nav.Screen {
             case VideoPages.BENCHMARK -> later(VideoTabs.BENCHMARK, w);
             case HardwareDefaults.SHADOW_REUSE_KEY -> cycle(key, "Shadow Reuse", w, "true", "true", "false");
             case "terrain.fogCull" -> cycle(key, "Fog Culling", w, "true", "true", "false");
+            case "ui.loadingFade" -> cycle(key, "Loading Screen Fade", w, "false", "true", "false");
             case "cosmetics.tabStar" -> cycle(key, "Player List Star", w, "false", "true", "false");
             case "terrain.leafCull" -> cycle(key, "Leaf Culling", w, "true", "true", "false");
             case "terrain.distantLand" -> {

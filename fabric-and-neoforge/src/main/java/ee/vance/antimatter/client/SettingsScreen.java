@@ -147,6 +147,7 @@ public final class SettingsScreen {
             case HardwareDefaults.FAST_KEY -> FastRenderingOption.there() ? FastRenderingOption.option().createButton(options, 0, 0, 150) : null;
             case "terrain.occlusion" -> switched(Feature.TERRAIN_OCCLUSION, "Terrain Culling");
             case "render.entityCull" -> switched(Feature.ENTITY_CULL, "Entity Culling");
+            case "ui.loadingFade" -> explained(switched(Feature.LOADING_FADE, "Loading Screen Fade"), "Fades the loading screen of a resource pack in and out as Minecraft does. OFF closes it the moment loading is done.");
             case "cosmetics.tabStar" -> explained(switched(Feature.TAB_STAR, "Player List Star"), "Shows a star in the player list in front of everybody who plays with Antimatter, and shows yours to them. For this the game sends scrambled forms of your player ID and of those in the list to vancevoj.com. OFF sends nothing and removes yours.");
             case "terrain.leafCull" -> switched(Feature.LEAF_CULL, "Leaf Culling");
             case "terrain.fogCull" -> switched(Feature.TERRAIN_FOG_CULL, "Fog Culling");
@@ -158,7 +159,7 @@ public final class SettingsScreen {
                 Row row = new Row("Loading Screen", "The picture while the game starts and while resource packs are loaded.", () -> Config.loadingScreen ? "Antimatter" : "Minecraft", () -> {
                     Config.setLoadingScreen(!Config.loadingScreen);
                     list.refresh();
-                }, 310).plain().sign(key).of(() -> Config.loadingScreen ? 0 : 1, 2);
+                }, 150).plain().sign(key).of(() -> Config.loadingScreen ? 0 : 1, 2);
                 rows.add(row);
                 yield row;
             }
