@@ -14,12 +14,12 @@ import java.util.concurrent.locks.ReentrantLock;
 /**
  * One write at a time into vanilla's shared registries that are plain hash maps ({@code boot.setupLock}).
  *
- * <p>NeoForge runs every mod's construction, common setup, client setup, IMC and load complete listeners in parallel
+ * <p>Forge runs every mod's construction, common setup, client setup, IMC and load complete listeners in parallel
  * (one task per mod on a thread pool). Many mods still register entity renderers, item properties, dispenser
  * behaviours, flammable blocks and the like straight into vanilla's static maps from those listeners, instead of
- * NeoForge's events or {@code enqueueWork}. Two such writes at the same moment corrupt the map: the crash seen on the
+ * Forge's events or {@code enqueueWork}. Two such writes at the same moment corrupt the map: the crash seen on the
  * the large test modpack pack was {@code ArrayIndexOutOfBoundsException: Index 1024 out of bounds for length 513} in
- * {@code Object2ObjectOpenHashMap.rehash} under {@code EntityRenderers.register}. NeoForge already made some of these
+ * {@code Object2ObjectOpenHashMap.rehash} under {@code EntityRenderers.register}. Forge already made some of these
  * maps safe (block entity renderers, render layers, argument types, key mappings); the rest are wrapped here.
  *
  * <p>Exact: each write runs unchanged, only never two at once; the result is the one some serial order of the same
@@ -57,6 +57,10 @@ public final class SetupLock {
     }
 
     private static final class Lock extends ReentrantLock {
+        String ownerName() {
+            Thread t = getOwner();
+            return t == null ? "none" : t.getName();
+        }
     }
 
     private static final Lock LOCK = new Lock();
@@ -69,7 +73,75 @@ public final class SetupLock {
     private SetupLock() {
     }
 
-    /** One line when NeoForge's last loading step is done (client and server). */
+    /**
+     * Before a guarded write. Returns whether this call holds the lock (then {@link #exit()} must follow in a finally).
+     * False when the feature is off or after a give-up: the write then runs as in vanilla.
+     */
+    public static boolean enter(Site site) {
+        if (!Feature.BOOT_SETUP_LOCK.on()) {
+            return false;
+        }
+        site.calls.incrementAndGet();
+        if (LOCK.tryLock()) {
+            return true;
+        }
+        site.waited.incrementAndGet();
+        long start = System.nanoTime();
+        boolean got = false;
+        try {
+            got = LOCK.tryLock(timeoutNs, TimeUnit.NANOSECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        long waited = System.nanoTime() - start;
+        WAIT_NS.addAndGet(waited);
+        MAX_WAIT_NS.accumulateAndGet(waited, Math::max);
+        if (!got) {
+            GAVE_UP.incrementAndGet();
+            Log.warn("Setup lock: " + site.label + " on " + Thread.currentThread().getName() + " waited "
+                    + TimeUnit.NANOSECONDS.toMillis(waited) + " ms for " + LOCK.ownerName() + ", running this write unguarded");
+        }
+        return got;
+    }
+
+    public static void exit() {
+        LOCK.unlock();
+    }
+
+    /** Whether the current thread is inside a guarded write (lab check of hook nesting). */
+    public static boolean heldByCurrentThread() {
+        return LOCK.isHeldByCurrentThread();
+    }
+
+    static void timeoutForTest(long ns) {
+        timeoutNs = ns;
+    }
+
+    static void resetForTest() {
+        for (Site s : Site.values()) {
+            s.calls.set(0);
+            s.waited.set(0);
+        }
+        WAIT_NS.set(0);
+        MAX_WAIT_NS.set(0);
+        GAVE_UP.set(0);
+        LOGGED.set(false);
+        timeoutNs = TimeUnit.SECONDS.toNanos(10);
+    }
+
+    static int calls(Site s) {
+        return s.calls.get();
+    }
+
+    static int waited(Site s) {
+        return s.waited.get();
+    }
+
+    static int gaveUp() {
+        return GAVE_UP.get();
+    }
+
+    /** One line when Forge's last loading step is done (client and server). */
     public static void loadingDone() {
         if (Feature.BOOT_SETUP_LOCK.on() && LOGGED.compareAndSet(false, true)) {
             Log.info(summary());

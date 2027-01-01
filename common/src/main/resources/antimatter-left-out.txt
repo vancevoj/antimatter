@@ -4,7 +4,6 @@ boot.mixinFast
 boot.mixinFixed
 boot.modOrder
 boot.parallel
-boot.setupLock
 boot.split
 events.compiled
 events.route
