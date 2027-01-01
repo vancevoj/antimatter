@@ -95,7 +95,10 @@ final class LandShape {
         int i = c * levels + k;
         double v = value[i];
         if (v == v) return v;
-        return value[i] = k >= levels - 1 ? -1 : density.at(x0 + c % n * wide, low + k * tall, z0 + c / n * wide);
+        // The game interpolates against the density just above the build limit.
+        // A fixed -1 flattens amplified peaks by most of a cell. Keep the top open.
+        v = density.at(x0 + c % n * wide, low + k * tall, z0 + c / n * wide);
+        return value[i] = k >= levels - 1 ? Math.min(-1e-12, v) : v;
     }
 
     /** From the top down in double steps. */
