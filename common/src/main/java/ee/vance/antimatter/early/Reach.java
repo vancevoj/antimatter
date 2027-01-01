@@ -25,8 +25,8 @@ public final class Reach {
     private final int[][] times;
     /** The work of the last seconds at the lowest steps, so that it means the same after a change: processor, graphics card. */
     private final double[][] base = new double[MEMORY][];
-    /** A setting that is {@link Ladder.Knob#slow} goes up at most once in so many seconds, and not within ten minutes after it was too much. */
-    static final int SLOW = 180, SLOW_FIRST = 600;
+    /** A setting that is {@link Ladder.Knob#slow} goes up at most once in so many seconds, and not within four minutes after it was too much. */
+    static final int SLOW = 60, SLOW_FIRST = 240;
     private final int[] moved;
     private int seconds, high, rest, quiet;
     private boolean stuck, urgent;
@@ -218,7 +218,7 @@ public final class Reach {
      * cost. Small gains are not worth it: only when there is much room or too little.
      */
     public boolean menu(double time, double room) {
-        if (load(time) == 0 || seconds < 15) return false;
+        if (load(time) == 0 || seconds < 5) return false;
         // One hard second, a flight into new land for example, does not decide: what counts is the load that comes again and again.
         double[] often = often();
         double now = Math.max(often[0] * ladder.work(at, 0), often[1] * ladder.work(at, 1)) / time;
