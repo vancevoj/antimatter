@@ -323,17 +323,57 @@ class LandTreeTest {
         assertEquals(LandTree.SPRUCE, LandColumn.tree(two));
         assertEquals(81, LandColumn.top(two));
         assertEquals(5, LandColumn.gap(two));
-        // A single trunk is not lost in columns of two blocks, a half is enough in columns of four, and beyond that the larger part counts.
+        // A single trunk is not lost in columns of two blocks, and a half is enough in columns of four.
         assertEquals(LandColumn.TREE, LandColumn.kind(LandColumn.merge(ground, trunk, ground, ground, 1)));
         assertEquals(LandColumn.TREE, LandColumn.kind(LandColumn.merge(ground, leaves, ground, leaves, 2)));
-        assertEquals(LandColumn.GROUND, LandColumn.kind(LandColumn.merge(ground, leaves, ground, leaves, 3)));
         // Trees do not lift the clearing beside them, and the ground among them is as high as it is.
-        long clearing = LandColumn.merge(ground, leaves, ground, ground, 3);
-        assertEquals(71, LandColumn.top(clearing));
-        assertNotEquals(LandColumn.rgb(ground), LandColumn.rgb(clearing), "a little darker for the trees in it");
+        assertEquals(71, LandColumn.top(LandColumn.merge(ground, ground, ground, ground, 3)));
         assertEquals(LandColumn.rgb(ground), LandColumn.rgb(LandColumn.merge(ground, leaves, ground, ground, 1)));
         assertEquals(63, LandColumn.top(LandColumn.merge(sea, sea, sea, LandColumn.tree(75, 63, 5, 0x283F28, 0, 7, false), 1)));
         assertFalse(LandColumn.trunk(LandColumn.merge(trunk, trunk, trunk, trunk, 3)));
+    }
+
+    /** Trees at the edge of an island 150 blocks up: over the ground beside it there is none of them, on a cliff of 30 blocks their crowns hang in the air. */
+    @Test
+    void noTowerBelowTreesAtAnEdge() {
+        int over = 0;
+        for (int high : new int[]{30, 150}) for (int level = 0; level < 3; level++) for (int z = 0; z < 400; z++) for (int x = -12; x < 0; x++) {
+            long c = LandTree.column(level, x << level, z << level, 70, (a, b) -> a >= 0 ? 70 + high : LandGround.NONE, .9, 8, LandTree.OAK, 0x305020);
+            if (c == 0) continue;
+            assertEquals(30, high);
+            assertTrue(LandColumn.gap(c) >= 30, "air down to the ground");
+            over++;
+        }
+        assertTrue(over > 100);
+    }
+
+    /** A light wood that was seen was a meadow from afar: most of four columns are no trees. */
+    @Test
+    void woodsKeepTheirDensity() {
+        for (double share : new double[]{.15, .3, .5, .8}) {
+            int n = 512;
+            double near = 0;
+            long[] c = new long[n * n];
+            for (int i = 0; i < c.length; i++) {
+                int ground = 70 + i % n / 9 % 5;
+                long tree = LandTree.column(0, i % n, i / n, ground, (x, z) -> ground, share, 7, LandTree.OAK, 0x305020);
+                c[i] = tree != 0 ? tree : LandColumn.of(LandColumn.GROUND, ground, ground, 0x55AA55, 0, true);
+            }
+            for (int level = 1; level < 7; level++) {
+                long[] up = new long[n * n / 4];
+                int trees = 0;
+                for (int i = 0; i < up.length; i++) {
+                    int at = i / (n / 2) * 2 * n + i % (n / 2) * 2;
+                    up[i] = LandColumn.merge(c[at], c[at + 1], c[at + n], c[at + n + 1], level);
+                    if (LandColumn.kind(up[i]) == LandColumn.TREE) trees++;
+                }
+                c = up;
+                n /= 2;
+                // Up to columns of four blocks no single tree is lost, so there are a few more. From there on it stays as it is.
+                if (level == 2) near = (double) trees / up.length;
+                if (level > 2) assertEquals(near, (double) trees / up.length, .1, "level " + level);
+            }
+        }
     }
 
     /** Wide columns have pillars, and say how thick the crown on them is: below it they are dark. */

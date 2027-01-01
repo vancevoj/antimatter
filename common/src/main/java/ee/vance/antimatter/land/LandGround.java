@@ -37,6 +37,19 @@ public interface LandGround {
 
     Climate climate(int x, int y, int z);
 
+    /**
+     * How the game shapes its terrain: how dense it is at the corners of cells so many blocks wide and tall, and straight lines between them.
+     *
+     * @param low the world's lowest block, {@code high}: above the highest
+     */
+    record Solid(LandSeed.Density density, int wide, int tall, int low, int high) {
+    }
+
+    /** With it land is worked out with everything that hangs in the air ({@link LandShape}). Null: this world only tells heights. */
+    default Solid solid() {
+        return null;
+    }
+
     /** The first block above still water. */
     int sea();
 }

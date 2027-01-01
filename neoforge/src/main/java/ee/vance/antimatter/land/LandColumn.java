@@ -75,6 +75,46 @@ public final class LandColumn {
         return (int) c & 7 | (int) (c >>> 16 & 7) << 3 | ((c & TRUNK) != 0 ? 64 : 0);
     }
 
+    /** How little light of the sky comes to the ground below something that hangs in the air: 0 nearly all of it, 3 none. In two bits of its colour nobody sees. */
+    static int dim(long c) {
+        return (int) (c >> 8) & 3;
+    }
+
+    static long dim(long c, int dim) {
+        return kind(c) == TREE || floating(c) ? c : c & ~(3L << 8) | (long) dim << 8;
+    }
+
+    /** From the game's light of the sky, 0 to 15. */
+    static int dimmed(int sky) {
+        return sky > 13 ? 0 : sky > 10 ? 1 : sky > 6 ? 2 : 3;
+    }
+
+    /** The height of the lower side of what floats. */
+    static int under(long c) {
+        return top(c) - thick(c);
+    }
+
+    /** What floats, as ground that stands. */
+    static long grounded(long c) {
+        int top = height(top(c));
+        return c & ~((long) HEIGHT << 37 | SHAPED | TRUNK | 7 | 7 << 16) | (long) rgb(c) & 0xFFFFFF | (long) top << 37;
+    }
+
+    /** Ground at another height. */
+    static long at(long c, int top) {
+        return c & ~((long) HEIGHT << 24 | (long) HEIGHT << 37) | (long) height(top) << 24 | (long) height(top) << 37;
+    }
+
+    /** A tree or water over ground at another height. */
+    static long at(long c, int top, int ground) {
+        return c & ~((long) HEIGHT << 24 | (long) HEIGHT << 37) | (long) height(Math.max(top, ground + 1)) << 24 | (long) height(ground) << 37;
+    }
+
+    /** What floats, with the leaves of the tree on it: from far away nobody sees more of it. */
+    static long leafy(long c, long tree) {
+        return floating(of(GROUND, top(tree), 0, capped(tree) ? LandPaint.SNOW : rgb(tree), light(c), grassy(c)) | c & SEEN, ground(c), top(tree) - under(c));
+    }
+
     /** How much air is between the heights of two things that float, below 0 where they have blocks at the same height. */
     static int apart(long a, long b) {
         return Math.max(top(a) - thick(a) - top(b), top(b) - thick(b) - top(a));
@@ -175,6 +215,11 @@ public final class LandColumn {
         return ((int) (c >>> 37) & HEIGHT) - LOW;
     }
 
+    /** The height of what it stands on: the ground below a tree, the surface of water. */
+    static int base(long c) {
+        return kind(c) == TREE ? ground(c) : top(c);
+    }
+
     public static int light(long c) {
         return (int) (c >>> 50) & 15;
     }
@@ -195,18 +240,16 @@ public final class LandColumn {
         return c | SEEN;
     }
 
-    /** Computed, with the colour or the trees of its biome. Water and nothing look the same whoever has seen the biome. */
-    static boolean painted(long c) {
-        int kind = kind(c);
-        return (kind == GROUND || kind == TREE) && !seen(c);
-    }
-
     public static boolean guessed(long c) {
         return (c & GUESSED) != 0;
     }
 
     static long markGuessed(long c) {
         return c | GUESSED;
+    }
+
+    static long sure(long c) {
+        return c & ~GUESSED;
     }
 
     /** What a column looks like, whatever its height. */
@@ -255,6 +298,47 @@ public final class LandColumn {
     }
 
     /**
+     * Whether a wide column is wood. If it took most of the four, every light wood would be a meadow from afar, and with half of them every wood would grow. So it is one as often as its
+     * share of trees says, by a number made of the four: a wood keeps its density at every distance.
+     */
+    private static boolean wood(long a, long b, long c, long d, int trees, int all) {
+        if (trees == 0 || trees == all) return trees > 0;
+        long h = (a ^ Long.rotateLeft(b, 17) ^ Long.rotateLeft(c, 31) ^ Long.rotateLeft(d, 47)) * 0x9E3779B97F4A7C15L;
+        h = (h ^ h >>> 32) * 0xD6E8FEB86659FD93L;
+        return (h >>> 40) * 0x1p-24 * all < trees;
+    }
+
+    /** What is so many columns high and one wide is an edge, not a slope. */
+    private static final int EDGE = 3;
+
+    /**
+     * Where an edge goes through the four. A mean height would put a step into the middle of every cliff, at a height where nothing is. So the column is as high as most of
+     * the four are, and of two and two as the higher ones. 0: no edge. Above 0: only what is at least as high counts, below 0: only what is lower. Counted from the lowest height there is.
+     */
+    private static int cliff(long a, long b, long c, long d, int level) {
+        int low = Integer.MAX_VALUE, high = 0, known = 0;
+        for (int i = 0; i < 4; i++) {
+            long v = i == 0 ? a : i == 1 ? b : i == 2 ? c : d;
+            if (!solid(v) || floating(v)) continue;
+            int y = base(v) + LOW;
+            low = Math.min(low, y);
+            high = Math.max(high, y);
+            known++;
+        }
+        if (known < 2 || high - low <= EDGE << level) return 0;
+        int middle = low + high + 1 >> 1, upper = 0;
+        for (int i = 0; i < 4; i++) {
+            long v = i == 0 ? a : i == 1 ? b : i == 2 ? c : d;
+            if (solid(v) && !floating(v) && base(v) + LOW >= middle) upper++;
+        }
+        return upper * 2 >= known ? middle : -middle;
+    }
+
+    private static boolean beyond(long v, int cliff) {
+        return cliff > 0 ? base(v) + LOW < cliff : base(v) + LOW >= -cliff;
+    }
+
+    /**
      * Four columns as one of twice the size. The height is the mean of those that are there, rounded up, so hills keep
      * their outline; ground counts below a tree too, so no wood lifts its clearings. The kind is the one most of them have, the colour the mean of that kind.
      * Where half of it is trees it is one, as a single tree covers little more than one column of level 2 and would often be lost on the way there.
@@ -267,6 +351,7 @@ public final class LandColumn {
         if (a == b && b == c && c == d) return level <= TRUNKS || !trunk(a) ? a : a & ~TRUNK;
         int known = 0, seen = 0, solid = 0, floor = 0, ground = 0, light = 0, grassy = 0, trunks = 0, floats = 0, grounds = 0;
         long afloat = floats(a, b, c, d, level);
+        int cliff = cliff(a, b, c, d, level);
         int[] votes = new int[5];
         for (int i = 0; i < 4; i++) {
             long v = i == 0 ? a : i == 1 ? b : i == 2 ? c : d;
@@ -279,6 +364,7 @@ public final class LandColumn {
                 if (together(v, afloat, level)) floats++;
                 continue;
             }
+            if (cliff != 0 && beyond(v, cliff)) continue;
             votes[kind(v)]++;
             grounds++;
             floor += kind(v) == TREE ? ground(v) : top(v);
@@ -292,12 +378,13 @@ public final class LandColumn {
         boolean floating = floats > 0 && (floats * 2 > solid || floats * 2 == solid && level <= FLOATS || grounds == 0);
         if (!floating) for (int k = WATER; k <= TREE; k++) if (votes[k] > votes[kind]) kind = k;
         if (floating) trunks = 0;
+        else if (level > LandTree.SINGLE && kind != WATER) kind = wood(a, b, c, d, votes[TREE], grounds) ? TREE : GROUND;
         else if (trunks > 0 && level <= TRUNKS || votes[TREE] * 2 >= grounds && level <= LandTree.SINGLE) kind = TREE;
         double r = 0, g = 0, bl = 0;
         int n = 0, bed = 0, capped = 0, top = 0, bottom = 0, shaped = 0, tree = 0;
         for (int i = 0; i < 4; i++) {
             long v = i == 0 ? a : i == 1 ? b : i == 2 ? c : d;
-            if (kind(v) != kind || floating(v) != floating || floating && !together(v, afloat, level)) continue;
+            if (kind(v) != kind || floating(v) != floating || floating && !together(v, afloat, level) || !floating && cliff != 0 && beyond(v, cliff)) continue;
             if (capped(v)) capped++;
             int rgb = rgb(v);
             r += square(rgb >> 16);
@@ -332,11 +419,6 @@ public final class LandColumn {
             // With a tree on it (LandReader) it is green, but no earth lies below its leaves.
             out = floating(of(GROUND, top, 0, rgb, light, grassy == n) | (long) bed << 59, Math.floorDiv(floor, grounds == 0 ? n : grounds), top - Math.floorDiv(bottom, n));
         } else {
-            // Trees that are too few to be seen as such still make their ground a little darker.
-            if (level > LandTree.SINGLE && kind == GROUND) for (int i = 0; i < 4; i++) {
-                long v = i == 0 ? a : i == 1 ? b : i == 2 ? c : d;
-                if (kind(v) == TREE) rgb = LandPaint.mix(rgb, capped(v) ? LandPaint.mix(rgb(v), LandPaint.SNOW, .5) : rgb(v), .15);
-            }
             out = of(kind, Math.ceilDiv(floor, grounds), Math.floorDiv(ground, grounds), rgb, light, grassy * 2 >= n && grassy > 0) | (long) bed << 59;
         }
         return seen * 2 >= known ? markSeen(out) : out;

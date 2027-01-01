@@ -32,7 +32,7 @@ class LandFloatTest {
     }
 
     /** One chunk of grass on stone, and what a test puts there. */
-    private static final class World implements LandReader.Source {
+    private static class World implements LandReader.Source {
         final Map<Long, BlockState> blocks = new HashMap<>();
         BlockState unknown;
         int asked;
@@ -83,6 +83,13 @@ class LandFloatTest {
         assertEquals(List.of(top, thick, ground), List.of(LandColumn.top(v), LandColumn.thick(v), LandColumn.ground(v)));
     }
 
+    /** All floors of a column, from above: "top-under" for what hangs, the height of the surface for what stands. */
+    private static String floors(long[] c, int i) {
+        StringBuilder b = new StringBuilder();
+        for (int at = i; at < c.length && c[at] != 0; at += 256) b.append(at > i ? " " : "").append(LandColumn.top(c[at])).append(LandColumn.floating(c[at]) ? "-" + LandColumn.under(c[at]) : "");
+        return b.toString();
+    }
+
     private static void stands(long v, int top) {
         assertEquals(LandColumn.GROUND, LandColumn.kind(v));
         assertFalse(LandColumn.floating(v));
@@ -103,7 +110,7 @@ class LandFloatTest {
     @Test
     void theMiddleOfALargeIslandHangsToo() {
         long[] c = new World().box(0, 15, 100, 130, 0, 15, Blocks.STONE).read();
-        for (long v : c) floats(v, 131, 31, GRASS);
+        for (int i = 0; i < 256; i++) assertEquals("131-100 70", floors(c, i));
         // And one with a hill on it.
         c = new World().box(0, 15, 100, 130, 0, 15, Blocks.STONE).box(4, 11, 131, 150, 4, 11, Blocks.STONE).read();
         floats(c[8 << 4 | 8], 151, 51, GRASS);
@@ -119,22 +126,52 @@ class LandFloatTest {
         // A hill with a cave that is not seen from anywhere above, and a room lower than nine blocks.
         c = new World().box(4, 11, GRASS, 100, 4, 11, Blocks.STONE).box(6, 9, GRASS, GRASS + 7, 6, 9, Blocks.AIR).read();
         for (int z = 4; z < 12; z++) for (int x = 4; x < 12; x++) stands(c[z << 4 | x], 101);
-        // A hill on a high plain with a cave that opens to one side, trees on it, and an overhang: they lean on the ground.
-        World w = new World().box(3, 12, GRASS, 95, 3, 12, Blocks.STONE).box(5, 12, GRASS, GRASS + 14, 6, 9, Blocks.AIR).box(6, 8, 98, 101, 6, 8, Blocks.OAK_LEAVES).box(7, 7, 96, 99, 7, 7, Blocks.OAK_LOG);
-        c = w.read();
-        for (int z = 3; z < 13; z++) for (int x = 3; x < 13; x++) assertFalse(LandColumn.floating(c[z << 4 | x]));
-        assertTrue(LandColumn.trunk(c[7 << 4 | 7]), "the tree above the cave is one");
-        assertEquals(96, LandColumn.ground(c[7 << 4 | 7]));
-        c = new World().box(0, 5, GRASS, 110, 0, 15, Blocks.STONE).box(6, 10, 100, 110, 0, 15, Blocks.STONE).read();
-        for (long v : c) assertFalse(LandColumn.floating(v));
         // The thin crust above a cave on a steep slope: every column looks over the next one, but no air is seen below any of them.
-        w = new World();
+        World w = new World();
         for (int x = 0; x < 16; x++) w.box(x, x, GRASS, GRASS + 5 + 3 * x, 0, 15, Blocks.STONE).box(x, x, 30, GRASS + 3 + 3 * x, 2, 13, Blocks.AIR);
         c = w.read();
         for (int i = 0; i < 256; i++) assertFalse(LandColumn.floating(c[i]));
-        // More than a column can tell.
+    }
+
+    /** What leans on a cliff hangs as well: an overhang, a shelf, an arch, the mouth of a cave. They were pillars once, and amplified worlds were full of walls. */
+    @Test
+    void overhangsHaveTheGroundBelowThem() {
+        long[] c = new World().box(0, 5, GRASS, 110, 0, 15, Blocks.STONE).box(6, 10, 100, 110, 0, 15, Blocks.STONE).read();
+        for (int i = 0; i < 256; i++) assertEquals((i & 15) < 6 ? "111" : (i & 15) < 11 ? "111-100 70" : "70", floors(c, i));
+        // Two shelves above each other.
+        c = new World().box(0, 5, GRASS, 110, 0, 15, Blocks.STONE).box(6, 10, 100, 110, 0, 15, Blocks.STONE).box(6, 12, 80, 84, 0, 15, Blocks.STONE).read();
+        for (int i = 0; i < 256; i++) assertEquals((i & 15) < 6 ? "111" : (i & 15) < 11 ? "111-100 85-80 70" : (i & 15) < 13 ? "85-80 70" : "70", floors(c, i));
+        // A hill with a cave that opens to one side, and a tree above it.
+        c = new World().box(3, 12, GRASS, 95, 3, 12, Blocks.STONE).box(5, 12, GRASS, GRASS + 14, 6, 9, Blocks.AIR).box(6, 8, 98, 101, 6, 8, Blocks.OAK_LEAVES).box(7, 7, 96, 99, 7, 7, Blocks.OAK_LOG).read();
+        assertEquals("96-85 70", floors(c, 9 << 4 | 10));
+        assertEquals("102 96-85 70", floors(c, 7 << 4 | 7));
+        assertEquals("96", floors(c, 4 << 4 | 7));
+        assertTrue(LandColumn.trunk(c[7 << 4 | 7]), "the tree above the cave is one");
+        assertEquals(96, LandColumn.ground(c[7 << 4 | 7]));
+        // An arch thicker than one floor can say.
         c = new World().box(0, 7, 100, 299, 0, 15, Blocks.STONE).read();
-        stands(c[0], 300);
+        assertEquals("300-173 173-100 70", floors(c, 0));
+        // The sky shines into a room that is open to the next chunk only.
+        World w = new World() {
+            @Override
+            public int sky(int x, int y, int z) {
+                return y > 30 && y < 50 ? Math.max(0, x - 4) : 0;
+            }
+        };
+        w.box(0, 15, 30, 50, 0, 15, Blocks.AIR);
+        assertEquals("70", floors(w.read(), 0), "nothing around is lower than it, so nobody can look in");
+        c = new World() {
+            @Override
+            public int sky(int x, int y, int z) {
+                return y > 30 && y < 50 ? Math.max(0, x - 4) : 0;
+            }
+
+            @Override
+            public int lowest() {
+                return 31;
+            }
+        }.box(0, 15, 30, 50, 0, 15, Blocks.AIR).read();
+        assertEquals("70-51 30", floors(c, 0));
     }
 
     /** One that is tied to the ground with a tower or a chain still floats, and so does a bridge between two cliffs. */
@@ -161,9 +198,9 @@ class LandFloatTest {
     @Test
     void anIslandAboveAnIslandHasTheGroundBelowIt() {
         long[] c = new World().box(0, 7, 100, 110, 0, 7, Blocks.STONE).box(0, 7, 200, 210, 0, 7, Blocks.STONE).read();
-        floats(c[0], 211, 11, GRASS);
+        assertEquals("211-200 111-100 70", floors(c, 0));
         c = new World().box(2, 13, 100, 110, 2, 13, Blocks.STONE).box(5, 8, 200, 210, 5, 8, Blocks.STONE).read();
-        floats(c[6 << 4 | 6], 211, 11, GRASS);
+        assertEquals("211-200 111-100 70", floors(c, 6 << 4 | 6));
         floats(c[3 << 4 | 3], 111, 11, GRASS);
         // A hill with a cave below it: the hill is the ground, not the floor of the cave.
         c = new World().box(0, 15, GRASS, 95, 0, 15, Blocks.STONE).box(2, 12, 40, 80, 2, 12, Blocks.AIR).box(3, 11, 150, 160, 3, 11, Blocks.STONE).read();
@@ -178,12 +215,13 @@ class LandFloatTest {
         for (int z = 2; z < 14; z++) for (int x = 2; x < 14; x++) floats(c[z << 4 | x], 146, 26, GRASS);
     }
 
-    /** There is no room for a tree and an island in one number: the crown stands on it like a bush. */
+    /** A tree on an island is a tree, with the island below it and the ground below that. */
     @Test
     void whatGrowsOnAnIslandHangsWithIt() {
         long[] c = new World().box(0, 7, 100, 110, 0, 15, Blocks.STONE).box(3, 5, 113, 116, 3, 5, Blocks.OAK_LEAVES).box(4, 4, 111, 114, 4, 4, Blocks.OAK_LOG)
                 .box(12, 14, 73, 76, 12, 14, Blocks.OAK_LEAVES).box(13, 13, 70, 74, 13, 13, Blocks.OAK_LOG).read();
-        for (int z = 3; z <= 5; z++) for (int x = 3; x <= 5; x++) floats(c[z << 4 | x], 117, 17, GRASS);
+        for (int z = 3; z <= 5; z++) for (int x = 3; x <= 5; x++) assertEquals("117 111-100 70", floors(c, z << 4 | x));
+        assertTrue(LandColumn.trunk(c[4 << 4 | 4]));
         assertEquals(0x283F28 & 0xF8FEF8, LandColumn.rgb(c[4 << 4 | 4]) & 0xF8FEF8);
         // A tree on the ground beside it is one as before.
         assertTrue(LandColumn.trunk(c[13 << 4 | 13]));
@@ -315,6 +353,78 @@ class LandFloatTest {
             }
         }
         assertTrue(hanging > 5000);
+    }
+
+    /** A cliff stays one at every level. Its mean height would be a step in the middle of it, where nothing is. */
+    @Test
+    void cliffsStayCliffs() {
+        long high = LandColumn.of(LandColumn.GROUND, 160, 160, 0x808080, 0, false), low = LandColumn.of(LandColumn.GROUND, 70, 70, 0x55AA55, 0, true);
+        for (int level = 1; level < 5; level++) {
+            stands(LandColumn.merge(high, high, low, low, level), 160);
+            stands(LandColumn.merge(high, low, low, low, level), 70);
+            stands(LandColumn.merge(high, high, high, low, level), 160);
+            assertEquals(LandColumn.rgb(low), LandColumn.rgb(LandColumn.merge(high, low, low, low, level)), "and every part has its own colour");
+        }
+        // A slope is one.
+        long[] s = new long[4];
+        for (int i = 0; i < 4; i++) s[i] = LandColumn.of(LandColumn.GROUND, 70 + 2 * i, 70 + 2 * i, 0x808080, 0, false);
+        stands(LandColumn.merge(s[0], s[1], s[2], s[3], 2), 73);
+    }
+
+    /** An overhang at every level: the slab beside its cliff is joined to it, and the ground below stays where it is, at its own height and in its own colour. */
+    @Test
+    void overhangsAreMergedWithTheGroundBelowThem() {
+        long cliff = LandColumn.of(LandColumn.GROUND, 160, 160, 0x808080, 0, false), slab = LandColumn.floating(cliff, 70, 20), low = LandColumn.dim(LandColumn.of(LandColumn.GROUND, 70, 70, 0x55A854, 0, true), 2);
+        long tree = LandColumn.tree(168, 160, 3, 0x283F28, 0, LandTree.OAK, false);
+        LandStack s = new LandStack();
+        for (int level = 1; level < 4; level++) {
+            // Two of the cliff, two of its overhang: solid at the height of the slab everywhere, and below it half of it.
+            long[] c = {cliff, slab, cliff, slab, 0, low, 0, low};
+            assertEquals(1, s.merge(c, 4, 0, 1, 2, 3, level), "of two and two the cliff");
+            stands(s.out[0], 160);
+            c = new long[]{slab, slab, slab, cliff, low, low, low, 0};
+            assertEquals(2, s.merge(c, 4, 0, 1, 2, 3, level));
+            floats(s.out[0], 160, 20, 70);
+            stands(s.out[1], 70);
+            assertEquals(2, LandColumn.dim(s.out[1]));
+            assertEquals(LandColumn.rgb(low) & 0xFCFCFC, LandColumn.rgb(s.out[1]) & 0xFCFCFC);
+            // With a tree on it. Close by that is one of its own, farther away it makes the slab green.
+            c = new long[]{tree, tree, tree, slab, slab, slab, slab, low, low, low, low, 0};
+            assertEquals(level <= LandMesher.SHAPES ? 3 : 2, s.merge(c, 4, 0, 1, 2, 3, level));
+            assertEquals(140, LandColumn.under(s.out[level <= LandMesher.SHAPES ? 1 : 0]));
+            // Two above each other stay two.
+            long upper = LandColumn.floating(LandColumn.at(cliff, 260), 160, 10);
+            c = new long[]{upper, upper, upper, upper, slab, slab, slab, slab, low, low, low, low};
+            assertEquals(3, s.merge(c, 4, 0, 1, 2, 3, level));
+            floats(s.out[0], 260, 10, 160);
+            floats(s.out[1], 160, 20, 70);
+            stands(s.out[2], 70);
+        }
+    }
+
+    /** What is below hanging land is kept on disk, behind what older versions read. */
+    @Test
+    void allFloorsAreKept(@org.junit.jupiter.api.io.TempDir java.nio.file.Path folder) {
+        long[] c = new long[3 * LandKey.COLUMNS];
+        for (int i = 0; i < LandKey.COLUMNS; i++) {
+            c[i] = LandColumn.markSeen(LandColumn.floating(LandColumn.of(LandColumn.GROUND, 200 + i % 7, 0, 0x808080, 0, false), 130, 12));
+            c[LandKey.COLUMNS + i] = i % 3 == 0 ? 0 : LandColumn.markSeen(LandColumn.floating(LandColumn.of(LandColumn.GROUND, 130, 0, 0x808080, 0, false), 70, 12));
+            c[2 * LandKey.COLUMNS + i] = i % 3 == 0 ? 0 : LandColumn.markSeen(LandColumn.of(LandColumn.GROUND, 70, 70, 0x55AA55, 0, true));
+        }
+        long a = LandKey.of(0, 3, -4), b = LandKey.of(0, 4, -4);
+        long[] plain = new long[LandKey.COLUMNS];
+        Arrays.fill(plain, LandColumn.of(LandColumn.GROUND, 70, 70, 0x55AA55, 0, true));
+        LandFiles files = new LandFiles(folder, true);
+        files.write(a, c);
+        files.write(b, plain);
+        files.save();
+        LandFiles again = new LandFiles(folder, true);
+        org.junit.jupiter.api.Assertions.assertArrayEquals(c, again.read(a));
+        org.junit.jupiter.api.Assertions.assertArrayEquals(plain, again.read(b));
+        // Rewritten without anything in the air, nothing is left of it.
+        again.write(a, plain);
+        again.save();
+        org.junit.jupiter.api.Assertions.assertArrayEquals(plain, new LandFiles(folder, true).read(a));
     }
 
     /** What is seen from below is not grass, and a shader pack gets the same faces. */

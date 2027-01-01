@@ -82,6 +82,8 @@ final class LandTree {
                 if (!here && t > 1) continue;
                 int foot = around.at((int) Math.floor(cx), (int) Math.floor(cz));
                 if (foot == LandGround.NONE) continue;
+                // At the edge of an island a crown reaches over ground far below. So much air nobody can write down, and it would be a green tower.
+                if (foot + air(tree, whole) - ground > LandColumn.MOST_GAP) continue;
                 int top = foot + Math.max(2, top(tree, whole, here ? 0 : t));
                 trunk |= here;
                 if (top <= best) continue;
@@ -136,11 +138,11 @@ final class LandTree {
      */
     static void grow(int level, long[] c) {
         int first = 0;
-        while (first < c.length && !bare(c[first])) first++;
-        if (first == c.length) return;
+        while (first < LandKey.COLUMNS && !bare(c[first])) first++; // what is below land in the air was never stored without a shape
+        if (first == LandKey.COLUMNS) return;
         int n = LandKey.SIZE, reach = level == 0 ? 2 : 1;
         long[] old = c.clone();
-        for (int at = first; at < c.length; at++) {
+        for (int at = first; at < LandKey.COLUMNS; at++) {
             long v = old[at];
             if (!bare(v)) continue;
             int x = at % n, z = at / n, top = LandColumn.top(v), highest = top, tree = coloured(LandColumn.rgb(v));

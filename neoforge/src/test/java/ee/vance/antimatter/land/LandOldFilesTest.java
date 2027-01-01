@@ -68,11 +68,12 @@ class LandOldFilesTest {
         assertArrayEquals(c, new LandFiles(folder, true).read(key), "this version's own land stays as it is");
         Path file = files(folder).getFirst();
         byte[] all = Files.readAllBytes(file);
-        assertEquals(0x414D5034, java.nio.ByteBuffer.wrap(all).getInt(all.length - 36));
-        all[all.length - 33] = 0x31;
+        int marks = all.length - 36 - 4 - 256 * 4; // behind them what is below land in the air: nothing
+        assertEquals(0x414D5035, java.nio.ByteBuffer.wrap(all).getInt(marks));
+        all[marks + 3] = 0x31;
         Files.write(file, all);
         long[] old = new LandFiles(folder, true).read(key);
-        for (int i = 0; i < old.length; i++) assertEquals(i == 7 ? seen : LandColumn.markGuessed(TREE), old[i]);
+        for (int i = 0; i < old.length; i++) assertEquals(LandColumn.markGuessed(i == 7 ? seen : TREE), old[i]);
     }
 
     /** Reads a file as versions 0.5.6 to 0.5.14 do: 256 pieces, and what stands behind them is not looked at. */
@@ -106,10 +107,6 @@ class LandOldFilesTest {
         }
     }
 
-    private static boolean land(long c) {
-        return LandColumn.kind(c) == LandColumn.GROUND || LandColumn.kind(c) == LandColumn.TREE;
-    }
-
     /** The same column. A tree has been given a shape, for which its colour has made a little room. */
     private static void assertSame(long old, long c) {
         if (LandColumn.kind(old) != LandColumn.TREE || !LandColumn.shaped(c)) {
@@ -124,12 +121,12 @@ class LandOldFilesTest {
         for (int s = 0; s < 24; s += 8) assertEquals(LandColumn.rgb(old) >> s & 255, LandColumn.rgb(c) >> s & 255, 4);
     }
 
-    /** What this version makes of a file without marks: what was seen and water as they were, all other land marked. */
+    /** What this version makes of a file without marks: everything as it was, and marked: it is looked at once more. */
     private static void assertUnmarked(Map<Long, long[]> was, LandFiles files) {
         was.forEach((key, old) -> {
             long[] c = files.read(key);
             for (int i = 0; i < c.length; i++) {
-                assertEquals(land(old[i]) && !LandColumn.seen(old[i]), LandColumn.guessed(c[i]));
+                assertEquals(old[i] != 0, LandColumn.guessed(c[i]));
                 assertEquals(LandColumn.look(old[i]), LandColumn.look(c[i]));
                 assertEquals(LandColumn.seen(old[i]), LandColumn.seen(c[i]));
             }
@@ -172,10 +169,10 @@ class LandOldFilesTest {
                             assertSame(old[i], c[i]); // what the player has seen is never painted over
                             assertTrue(LandColumn.seen(c[i]));
                             seen++;
-                        } else if (land(old[i])) {
+                        } else if (old[i] != 0) {
                             assertEquals(TREE, c[i]);
                             computed++;
-                        } else if (old[i] != 0) assertEquals(old[i], c[i]);
+                        }
                     }
                 }
                 // It writes something of its own without marks, and that counts as painted by it again.
@@ -239,8 +236,9 @@ class LandOldFilesTest {
         assertTrue(marked.length > 36);
         // Cut anywhere in the marks: the pieces in front of them are whole.
         Map<Long, long[]> now = oldRead(file);
+        int below = 4 + 256 * 4;
         for (int cut : new int[]{1, 8, 33, 35, 36}) {
-            Files.write(file, Arrays.copyOf(marked, marked.length - cut));
+            Files.write(file, Arrays.copyOf(marked, marked.length - below - cut));
             assertUnmarked(now, new LandFiles(folder, true));
         }
         List<Long> keys = new ArrayList<>(now.keySet());

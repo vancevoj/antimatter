@@ -69,7 +69,7 @@ class LandReaderTest {
         long[] chunk() {
             long[] c = new long[256];
             for (int i = 0; i < 256; i++) c[i] = read(i & 15, i >> 4);
-            LandReader.trunks(c);
+            LandReader.trunks(c, 0);
             return c;
         }
     }

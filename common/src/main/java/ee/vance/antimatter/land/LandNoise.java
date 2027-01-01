@@ -95,6 +95,7 @@ final class LandNoise implements LandGround {
     private final Here here = new Here();
     private final DensityFunction solid, shape;
     private final boolean rough;
+    private final Solid terrain;
     private final BiomeSource biomes;
     private final net.minecraft.world.level.biome.Climate.Sampler climate;
     private final int low, high, sea;
@@ -113,6 +114,13 @@ final class LandNoise implements LandGround {
         high = low + generator.getGenDepth();
         sea = generator.getSeaLevel();
         rough = LandGround.agree(this, this::shape, low, high);
+        var cells = generator.generatorSettings().value().noiseSettings();
+        terrain = new Solid(this::at, cells.getCellWidth(), cells.getCellHeight(), low, high);
+    }
+
+    @Override
+    public Solid solid() {
+        return terrain;
     }
 
     private static DensityFunction remembering(DensityFunction f) {

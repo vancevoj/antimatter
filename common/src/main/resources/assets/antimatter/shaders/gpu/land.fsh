@@ -95,6 +95,10 @@ vec4 land() {
         vec3 rim = vec3(float((told.y >> 16u) & 31u), float((told.y >> 21u) & 31u), float((told.y >> 26u) & 31u)) / 31.0;
         vec3 body = color;
         color = layers ? mix(rim, body, skin == 17 ? 0.3 : skin == 28 ? 0.85 : 0.8) : body;
+        // Grass and snow hang over the uppermost block only. On a high wall there is none of it below, as long as a block is larger than a pixel. The inner edges of the steps are dark.
+        float sharp = layers && skin != 17 ? 1.0 - linear(d * LandPart.w, 0.35, 1.0) : 0.0;
+        bool first = ((int((told.y >> 9u) & 127u) - 1 - int(floor(place.y + LandPart.y)) - LandBlock.y) & 127) == 0;
+        color = mix(color, first ? color * 0.92 : body * 0.84, sharp);
         // The pictures of the ground, for whoever wants to see more than colours, as long as a block is some pixels wide.
         float close = LandGame.z * smoothstep(2.0, 6.0, 1.0 / (d * LandPart.w));
         if (close > 0.0) {

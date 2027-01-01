@@ -48,13 +48,49 @@ public final class LandMesher {
     /** Water is never deeper than this for whoever can look into it (a shader pack): no light of the sky comes further down ({@link #light}). */
     static final int DEEP = 15;
 
-    /** Of all columns with their rim, as they are drawn: the ground (below trees too), its height, and from where to where a crown goes; {@link #NONE}: there is none. */
+    /** Of all columns with their rim, as they are drawn: the ground (below trees and islands too), its height, and that of the highest thing over it; {@link #NONE}: there is none. */
     private final long[] floors = new long[RIM * RIM];
-    private final int[] floorTop = new int[RIM * RIM], crownTop = new int[RIM * RIM], crownLow = new int[RIM * RIM], highest = new int[RIM * RIM];
+    private final int[] floorTop = new int[RIM * RIM], highest = new int[RIM * RIM];
     private static final int NONE = Integer.MIN_VALUE;
+    /** Of ground below something in the air: how dark it is there ({@link LandColumn#dim}) and one more, 0: nothing is above it. And from which height on downwards. */
+    private final byte[] dark = new byte[RIM * RIM];
+    private final int[] roof = new int[RIM * RIM];
+    /** So bright things are down there: the game's own brightness with 12, 9 and 4 of 15. */
+    private static final double[] DIM = {1, .96, .72, .46, .2};
 
     /**
-     * @param c the columns with a rim of one column of the neighbours around them, 34 by 34, x running fastest
+     * Things in the air, at most one in every column: from where to where each goes, what its sides and its top are, and how high the thing below it is. A column with several
+     * floors ({@link LandStack}) has them in several of these. What goes on in the next column is in the same one, so no walls are made between the two.
+     */
+    private static final class Aloft {
+        final int[] top = new int[RIM * RIM], low = new int[RIM * RIM], floor = new int[RIM * RIM];
+        final long[] what = new long[RIM * RIM], face = new long[RIM * RIM];
+        /** How dark it is below it, and whether something else hangs over it. */
+        final byte[] dim = new byte[RIM * RIM];
+        final boolean[] under = new boolean[RIM * RIM];
+        boolean any;
+
+        void put(int at, int from, int to, int stands, long is, long looks) {
+            top[at] = to;
+            low[at] = from;
+            floor[at] = stands;
+            what[at] = is;
+            face[at] = looks;
+            any = true;
+        }
+
+        /** How many blocks it has in common with what goes from {@code from} to {@code to}, in another column. */
+        int common(int at, int from, int to) {
+            return top[at] == NONE ? 0 : Math.min(top[at], to) - Math.max(low[at], from);
+        }
+    }
+
+    /** Trees on the ground, what floats, and trees on that. */
+    private static final int WOOD = 0, SLABS = 1, GROVES = 4;
+    private final Aloft[] aloft = {new Aloft(), new Aloft(), new Aloft(), new Aloft(), new Aloft()};
+
+    /**
+     * @param c the columns with a rim of one column of the neighbours around them, 34 by 34, x running fastest, and as many floors below them as there are ({@link LandStack})
      */
     public Mesh mesh(long key, long[] c) {
         int level = LandKey.level(key), cell = 1 << level;
@@ -65,14 +101,14 @@ public final class LandMesher {
         boolean crowns = floors(c, level);
         long[] f = crowns ? floors : c;
         int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
-        if (!crowns) for (int i = 0; i < c.length; i++) highest[i] = floorTop[i] = LandColumn.solid(c[i]) ? height(c[i], level) : NONE;
+        if (!crowns) for (int i = 0; i < RIM * RIM; i++) highest[i] = floorTop[i] = LandColumn.solid(c[i]) ? height(c[i], level) : NONE;
         for (int z = 0; z < N; z++) {
             for (int x = 0; x < N; x++) {
                 int at = (z + 1) * RIM + x + 1;
                 long v = f[at];
                 boolean solid = LandColumn.solid(v);
                 // Leaves that lie on the ground hide it.
-                looks[z * N + x] = !solid || crowns && crownTop[at] != NONE && crownLow[at] <= floorTop[at] ? 0 : look(v, LandColumn.rgb(v));
+                looks[z * N + x] = !solid || crowns && lies(at) ? 0 : look(v, crowns && dark[at] > 0 ? LandPaint.scale(LandColumn.rgb(v), DIM[dark[at]]) : LandColumn.rgb(v));
                 int top = heights[z * N + x] = floorTop[at];
                 if (!solid) continue;
                 high = Math.max(high, highest[at]);
@@ -83,35 +119,37 @@ public final class LandMesher {
         // Real chunks replace the land chunk by chunk, so close pieces have no rectangle across the edge of a chunk.
         int most = level <= LandView.CUT_LEVEL ? 16 >> level : N;
         tops(most, floorTop, cell, 0);
-        if (crowns) {
-            crowns(c, crownTop, 1);
+        if (crowns) for (Aloft a : aloft) {
+            if (!a.any) continue;
+            crowns(a, true, 1);
             tops(most, highest, cell, 0);
         }
         for (int side = 1; side < SIDES; side++) {
             starts[side] = count;
             walls(f, side, most, 0, level);
             if (!crowns) continue;
-            crownWalls(c, side, most, level, false, false);
-            trunks(c, key, side, level);
+            for (Aloft a : aloft) if (a.any) crownWalls(c, a, side, most, level, false, false);
+            for (Aloft a : aloft) if (a.any) trunks(a, key, side, level);
         }
         starts[DOWN] = count;
-        if (crowns) {
-            crowns(c, crownLow, .8);
-            for (int i = 0; i < N * N; i++) if (heights[i] <= floorTop[(i / N + 1) * RIM + i % N + 1]) looks[i] = 0;
+        if (crowns) for (Aloft a : aloft) {
+            if (!a.any) continue;
+            crowns(a, false, .8);
+            for (int i = 0; i < N * N; i++) if (heights[i] <= a.floor[(i / N + 1) * RIM + i % N + 1]) looks[i] = 0;
             tops(most, highest, cell, UNDER);
         }
         // Where the neighbour shows another level of detail, a skirt under the rim closes the gap. Elsewhere it is not drawn.
         for (int side = 1; side < SIDES; side++) {
             starts[SKIRTS + side - 1] = count;
             walls(f, side, most, 2 * cell + 2, level);
-            if (crowns) crownWalls(c, side, most, level, true, true);
+            if (crowns) for (Aloft a : aloft) if (a.any) crownWalls(c, a, side, most, level, true, true);
         }
         // Beside a real chunk something must stand below the edge of the land: one looks through real water, and real ground is rarely exactly as high.
         for (int side = 1; side < SIDES; side++) {
             starts[BORDERS + side - 1] = count;
             if (level > LandView.CUT_LEVEL) continue;
             borders(f, side, most, level);
-            if (crowns) crownWalls(c, side, most, level, true, false);
+            if (crowns) for (Aloft a : aloft) if (a.any) crownWalls(c, a, side, most, level, true, false);
         }
         starts[GROUPS] = count;
         return new Mesh(key, Arrays.copyOf(out, count * 2), count, starts, low, high, Arrays.copyOf(kinds, count));
@@ -126,64 +164,126 @@ public final class LandMesher {
     /** Less light comes down there. */
     private static final double SHADOW = .8;
 
-    /** Drawn in the air, with the ground below it: a crown close by, and what floats at every level. */
-    private static boolean aloft(long v, int level) {
-        return LandColumn.floating(v) || level <= SHAPES && LandColumn.kind(v) == LandColumn.TREE;
+    /** Something that is drawn by itself lies on the ground here and hides it. */
+    private boolean lies(int at) {
+        for (Aloft a : aloft) if (a.any && a.top[at] != NONE && a.low[at] <= floorTop[at]) return true;
+        return false;
     }
 
-    /** Takes what is in the air and the ground apart. The ground below a crown or an island looks as it does beside it. False: there is only ground. */
+    private final int[] last = new int[RIM * RIM];
+
+    /** Takes what is in the air and the ground apart. The ground below a crown looks as it does beside it, and below an island too where nobody knows more. False: there is only ground. */
     private boolean floors(long[] c, int level) {
-        boolean any = false;
-        for (int i = 0; i < c.length; i++) {
-            int kind = LandColumn.kind(c[i]);
-            any |= aloft(c[i], level);
-            dry[i] = kind == LandColumn.GROUND && !LandColumn.floating(c[i]) ? i : NONE;
+        int size = RIM * RIM;
+        boolean any = c.length > size;
+        for (int i = 0; i < size; i++) {
+            int at = i;
+            while (at + size < c.length && c[at + size] != 0) at += size;
+            last[i] = at;
+            long v = c[at];
+            int kind = LandColumn.kind(v);
+            any |= LandColumn.floating(v) || shown(v, level);
+            dry[i] = kind == LandColumn.GROUND && !LandColumn.floating(v) ? i : NONE;
             wet[i] = kind == LandColumn.WATER ? i : NONE;
         }
         if (!any) return false;
         spread(dry);
         spread(wet);
-        for (int i = 0; i < c.length; i++) {
-            long v = c[i];
-            crownTop[i] = crownLow[i] = NONE;
-            boolean floats = LandColumn.floating(v);
-            if (!aloft(v, level)) {
+        for (Aloft a : aloft) {
+            a.any = false;
+            Arrays.fill(a.top, NONE);
+            Arrays.fill(a.low, NONE);
+        }
+        for (int i = 0; i < size; i++) {
+            long v = c[last[i]];
+            boolean floats = LandColumn.floating(v), tree = !floats && shown(v, level);
+            dark[i] = 0;
+            if (!floats && !tree) {
                 floors[i] = v;
                 highest[i] = floorTop[i] = LandColumn.solid(v) ? height(v, level) : NONE;
-                continue;
+            } else {
+                // The ground below it is not known by itself.
+                int ground = LandColumn.ground(v);
+                long beside = dry[i] == NONE ? 0 : c[last[dry[i]]], f;
+                if (wet[i] != NONE && LandColumn.top(c[last[wet[i]]]) == ground) f = c[last[wet[i]]];
+                else {
+                    int rgb = floats ? LandColumn.rgb(beside == 0 ? v : beside) : beside == 0 ? LandPaint.mix(LandColumn.rgb(v), 0x6B5B3C, .3) : LandColumn.capped(v) && LandPaint.white(LandColumn.rgb(beside)) ? BARE : LandColumn.rgb(beside);
+                    f = LandColumn.of(LandColumn.GROUND, ground, ground, floats ? rgb : LandPaint.scale(rgb, SHADOW), LandColumn.light(beside), beside == 0 ? !floats || LandColumn.grassy(v) : LandColumn.grassy(beside));
+                    if (LandColumn.seen(v)) f = LandColumn.markSeen(f);
+                }
+                floors[i] = f;
+                highest[i] = floorTop[i] = height(f, level);
             }
-            int ground = LandColumn.ground(v), top = height(v, level);
-            long beside = dry[i] == NONE ? 0 : c[dry[i]], f;
-            if (wet[i] != NONE && LandColumn.top(c[wet[i]]) == ground) f = c[wet[i]];
-            else {
-                int rgb = floats ? LandColumn.rgb(beside == 0 ? v : beside) : beside == 0 ? LandPaint.mix(LandColumn.rgb(v), 0x6B5B3C, .3) : LandColumn.capped(v) && LandPaint.white(LandColumn.rgb(beside)) ? BARE : LandColumn.rgb(beside);
-                f = LandColumn.of(LandColumn.GROUND, ground, ground, floats ? rgb : LandPaint.scale(rgb, SHADOW), LandColumn.light(beside), beside == 0 ? !floats || LandColumn.grassy(v) : LandColumn.grassy(beside));
-                if (LandColumn.seen(v)) f = LandColumn.markSeen(f);
+            if (tree) crown(aloft[WOOD], i, v, floorTop[i], level);
+            if (!floats && last[i] == i) continue;
+            // From below to above, because each stands over the next.
+            int stands = floorTop[i], used = 0, dim = floats || tree ? 1 : LandColumn.dim(v);
+            dark[i] = (byte) (dim + 1);
+            roof[i] = Integer.MAX_VALUE;
+            long grown = 0;
+            for (int at = floats ? last[i] : last[i] - size; at >= 0; at -= size) {
+                long s = c[at];
+                if (!LandColumn.floating(s)) continue; // it grows on the one below and was drawn with that
+                int step = level < 2 ? 1 : 1 << level - 1, top = Math.max(height(s, level), stands + 1), low = Math.max(stands, top - Math.max(step, (LandColumn.thick(s) + step / 2) / step * step));
+                grown = at >= size ? c[at - size] : 0;
+                if (LandColumn.floating(grown)) grown = 0;
+                boolean water = LandColumn.kind(grown) == LandColumn.WATER;
+                if (water) top = Math.max(top, height(grown, level));
+                int slot = slot(i, low, top, used);
+                if (slot < 0) break; // more than anybody could tell apart
+                used |= 1 << slot;
+                aloft[slot].put(i, low, top, stands, s, water ? grown : s);
+                aloft[slot].dim[i] = (byte) (dim + 1);
+                aloft[slot].under[i] = at - size >= (grown != 0 ? size : 0);
+                roof[i] = Math.min(roof[i], low);
+                highest[i] = Math.max(highest[i], top);
+                stands = top;
+                if (LandColumn.kind(grown) == LandColumn.TREE && shown(grown, level) && aloft[GROVES].top[i] == NONE) crown(aloft[GROVES], i, grown, top, level);
             }
-            floors[i] = f;
-            int floor = floorTop[i] = height(f, level);
-            top = Math.max(top, floor + 1);
-            crownTop[i] = highest[i] = top;
-            if (floats) {
-                int step = level < 2 ? 1 : 1 << level - 1;
-                crownLow[i] = Math.max(floor, top - Math.max(step, (LandColumn.thick(v) + step / 2) / step * step));
-            } else crownLow[i] = Math.max(floor, Math.min(top - 1, ground + (LandColumn.shaped(v) ? LandColumn.gap(v) : LandTree.air(LandSkin.tree(v), top - ground))));
         }
-        even();
+        for (Aloft a : aloft) if (a.any) even(a);
         return true;
+    }
+
+    /** A tree of which one sees that there is air below its crown: close by, and wherever one hangs far out over a cliff or a river, which would be a green tower. */
+    private static boolean shown(long v, int level) {
+        return LandColumn.kind(v) == LandColumn.TREE && (level <= SHAPES || LandColumn.shaped(v) && LandColumn.gap(v) >= OVERHANG);
+    }
+
+    private static final int OVERHANG = 14;
+
+    private void crown(Aloft to, int i, long v, int floor, int level) {
+        int ground = LandColumn.ground(v), top = Math.max(height(v, level), floor + 1);
+        to.put(i, Math.max(floor, Math.min(top - 1, ground + (LandColumn.shaped(v) ? LandColumn.gap(v) : LandTree.air(LandSkin.tree(v), top - ground)))), top, floor, v, v);
+        highest[i] = Math.max(highest[i], top);
+    }
+
+    /** Where what floats is kept: with what it goes on with in the columns before, else in an empty place. -1: there is none. */
+    private int slot(int i, int low, int top, int used) {
+        int best = -1, most = Integer.MIN_VALUE;
+        for (int s = SLABS; s < GROVES; s++) {
+            if ((used >> s & 1) != 0) continue;
+            int common = Math.max(i % RIM > 0 ? aloft[s].common(i - 1, low, top) : 0, i >= RIM ? aloft[s].common(i - RIM, low, top) : 0);
+            if (common > most) {
+                most = common;
+                best = s;
+            }
+        }
+        return best;
     }
 
     /**
      * Where the lower side of a crown goes up and down by a single block it is drawn at the lower height: nobody sees the difference, but every step is a wall and an edge
      * no rectangle goes over. The outermost columns stay as they are, because the piece beside this one sees them like that.
      */
-    private void even() {
+    private static void even(Aloft a) {
+        int[] top = a.top, low = a.low;
         for (int z = 2; z < RIM - 2; z++) {
             for (int x = 2; x < RIM - 2; x++) {
-                int at = z * RIM + x, low = crownLow[at];
-                if (crownTop[at] == NONE) continue;
-                if (crownTop[at - 1] != NONE && crownLow[at - 1] == low - 1 || crownTop[at + 1] != NONE && crownLow[at + 1] == low - 1
-                        || crownTop[at - RIM] != NONE && crownLow[at - RIM] == low - 1 || crownTop[at + RIM] != NONE && crownLow[at + RIM] == low - 1) crownLow[at] = Math.max(floorTop[at], low - 1);
+                int at = z * RIM + x, here = low[at];
+                if (top[at] == NONE) continue;
+                if (top[at - 1] != NONE && low[at - 1] == here - 1 || top[at + 1] != NONE && low[at + 1] == here - 1
+                        || top[at - RIM] != NONE && low[at - RIM] == here - 1 || top[at + RIM] != NONE && low[at + RIM] == here - 1) low[at] = Math.max(a.floor[at], here - 1);
             }
         }
     }
@@ -209,12 +309,13 @@ public final class LandMesher {
     }
 
     /** The crowns as {@link #tops} wants them, at their upper or lower end. */
-    private void crowns(long[] c, int[] height, double shade) {
+    private void crowns(Aloft a, boolean upper, double shade) {
+        int[] height = upper ? a.top : a.low;
         for (int z = 0; z < N; z++) {
             for (int x = 0; x < N; x++) {
                 int at = (z + 1) * RIM + x + 1;
-                boolean tree = crownTop[at] != NONE;
-                looks[z * N + x] = tree ? crown(c[at], shade, height == crownTop) : 0;
+                int look = a.top[at] != NONE ? crown(upper ? a.face[at] : a.what[at], shade, upper) : 0;
+                looks[z * N + x] = look != 0 && LandColumn.floating(a.what[at]) && (!upper || a.under[at]) ? dimmed(look, a.dim[at]) : look;
                 heights[z * N + x] = height[at];
             }
         }
@@ -222,7 +323,7 @@ public final class LandMesher {
 
     /** Snow lies only on top, and there it is snow for a shader pack too. */
     private static int crown(long v, double shade, boolean top) {
-        if (LandColumn.floating(v)) return top ? look(v, LandColumn.rgb(v)) : belly(v);
+        if (LandColumn.floating(v) || LandColumn.kind(v) == LandColumn.WATER) return top ? look(v, LandColumn.rgb(v)) : belly(v);
         int look = look(v, LandPaint.scale(LandColumn.rgb(v), shade));
         return top && LandColumn.capped(v) && LandColumn.light(v) < 14 ? look & ~(15 << 21) | LandKind.SNOW << 21 : look;
     }
@@ -245,7 +346,9 @@ public final class LandMesher {
      * @param covered only what is not seen because the crown beside it covers it: it is needed where another piece or a real chunk stands there
      * @param rim     only along the edge of the piece, else (with {@code covered}) along the edges of all chunks
      */
-    private void crownWalls(long[] c, int side, int most, int level, boolean covered, boolean rim) {
+    private void crownWalls(long[] c, Aloft a, int side, int most, int level, boolean covered, boolean rim) {
+        int[] crownTop = a.top, crownLow = a.low, floor = a.floor;
+        long[] what = a.what;
         int step = side == 1 ? -RIM : side == 2 ? RIM : side == 3 ? -1 : 1;
         boolean alongX = side <= 2, first = side == 1 || side == 3;
         for (int line = 0; line < N; line++) {
@@ -265,24 +368,24 @@ public final class LandMesher {
                     edgeLow[i] = edgeMay[i] = known ? Math.max(low, lowBeside) : low;
                 } else if (!touch) {
                     edgeLow[i] = low;
-                    edgeMay[i] = low > floorTop[at] ? low - 1 : low; // nobody sees that it hangs a block lower than it should
+                    edgeMay[i] = low > floor[at] ? low - 1 : low; // nobody sees that it hangs a block lower than it should
                 } else {
                     // Inside the crown beside it a wall may go on, nobody sees it there.
                     edgeLow[i] = known ? topBeside : top;
                     edgeMay[i] = known ? Math.max(low, lowBeside) : low;
                     if (known && lowBeside > low) {
-                        footLook[i] = LandColumn.floating(c[at]) ? side(c[at], top - crownLow[at], level) : crown(c[at], .9, false);
+                        footLook[i] = LandColumn.floating(what[at]) ? side(what[at], top - crownLow[at], level) : crown(what[at], .9, false);
                         footTop[i] = lowBeside;
                         footLow[i] = low;
-                        footMay[i] = low > floorTop[at] ? low - 1 : low;
+                        footMay[i] = low > floor[at] ? low - 1 : low;
                         below = true;
                     }
                 }
-                edgeLook[i] = side(c[at], edgeTop[i] - edgeLow[i], level);
+                edgeLook[i] = side(what[at], edgeTop[i] - edgeLow[i], level);
                 int earth = top - EARTHEN;
-                if (level == 0 && LandColumn.floating(c[at]) && LandColumn.grassy(c[at]) && crownLow[at] < earth - 1) {
+                if (level == 0 && LandColumn.floating(what[at]) && LandColumn.grassy(what[at]) && crownLow[at] < earth - 1) {
                     // Block by block as on the ground: some earth, and stone below it.
-                    int stone = ROCK | LandColumn.light(c[at]) << 16;
+                    int stone = ROCK | LandColumn.light(what[at]) << 16;
                     if (footLook[i] != 0 && footTop[i] <= earth) footLook[i] = stone;
                     if (edgeLow[i] < earth) {
                         rockLook[i] = stone;
@@ -295,16 +398,16 @@ public final class LandMesher {
                 }
                 above |= edgeLow[i] < edgeTop[i];
             }
-            if (above) crownRow(edgeLook, edgeTop, edgeLow, edgeMay, side, line, most);
-            if (below) crownRow(footLook, footTop, footLow, footMay, side, line, most);
-            if (rock) crownRow(rockLook, rockTop, rockLow, rockMay, side, line, most);
+            if (above) crownRow(crownTop, edgeLook, edgeTop, edgeLow, edgeMay, side, line, most);
+            if (below) crownRow(crownTop, footLook, footTop, footLow, footMay, side, line, most);
+            if (rock) crownRow(crownTop, rockLook, rockTop, rockLow, rockMay, side, line, most);
         }
     }
 
     private final int[] edgeMay = new int[N], footMay = new int[N], rockLook = new int[N], rockTop = new int[N], rockLow = new int[N], rockMay = new int[N];
 
     /** One line of walls of crowns. Each has to go down to {@code lows} and must not go on below {@code may}. */
-    private void crownRow(int[] looks, int[] tops, int[] lows, int[] may, int side, int line, int most) {
+    private void crownRow(int[] crownTop, int[] looks, int[] tops, int[] lows, int[] may, int side, int line, int most) {
         for (int i = 0; i < N; i++) {
             int look = looks[i], top = tops[i];
             if (look == 0 || lows[i] >= top) continue;
@@ -322,15 +425,17 @@ public final class LandMesher {
     }
 
     /** The trunks, from the crown down to the ground. */
-    private void trunks(long[] c, long key, int side, int level) {
+    private void trunks(Aloft a, long key, int side, int level) {
+        int[] crownTop = a.top, crownLow = a.low;
+        long[] c = a.what;
         int step = side == 1 ? -RIM : side == 2 ? RIM : side == 3 ? -1 : 1, cell = 1 << level;
         for (int z = 0; z < N; z++) {
             for (int x = 0; x < N; x++) {
                 int at = (z + 1) * RIM + x + 1;
                 long v = c[at];
                 if (crownTop[at] == NONE || !LandColumn.trunk(v)) continue;
-                int top = crownLow[at], drop = Math.min(MOST_DROP, top - floorTop[at]), tree = LandColumn.tree(v);
-                if (drop <= 0 || level == 0 && LandColumn.trunk(c[at + step]) && crownLow[at + step] >= top) continue;
+                int top = crownLow[at], drop = Math.min(MOST_DROP, top - a.floor[at]), tree = LandColumn.tree(v);
+                if (drop <= 0 || level == 0 && crownTop[at + step] != NONE && LandColumn.trunk(c[at + step]) && crownLow[at + step] >= top) continue;
                 int place = 0;
                 if (level > 0) {
                     // Where in its column it stands is not known any more, but it is the same place for every piece and in every frame.
@@ -343,13 +448,18 @@ public final class LandMesher {
         }
     }
 
-    private final long[] calmed = new long[RIM * RIM];
+    private long[] calmed = new long[RIM * RIM];
+    /** From this level on. */
+    private static final int CALM = 2;
 
     /**
      * A single column that stands far above all around it, or two of them side by side, is a mast, a lone peak or a mistake: from far away it
      * looks like a thin tower nobody would believe. It is drawn only a little higher than its neighbours. Ridges and wider hills stay.
      */
     private long[] calm(long[] c, int level) {
+        // Close by it is what it is: a mast, a spire, a pillar under an arch.
+        if (level < CALM) return c;
+        if (calmed.length != c.length) calmed = new long[c.length];
         System.arraycopy(c, 0, calmed, 0, c.length);
         int more = Math.max(10, 3 << level >> 1);
         // The columns of the rim are the neighbours' and drawn by them, who see more around them. Here they count as low as they can be drawn there: a wall
@@ -357,7 +467,7 @@ public final class LandMesher {
         for (int z = 0; z < RIM; z++) {
             for (int x = 0; x < RIM; x++) {
                 long v = c[z * RIM + x];
-                if (!LandColumn.solid(v) || LandColumn.floating(v)) continue; // what floats is no tower
+                if (!LandColumn.solid(v) || LandColumn.floating(v) || c.length > RIM * RIM && c[RIM * RIM + z * RIM + x] != 0) continue; // what floats is no tower
                 boolean mine = z > 0 && x > 0 && z <= N && x <= N;
                 int top = LandColumn.top(v), first = Integer.MIN_VALUE, second = Integer.MIN_VALUE;
                 for (int k = 0; k < 9; k++) {
@@ -500,6 +610,20 @@ public final class LandMesher {
                     edgeLook[i] = flank(v, Math.min(drop, EARTHEN), 0);
                     if (drop > earth + 1) foot(i, top - earth, down, ROCK | LandColumn.light(v) << 16);
                 } else edgeLook[i] = flank(v, drop, level);
+                if (aloft[SLABS].any | aloft[SLABS + 1].any | aloft[SLABS + 2].any && LandColumn.kind(v) == LandColumn.GROUND && dark[at + step] > 1 && roof[at + step] > down) {
+                    // Into an overhang or a cave: bare, and as dark as it is in there.
+                    int look = LandColumn.grassy(v) ? SHADED[stone(drop, level, LandColumn.seen(v))] | LandColumn.light(v) << 16 : LandPaint.white(LandColumn.rgb(v)) ? ROCK | LandColumn.light(v) << 16 : look(v, LandColumn.rgb(v));
+                    look = dimmed(look, dark[at + step]);
+                    if (roof[at + step] < top) {
+                        edgeLook[i] = flank(v, top - roof[at + step], level);
+                        foot(i, roof[at + step], down, look);
+                    } else {
+                        edgeLook[i] = look;
+                        edgeLow[i] = down;
+                        footLook[i] = 0;
+                        footTop[i] = NO_FOOT;
+                    }
+                }
             }
             row(edgeLook, edgeTop, edgeLow, footTop, side, line, most, floorTop);
             if (feet) row(footLook, footTop, footLow, footTop, side, line, most, null);
@@ -628,9 +752,9 @@ public final class LandMesher {
      */
     private static final int[][] STONES = {{45, 75, 200}, {30, 50, 110}, {20, 37, 70}, {14, 29, 55}, {10, 23, 36}, {8, 17, 26}, {6, 14, 22}};
 
-    /** {@code seen}: real heights. Computed ones go in straight slopes between places twice as wide as a column, four blocks at least (LandSeed). */
+    /** {@code seen}: real heights. Computed ones far away go in straight slopes between places twice as wide as a column (LandSeed). */
     static int stone(int drop, int level, boolean seen) {
-        int[] from = STONES[Math.min(STONES.length - 1, seen ? level : Math.max(2, level + 1))];
+        int[] from = STONES[Math.min(STONES.length - 1, seen || level <= LandSeed.EXACT ? level : level + 1)];
         long slope = 10L * drop;
         return slope >= (long) from[2] << level ? 3 : slope >= (long) from[1] << level ? 2 : slope >= (long) from[0] << level ? 1 : 0;
     }
@@ -641,7 +765,7 @@ public final class LandMesher {
     private static final int[][] SNOWS = {{15, 25, 50}, {12, 19, 33}, {9, 16, 29}, {3, 14, 29}, {0, 11, 19}, {0, 6, 16}, {0, 3, 12}};
 
     static int snow(int drop, int level, boolean seen) {
-        int[] from = SNOWS[Math.min(SNOWS.length - 1, seen ? level : Math.max(2, level + 1))];
+        int[] from = SNOWS[Math.min(SNOWS.length - 1, seen || level <= LandSeed.EXACT ? level : level + 1)];
         long slope = 10L * drop;
         return slope >= (long) from[2] << level ? 1 : slope >= (long) from[1] << level ? 2 : slope >= (long) from[0] << level ? 3 : 4;
     }
@@ -672,6 +796,12 @@ public final class LandMesher {
         lastPaint = paint;
         lastShares = shares;
         return lastLook = flank(v, (shares & 1) != 0, stone, snow, drift);
+    }
+
+    private static int dimmed(int look, int dark) {
+        if (dark == 0) return look;
+        double by = DIM[dark];
+        return look & ~0xFFFF | (int) ((look >> 11 & 31) * by + .5) << 11 | (int) ((look >> 5 & 63) * by + .5) << 5 | (int) ((look & 31) * by + .5);
     }
 
     /** A side of which nobody knows how deep it goes. */
