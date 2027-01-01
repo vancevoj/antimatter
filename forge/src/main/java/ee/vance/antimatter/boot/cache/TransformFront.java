@@ -35,6 +35,7 @@ public final class TransformFront implements Function<Object[], Object> {
     private static TransformFront instance;
 
     private volatile PassThrough pass;
+    private volatile ClassCache cache;
     private final boolean verify = Boolean.getBoolean("antimatter.boot.parallelVerify");
     private final String digestLog = System.getProperty("antimatter.boot.digestLog");
     private final Map<String, String> digests = digestLog != null ? new ConcurrentHashMap<>() : null;
@@ -65,7 +66,8 @@ public final class TransformFront implements Function<Object[], Object> {
         boolean wantPass = Feature.BOOT_PARALLEL.on();
         // The prefetch needs the pass-through's view of Mixin's final configuration.
         boolean lab = Boolean.getBoolean("antimatter.boot.parallelVerify") || System.getProperty("antimatter.boot.digestLog") != null;
-        if (!wantPass && !lab) {
+        boolean wantCache = ClassCache.wanted();
+        if (!wantPass && !wantCache && !lab) {
             return;
         }
         TransformFront f = new TransformFront();
@@ -91,6 +93,9 @@ public final class TransformFront implements Function<Object[], Object> {
             } else {
                 f.state = "off by setting";
             }
+            if (wantCache) {
+                f.cache = ClassCache.create();
+            }
             if (f.digests != null) {
                 ee.vance.antimatter.early.AtExit.add("digest log", f::writeDigests);
             }
@@ -99,6 +104,13 @@ public final class TransformFront implements Function<Object[], Object> {
             }
         } catch (Throwable t) {
             Guard.fail(Feature.BOOT_PARALLEL, t);
+        }
+    }
+
+    static void detach(ClassCache c) {
+        TransformFront f = instance;
+        if (f != null && f.cache == c) {
+            f.cache = null;
         }
     }
 
@@ -159,6 +171,19 @@ public final class TransformFront implements Function<Object[], Object> {
                 }
             }
             full.incrementAndGet();
+            ClassCache c = cache;
+            if (c != null) {
+                guard.set(true);
+                try {
+                    Object r = c.apply(a);
+                    if (r instanceof byte[] b) {
+                        digest(name, reason, b);
+                        return r;
+                    }
+                } finally {
+                    guard.set(false);
+                }
+            }
             return null;
         }
         guard.set(true);
@@ -177,6 +202,10 @@ public final class TransformFront implements Function<Object[], Object> {
                         }
                     }
                 }
+            }
+            ClassCache c = cache;
+            if (c != null) {
+                c.apply(a);
             }
             digest(name, reason, out);
             return null;
@@ -238,6 +267,10 @@ public final class TransformFront implements Function<Object[], Object> {
         if (verify) {
             out.add(String.format("  verify: %d lock-free results also transformed in full: %d identical, %d different%s", verifiedSame.get() + verifiedDiff.get(),
                     verifiedSame.get(), verifiedDiff.get(), diffs.isEmpty() ? "" : " " + diffs));
+        }
+        ClassCache c = cache;
+        if (c != null) {
+            out.add(c.report());
         }
         return out;
     }
