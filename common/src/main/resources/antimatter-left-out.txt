@@ -5,7 +5,6 @@ boot.mixinFast
 boot.mixinFixed
 boot.modOrder
 boot.modelKeys
-boot.modelPredicates
 boot.parallel
 boot.setupLock
 boot.split
