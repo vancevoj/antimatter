@@ -1,0 +1,60 @@
+import antimatter.build.ClientCheck
+import antimatter.build.Parts
+import antimatter.build.Edition
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'base'
+    id 'jvm-toolchains'
+}
+
+def jdk = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(java_version as int) }
+def gameJava = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) }
+def root = projectDir.toPath()
+def out = layout.buildDirectory.get().asFile.toPath()
+def downloads = providers.gradleProperty('downloads').map { file(it).toPath() }.getOrElse(out.resolve('downloads'))
+['forge', 'standalone'].each { edition ->
+    def dest = out.resolve(edition)
+    def parts = Parts.of(root, edition).collect { fileTree(it.toFile()) }
+    def info = new JsonSlurper().parse(file(edition + '/edition.json'))
+    def jar = out.resolve(info.jar).toFile()
+
+    def join = tasks.register(edition + 'Source') {
+        description = "Assembles the shared and edition source files in build/${edition}."
+        inputs.files(parts).withPathSensitivity(PathSensitivity.RELATIVE)
+        outputs.upToDateWhen { false }
+        doLast { Parts.join(root, edition, dest) }
+    }
+
+    def make = tasks.register(edition + 'Jar') {
+        dependsOn join
+        inputs.files(parts).withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.files(fileTree('buildSrc/src'))
+        inputs.property('edition', edition)
+        inputs.property('javaVersion', java_version)
+        outputs.file(jar)
+        inputs.property('downloads', downloads.toString())
+        outputs.dir(dest.resolve('build').toFile())
+        doLast {
+            def jdkHome = jdk.get().metadata.installationPath.asFile.toPath()
+            def made = Edition.build(dest, downloads, jdkHome, gameJava.get().metadata.installationPath.asFile.toPath(), { logger.lifecycle(it) })
+            if (made.fileName.toString() != jar.name) throw new GradleException("Unexpected jar ${made}")
+            java.nio.file.Files.copy(made, jar.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            logger.lifecycle('build/' + jar.name)
+        }
+    }
+    tasks.register(edition) {
+        group = 'build'
+        description = "Builds the ${edition} client for Minecraft ${minecraft_version}."
+        dependsOn make
+    }
+    def verify = tasks.register(edition + 'Check') {
+        group = 'verification'
+        description = "Checks the packaged ${edition} client and its Java and loader requirements."
+        dependsOn make
+        inputs.file(jar)
+        doLast { ClientCheck.verify(jar.toPath(), dest.resolve('edition.json')) }
+    }
+    tasks.named('check') { dependsOn verify }
+    tasks.named('assemble') { dependsOn edition }
+}

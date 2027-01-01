@@ -1,0 +1,14 @@
+{
+  "minecraft": "1.7.10",
+  "loader": "forge",
+  "java": 8,
+  "version": "0.6.3",
+  "jar": "antimatter-forge-1.7.10-0.6.3.jar",
+  "names": [
+    "de/oceanlabs/mcp/mcp/1.7.10/mcp-1.7.10-srg.zip",
+    "de/oceanlabs/mcp/mcp_stable/12-1.7.10/mcp_stable-12-1.7.10.zip"
+  ],
+  "mixin": "0.17.5+mixin.0.8.7",
+  "mixinextras": "0.5.5",
+  "forge": "1.7.10-10.13.4.1614-1.7.10"
+}

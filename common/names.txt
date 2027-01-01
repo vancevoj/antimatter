@@ -1,0 +1,5 @@
+# One spelling for the font draw hook across all three versions.
+func_78278_a renderChar
+# Framebuffer binding uses the same arguments as the later clients.
+field_153198_e GL_FRAMEBUFFER
+func_153171_g glBindFramebuffer

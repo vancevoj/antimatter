@@ -1,0 +1,8 @@
+* text=auto eol=lf
+gradlew.bat text eol=crlf
+manifest.txt -text whitespace=-blank-at-eof,cr-at-eol
+MANIFEST.MF -text whitespace=-blank-at-eof,cr-at-eol
+*.jar binary
+*.zip binary
+*.png binary
+*.gz binary

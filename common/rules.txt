@@ -1,0 +1,8 @@
+# Only the client renderer may request extra access.
+net/minecraft/client/model/ModelBox quadList
+net/minecraft/client/model/TexturedQuad invertNormal
+net/minecraft/client/gui/GuiVideoSettings parentGuiScreen
+net/minecraft/client/Minecraft timer
+net/minecraft/client/renderer/texture/TextureMap listAnimatedSprites
+net/minecraft/client/renderer/texture/TextureAtlasSprite animationMetadata tickCounter frameCounter width height originX originY
+net/minecraft/client/renderer/texture/TextureUtil bindTexture
