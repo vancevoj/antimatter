@@ -14,11 +14,11 @@ import net.minecraft.world.level.material.FluidState;
 public interface ExtBlockState {
     private BlockState self() { return (BlockState) this; }
     default int getLightEmission(BlockGetter level, BlockPos pos) { return self().getLightEmission(); }
-    default boolean supportsExternalFaceHiding() { return false; }
-    default boolean hidesNeighborFace(BlockGetter level, BlockPos pos, BlockState neighbor, Direction dir) { return false; }
-    default boolean shouldDisplayFluidOverlay(BlockAndTintGetter level, BlockPos pos, FluidState fluid) {
+    default boolean antimatter$supportsExternalFaceHiding() { return false; }
+    default boolean antimatter$hidesNeighborFace(BlockGetter level, BlockPos pos, BlockState neighbor, Direction dir) { return false; }
+    default boolean antimatter$shouldDisplayFluidOverlay(BlockAndTintGetter level, BlockPos pos, FluidState fluid) {
         Block b = self().getBlock();
         return b instanceof HalfTransparentBlock || b instanceof LeavesBlock;
     }
-    default boolean shouldHideAdjacentFluidFace(Direction side, FluidState neighbor) { return self().getFluidState().getType().isSame(neighbor.getType()); }
+    default boolean antimatter$shouldHideAdjacentFluidFace(Direction side, FluidState neighbor) { return self().getFluidState().getType().isSame(neighbor.getType()); }
 }

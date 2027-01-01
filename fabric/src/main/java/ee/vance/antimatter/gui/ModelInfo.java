@@ -151,12 +151,12 @@ final class ModelInfo {
         } else if (stack.is(Items.SPYGLASS)) {
             m = ir.getItemModelShaper().getModelManager().getModel(SPYGLASS);
         }
-        BakedModel t = m.applyTransform(ItemDisplayContext.GUI, new PoseStack(), false);
+        BakedModel t = m.antimatter$applyTransform(ItemDisplayContext.GUI, new PoseStack(), false);
         if (t.isCustomRenderer()) {
             return new ModelInfo(item, Kind.OPAQUE, null, blockLight, gui3d, NO_TINTS, false);
         }
         boolean plain = t.getClass() == SimpleBakedModel.class;
-        List<BakedModel> passes = t.getRenderPasses(stack, true);
+        List<BakedModel> passes = t.antimatter$getRenderPasses(stack, true);
         int[] tints = new int[4];
         int tintCount = 0;
         boolean translucent = false;

@@ -312,7 +312,7 @@ public final class FastCompiler {
         if (c.redirect != null) {
             rt = c.redirect;
         }
-        int id = rt.getChunkLayerId();
+        int id = rt.antimatter$getChunkLayerId();
         if (id >= 0 && id < c.byLayer.length) {
             BufferBuilder bb = c.byLayer[id];
             if (bb != null) {
@@ -581,7 +581,7 @@ public final class FastCompiler {
             BakedQuad quad = quads.get(qi);
             Direction qd = quad.getDirection();
             int flags = shapeFlags(c, state, pos, quad.getVertices(), qd, shape);
-            if (!quad.hasAmbientOcclusion()) {
+            if (!quad.antimatter$hasAmbientOcclusion()) {
                 // ClientHooks.calculateFaceWithoutAO
                 float f = c.shades[(quad.isShade() ? 6 : 0) + qd.ordinal()];
                 br[0] = br[1] = br[2] = br[3] = f;

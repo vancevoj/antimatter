@@ -18,6 +18,6 @@ public interface ExtVertexConsumer {
     default com.mojang.blaze3d.vertex.VertexConsumer setUv2(int u, int v) { return self().uv2(u, v); }
     default com.mojang.blaze3d.vertex.VertexConsumer setLight(int packed) { return self().uv2(packed); }
     default com.mojang.blaze3d.vertex.VertexConsumer setNormal(float x, float y, float z) { return self().normal(x, y, z); }
-    default int applyBakedLighting(int packed, java.nio.ByteBuffer vertex) { return packed; }
-    default void applyBakedNormals(org.joml.Vector3f normal, java.nio.ByteBuffer vertex, org.joml.Matrix3f pose) { }
+    default int antimatter$applyBakedLighting(int packed, java.nio.ByteBuffer vertex) { return packed; }
+    default void antimatter$applyBakedNormals(org.joml.Vector3f normal, java.nio.ByteBuffer vertex, org.joml.Matrix3f pose) { }
 }

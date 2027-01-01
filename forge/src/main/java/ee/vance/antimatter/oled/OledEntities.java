@@ -148,11 +148,11 @@ public final class OledEntities {
             return false;
         }
         net.minecraft.client.renderer.blockentity.BlockEntityRenderer r = dispatcher.getRenderer(be);
-        return r != null && sealedHiddenBox(r.getRenderBoundingBox(be));
+        return r != null && sealedHiddenBox(r.antimatter$getRenderBoundingBox(be));
     }
 
     private static boolean sealedHiddenBox(AABB box) {
-        if (box.isInfinite() || box.hasNaN()) {
+        if (box.antimatter$isInfinite() || box.hasNaN()) {
             return false;
         }
         boolean h = OledView.hidden(box.minX - 0.5, box.minY - 0.5, box.minZ - 0.5, box.maxX + 0.5, box.maxY + 0.5, box.maxZ + 0.5, 4096);

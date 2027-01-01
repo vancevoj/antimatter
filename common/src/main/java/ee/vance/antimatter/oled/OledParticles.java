@@ -22,7 +22,7 @@ public final class OledParticles {
     }
 
     public static boolean hidden(Particle p, AABB box) {
-        if (!Feature.OLED_PARTICLES.on() || box.isInfinite()) {
+        if (!Feature.OLED_PARTICLES.on() || box.antimatter$isInfinite()) {
             return false;
         }
         try {

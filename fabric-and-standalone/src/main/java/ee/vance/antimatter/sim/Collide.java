@@ -313,7 +313,7 @@ public final class Collide {
                 }
             }
         }
-        for (net.neoforged.neoforge.entity.PartEntity<?> p : level.getPartEntities()) {
+        for (net.neoforged.neoforge.entity.PartEntity<?> p : level.antimatter$getPartEntities()) {
             if (p != entity && p.getBoundingBox().intersects(box) && COLLIDABLE.get(p.getClass()) && !p.isSpectator() && entity.canCollideWith(p)) {
                 list.add(p);
             }

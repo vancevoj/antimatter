@@ -21,7 +21,7 @@ abstract class BlockEntityViewMixin {
         if (!Feature.ENTITY_CULL.on()) return true;
         var renderer = dispatcher.getRenderer(be);
         if (renderer == null) return true;
-        var box = renderer.getRenderBoundingBox(be);
-        return (box.isInfinite() || frustum.isVisible(box)) && !EntityCull.blockEntityHidden((LevelRenderer) (Object) this, dispatcher, be);
+        var box = renderer.antimatter$getRenderBoundingBox(be);
+        return (box.antimatter$isInfinite() || frustum.isVisible(box)) && !EntityCull.blockEntityHidden((LevelRenderer) (Object) this, dispatcher, be);
     }
 }

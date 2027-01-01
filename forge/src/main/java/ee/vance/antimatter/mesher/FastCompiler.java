@@ -312,7 +312,7 @@ public final class FastCompiler {
         if (c.redirect != null) {
             rt = c.redirect;
         }
-        int id = rt.getChunkLayerId();
+        int id = rt.antimatter$getChunkLayerId();
         if (id >= 0 && id < c.byLayer.length) {
             BufferBuilder bb = c.byLayer[id];
             if (bb != null) {

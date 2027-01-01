@@ -317,7 +317,7 @@ public final class EntityCull {
                     && !be.getBlockPos().closerToCenterThan(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(), 64.0)) {
                 return false;
             }
-            AABB rb = renderer.getRenderBoundingBox(be);
+            AABB rb = renderer.antimatter$getRenderBoundingBox(be);
             long hint = BE_HINT.get(key);
             PROOF.hintAxis = (int) (hint >>> 32) - 1;
             PROOF.hintLayer = (int) hint;

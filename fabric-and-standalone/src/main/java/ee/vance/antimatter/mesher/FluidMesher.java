@@ -227,7 +227,7 @@ final class FluidMesher {
                 BlockPos blockpos = p1.setWithOffset(pos, direction);
                 TextureAtlasSprite sp2 = sprites[1];
                 if (sprites[2] != null) {
-                    if (st[n].shouldDisplayFluidOverlay(level, blockpos, fluidState)) {
+                    if (st[n].antimatter$shouldDisplayFluidOverlay(level, blockpos, fluidState)) {
                         sp2 = sprites[2];
                     }
                 }
@@ -259,7 +259,7 @@ final class FluidMesher {
                 && !hides(otherState, direction.getOpposite(), fluidState);
     }
 
-    // BlockState.shouldHideAdjacentFluidFace(direction, fluid) takes no level or position: remembered per thread for
+    // BlockState.antimatter$shouldHideAdjacentFluidFace(direction, fluid) takes no level or position: remembered per thread for
     // (state, direction, fluid state) by identity (NeoForge's default looks the fluid types up in a map every call).
     private static final int HIDE = 1 << 10;
     private final BlockState[] hideState = new BlockState[HIDE];
@@ -278,7 +278,7 @@ final class FluidMesher {
                 break;
             }
         }
-        boolean v = state.shouldHideAdjacentFluidFace(dir, fluid);
+        boolean v = state.antimatter$shouldHideAdjacentFluidFace(dir, fluid);
         int k = h & (HIDE - 1);
         for (int p = 0; p < 4; p++) {
             if (hideState[(h + p) & (HIDE - 1)] == null) {
