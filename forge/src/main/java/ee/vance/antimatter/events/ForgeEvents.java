@@ -60,6 +60,7 @@ public final class ForgeEvents {
         final Live bus;
         final IEventListener[] listeners;
         final IEventListener compiled;
+        final Route route;
 
         Batch(Live bus, Class<?> type, IEventListener[] listeners) throws ReflectiveOperationException {
             this.bus = bus;
@@ -78,6 +79,7 @@ public final class ForgeEvents {
                 steps.add(new Compiler.Step(Compiler.Kind.LISTENER, listener, null, check, i));
             }
             compiled = Compiler.compile(steps, type.getName(), this);
+            route = Feature.EVENTS_ROUTE.on() ? Route.find(bus.bus, type, steps, this) : null;
         }
 
         void failure(Event event, int index, Throwable t) {
@@ -102,7 +104,7 @@ public final class ForgeEvents {
                 if (batch == null || batch.listeners != list || batch.bus != state) {
                     slot.batch = batch = new Batch(state, type, list);
                 }
-                call = batch.compiled;
+                call = batch.route == null || !Feature.EVENTS_ROUTE.on() ? batch.compiled : batch.route.choose(event);
             }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError unsupported) {
             Guard.fail(Feature.EVENTS_COMPILED, unsupported);
