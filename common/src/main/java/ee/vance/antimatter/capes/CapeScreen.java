@@ -176,7 +176,8 @@ public final class CapeScreen extends Screen {
     @Override public void onClose() { minecraft.setScreen(back); }
 
     @Override public void render(GuiGraphics g, int mx, int my, float partial) {
-        renderBackground(g);
+        if (minecraft.level == null && !Config.themeGame) ee.vance.antimatter.blur.MenuBlur.title(this, g);
+        else renderBackground(g);
         super.render(g, mx, my, partial);
         g.drawCenteredString(font, title, width / 2, top + 4, 0xffffffff);
         g.drawWordWrap(font, Component.literal(info), width / 2 - 142, top + 22, 284, 0xffe2ebe9);

@@ -55,7 +55,7 @@ public final class RivalsNotice {
             mc.player.sendSystemMessage(Component.translatable(found.size() == 1 ? "antimatter.rivals.chat" : "antimatter.rivals.chatMany", names(found)).withStyle(ChatFormatting.RED));
         } else if (now instanceof TitleScreen || now instanceof SelectWorldScreen || now instanceof JoinMultiplayerScreen) {
             done = true;
-            mc.setScreen(new ConfirmScreen(folder -> {
+            mc.setScreen(new Notice(folder -> {
                 if (folder) open();
                 else Minecraft.getInstance().setScreen(now);
             }, Component.translatable("antimatter.rivals.title").withStyle(ChatFormatting.RED), text(found), Component.translatable("antimatter.rivals.folder"), Component.translatable("gui.continue")));
@@ -75,7 +75,7 @@ public final class RivalsNotice {
             mc.player.sendSystemMessage(Component.translatable("antimatter.addon.title").append(". ").append(text).withStyle(ChatFormatting.RED));
         } else if (now instanceof TitleScreen || now instanceof SelectWorldScreen || now instanceof JoinMultiplayerScreen) {
             wrong = null;
-            mc.setScreen(new ConfirmScreen(folder -> {
+            mc.setScreen(new Notice(folder -> {
                 if (folder) open();
                 else Minecraft.getInstance().setScreen(now);
             }, Component.translatable("antimatter.addon.title").withStyle(ChatFormatting.RED), text, Component.translatable("antimatter.rivals.folder"), Component.translatable("gui.continue")));
@@ -94,6 +94,18 @@ public final class RivalsNotice {
     static String names(List<Rivals.Rival> found) {
         List<String> n = found.stream().map(Rivals.Rival::name).toList();
         return n.size() == 1 ? n.get(0) : String.join(", ", n.subList(0, n.size() - 1)) + " and " + n.get(n.size() - 1);
+    }
+
+    private static final class Notice extends ConfirmScreen {
+        Notice(it.unimi.dsi.fastutil.booleans.BooleanConsumer answer, Component title, Component line, Component yes, Component no) {
+            super(answer, title, line, yes, no);
+        }
+
+        @Override public void renderBackground(net.minecraft.client.gui.GuiGraphics g) {
+            if (minecraft.level == null && !ee.vance.antimatter.core.Config.themeGame)
+                ee.vance.antimatter.blur.MenuBlur.title(this, g);
+            else super.renderBackground(g);
+        }
     }
 
     private static void open() {
