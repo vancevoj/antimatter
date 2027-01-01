@@ -43,6 +43,15 @@ public final class FullContext {
                 || System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac")) {
             return create.getAsLong();
         }
+        return create(create, askedMajor, askedMinor);
+    }
+
+    /** The early window becomes the game window. A forward-compatible 3.2 request can cap every later draw at 3.2. */
+    public static long early(LongSupplier create) {
+        return create(create, 3, 2);
+    }
+
+    private static long create(LongSupplier create, int askedMajor, int askedMinor) {
         int asked = askedMajor * 10 + askedMinor;
         StringBuilder failed = new StringBuilder();
         for (int[] v : VERSIONS) {

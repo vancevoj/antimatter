@@ -67,7 +67,7 @@ public final class GlDevice implements GpuDevice {
         int uboAlign = GL11C.glGetInteger(GL31C.GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT);
         int texels = GL11C.glGetInteger(GL31C.GL_MAX_TEXTURE_BUFFER_SIZE);
         GL11C.glGetError();
-        boolean timer = c.OpenGL33 || c.GL_ARB_timer_query;
+        boolean timer = (c.OpenGL33 || c.GL_ARB_timer_query) && c.glQueryCounter != 0 && c.glGetQueryObjecti64v != 0;
         return new GpuCaps("OpenGL", vendor, renderer, version, major, minor, vram, maxTex, uboAlign, texels,
                 c.OpenGL33 || c.GL_ARB_occlusion_query2, true,
                 timer, 1.0, timer, true,

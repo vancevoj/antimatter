@@ -98,8 +98,11 @@ public final class InstantWindow {
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
         glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
-        window = glfwCreateWindow(width, height, "Minecraft", 0, 0);
-        glfwDefaultWindowHints();
+        try {
+            window = ee.vance.antimatter.client.FullContext.early(() -> glfwCreateWindow(width, height, "Minecraft", 0, 0));
+        } finally {
+            glfwDefaultWindowHints();
+        }
         if (window == 0) return;
         var monitor = glfwGetPrimaryMonitor();
         var mode = monitor == 0 ? null : glfwGetVideoMode(monitor);

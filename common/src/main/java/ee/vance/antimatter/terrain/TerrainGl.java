@@ -110,7 +110,8 @@ final class TerrainGl {
 
     static boolean queriesAndConditional() {
         GLCapabilities c = caps();
-        return (c.OpenGL33 || c.GL_ARB_occlusion_query2) && c.OpenGL30;
+        // The query path also submits instanced boxes through the core divisor entry point.
+        return c.OpenGL33 && c.glVertexAttribDivisor != 0;
     }
 
     static boolean bufferStorage() {

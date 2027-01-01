@@ -265,7 +265,7 @@ final class Warp {
     private static void bind(int unit, int tex) {
         GL13C.glActiveTexture(GL13C.GL_TEXTURE0 + unit);
         GL11C.glBindTexture(GL11C.GL_TEXTURE_2D, tex);
-        GL33C.glBindSampler(unit, 0);
+        if (org.lwjgl.opengl.GL.getCapabilities().glBindSampler != 0) GL33C.glBindSampler(unit, 0);
     }
 
     /** Every piece of GL state {@link #composite} changes, read back from GL (cache-agnostic). */
@@ -315,7 +315,7 @@ final class Warp {
             for (int i = 0; i < 3; i++) {
                 GL13C.glActiveTexture(GL13C.GL_TEXTURE0 + i);
                 s.tex[i] = GL11C.glGetInteger(GL11C.GL_TEXTURE_BINDING_2D);
-                s.sampler[i] = GL11C.glGetInteger(GL33C.GL_SAMPLER_BINDING);
+                if (org.lwjgl.opengl.GL.getCapabilities().glBindSampler != 0) s.sampler[i] = GL11C.glGetInteger(GL33C.GL_SAMPLER_BINDING);
             }
             GL13C.glActiveTexture(s.active);
             return s;
@@ -325,7 +325,7 @@ final class Warp {
             for (int i = 0; i < 3; i++) {
                 GL13C.glActiveTexture(GL13C.GL_TEXTURE0 + i);
                 GL11C.glBindTexture(GL11C.GL_TEXTURE_2D, tex[i]);
-                GL33C.glBindSampler(i, sampler[i]);
+                if (org.lwjgl.opengl.GL.getCapabilities().glBindSampler != 0) GL33C.glBindSampler(i, sampler[i]);
             }
             GL13C.glActiveTexture(active);
             GL30C.glBindVertexArray(vao);
