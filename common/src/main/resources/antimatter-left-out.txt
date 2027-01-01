@@ -11,5 +11,3 @@ boot.split
 events.compiled
 events.route
 join.advancements
-mem.lazyModels
-mem.lazyPrebake

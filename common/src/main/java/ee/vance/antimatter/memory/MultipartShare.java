@@ -47,6 +47,25 @@ public final class MultipartShare {
         m.computeIfAbsent(multipart, k -> new IdentityHashMap<>()).put(modelState, baked);
     }
 
+    /** Lazy bakes (LazyModels): this map, kept by the bakery and used under its lock, is the pass. Returns the previous one. */
+    public static Map<Object, Map<Object, Object>> enter(Map<Object, Map<Object, Object>> m) {
+        Map<Object, Map<Object, Object>> prev = PASS.get();
+        if (m == null) {
+            PASS.remove();
+        } else {
+            PASS.set(m);
+        }
+        return prev;
+    }
+
+    public static void exit(Map<Object, Map<Object, Object>> prev) {
+        if (prev == null) {
+            PASS.remove();
+        } else {
+            PASS.set(prev);
+        }
+    }
+
     public static boolean inPass() {
         return PASS.get() != null;
     }

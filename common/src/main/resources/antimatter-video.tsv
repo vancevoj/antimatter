@@ -172,3 +172,4 @@ sim.recipes	true	Recipe lookups
 sim.hopper	true	Hopper lookups
 chunks.pace	true	Arriving chunks in steps
 boot.modelPredicates	true	Reuse model rules
+mem.lazyModels	true	Load models on demand

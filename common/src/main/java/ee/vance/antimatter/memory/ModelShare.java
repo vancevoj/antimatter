@@ -67,6 +67,19 @@ public final class ModelShare {
         return c;
     }
 
+    public static boolean inLazyBake() {
+        return LAZY_BAKE.get() != null;
+    }
+
+    /** A lazy bake starts (true) or ends (false) on this thread; nested bakes restore the outer value. */
+    public static void lazyBake(boolean on) {
+        if (on) {
+            LAZY_BAKE.set(Boolean.TRUE);
+        } else {
+            LAZY_BAKE.remove();
+        }
+    }
+
     public interface QuadSlot {
         void antimatter$vertices(int[] v);
 
