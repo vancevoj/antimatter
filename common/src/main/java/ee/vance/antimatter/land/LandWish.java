@@ -18,13 +18,13 @@ public final class LandWish {
         pace.wish(Config.landDistance * 16, pixels(Config.landDetail), Math.max(0, SPEEDS.indexOf(Config.landSpeed)));
     }
 
-    /** How wide a column just behind the real chunks may be on the screen. */
+    /** How wide a column just behind the real chunks may be on the screen. Ultra shows single blocks for more than half of 2048 blocks on a screen of 900 lines, and farther on a larger one. */
     static double pixels(String detail) {
         return switch (detail) {
             case "low" -> 8;
             case "medium" -> 5;
             case "high" -> 3;
-            case "ultra" -> 1.8;
+            case "ultra" -> 1.3;
             default -> 0;
         };
     }

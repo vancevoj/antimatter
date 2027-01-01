@@ -17,8 +17,10 @@ import java.util.IdentityHashMap;
  */
 final class LandReader {
     private static final int DEEPEST = 24, SNOW = 8, ICE = 6;
-    /** What is at most so thick and has so much air below it is no ground: a branch over a cliff, a bridge, an arch. The land would fill it up to a thin tower. */
+    /** A branch of a tree with so much air below it is no ground. */
     private static final int THIN = 4, HIGH = 9;
+    /** So many blocks of air below something are seen as air. Less belongs to what is around it. */
+    static final int ROOM = 3;
     /** Where a chunk is looked through for air below its surface when all of it is high up: in the middle of a large island nothing else tells that it is one. */
     private static final int[] PROBES = {2 << 4 | 2, 2 << 4 | 13, 13 << 4 | 2, 13 << 4 | 13};
     /** Leaves with so much air between them belong to one crown: spruces have a ring of branches at every second or third block. */
@@ -37,9 +39,25 @@ final class LandReader {
         default int sea() {
             return 63;
         }
+
+        /** The light of the sky, -1: nobody knows. */
+        default int sky(int x, int y, int z) {
+            return -1;
+        }
+
+        /** The height of the surface in a column outside of this chunk, {@link Integer#MIN_VALUE}: not known. */
+        default int top(int x, int z) {
+            return Integer.MIN_VALUE;
+        }
+
+        /** The lowest surface within a few chunks, {@link Integer#MAX_VALUE}: not known. What lies deeper than that is not seen from outside. */
+        default int lowest() {
+            return Integer.MAX_VALUE;
+        }
     }
 
-    final long[] columns = new long[256];
+    /** What was read: 16 by 16 columns as one sees them from above, and behind them what is below those that hang in the air ({@link LandStack}). */
+    long[] columns = new long[256];
     final String[] biomes = new String[256];
     private final IdentityHashMap<Holder<Biome>, String> names = new IdentityHashMap<>();
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -67,6 +85,28 @@ final class LandReader {
             public int sea() {
                 return chunk.getLevel().getSeaLevel();
             }
+
+            @Override
+            public int sky(int x, int y, int z) {
+                return world.skyLight(pos.set(x, y, z));
+            }
+
+            @Override
+            public int top(int x, int z) {
+                LevelChunk c = world.chunk(x >> 4, z >> 4);
+                return c == null ? Integer.MIN_VALUE : c.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15) + 1;
+            }
+
+            @Override
+            public int lowest() {
+                int least = Integer.MAX_VALUE;
+                for (int k = 0; k < 81; k++) {
+                    LevelChunk c = world.chunk((x0 >> 4) + k % 9 - 4, (z0 >> 4) + k / 9 - 4);
+                    if (c == null) continue;
+                    for (int p : PROBES) least = Math.min(least, c.getHeight(Heightmap.Types.WORLD_SURFACE, p & 15, p >> 4) + 1);
+                }
+                return least;
+            }
         };
         for (int i = 0; i < 256; i++) tops[i] = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, i & 15, i >> 4);
         for (int i = 0; i < 256; i++) {
@@ -84,126 +124,202 @@ final class LandReader {
     /** The columns of a chunk whose {@link #tops} and {@link #kinds} are there. */
     boolean read(Source blocks, int x0, int z0, int low) {
         boolean all = true;
-        for (int i = 0; i < 256; i++) if ((columns[i] = column(blocks, kinds[i], x0 + (i & 15), z0 + (i >> 4), tops[i], low)) == 0) all = false;
-        if (all) all = islands(blocks, x0, z0, low);
-        trunks(columns);
-        return all;
-    }
-
-    // ---- what floats
-
-    private final long[] high = new long[256];
-    private final int[] flood = new int[256];
-    private final boolean[] met = new boolean[256];
-    /** Down to here air is looked for below a column; {@link Integer#MAX_VALUE}: nobody asks for what floats. */
-    private int deep = Integer.MAX_VALUE;
-
-    /**
-     * Finds what floats and puts it into {@link #columns}, which hold the ground so far, with a pillar below everything that is thick. Air below a column does not say that it floats: a hill
-     * with a cave has that too, and it has to stay a hill, with its trees. So what hangs together is looked at as one, and it floats if its edge is open for more than twice as
-     * long as it leans on the ground: an island, a ship, a bridge between two cliffs, but no cave and no overhang. False: a colour is not known yet.
-     */
-    private boolean islands(Source blocks, int x0, int z0, int low) {
-        int lowest = Integer.MAX_VALUE;
-        boolean steep = false;
+        int lowest = Integer.MAX_VALUE, highest = Integer.MIN_VALUE;
+        long[] first = new long[256];
         for (int i = 0; i < 256; i++) {
-            int y = tops[i];
-            lowest = Math.min(lowest, y);
-            steep |= (i & 15) > 0 && Math.abs(y - tops[i - 1]) >= HIGH || i > 15 && Math.abs(y - tops[i - 16]) >= HIGH;
+            if ((first[i] = column(blocks, kinds[i], x0 + (i & 15), z0 + (i >> 4), tops[i], low)) == 0) all = false;
+            lowest = Math.min(lowest, tops[i] + 1);
+            highest = Math.max(highest, tops[i] + 1);
         }
-        // What floats is seen from the side, so there is a high step, and its lower side is above the lowest surface. Only the middle of a large island has neither.
-        boolean middle = middle(blocks, x0, z0, low);
-        if (!steep && !middle) return true;
-        int end = middle ? low : Math.max(low, lowest);
-        boolean all = true, any = false;
-        for (int i = 0; i < 256; i++) {
-            high[i] = 0;
-            if (tops[i] <= end) continue;
-            deep = end;
-            long c = column(blocks, kinds[i], x0 + (i & 15), z0 + (i >> 4), tops[i], low);
-            deep = Integer.MAX_VALUE;
-            rest[i] = 0;
-            if (c == 0) all = false;
-            else if (LandColumn.floating(c)) {
-                high[i] = c;
-                rest[i] = below;
-                any = true;
-            }
-        }
-        if (!any || !all) return all;
-        settle(high, null);
-        // What lies below something that floats may float as well: the floor of a hall, a lower island. It is tried in the same way, and what is up there for certain counts as air.
-        any = false;
-        for (int i = 0; i < 256; i++) {
-            if (high[i] == 0 || !LandColumn.floating(rest[i])) rest[i] = 0;
-            any |= rest[i] != 0;
-        }
-        if (any) settle(rest, high);
-        for (int i = 0; i < 256; i++) {
-            if (rest[i] == 0) continue;
-            int top = LandColumn.top(high[i]), under = top - LandColumn.thick(high[i]), lower = LandColumn.top(rest[i]) - LandColumn.thick(rest[i]);
-            // A hall is filled, far below another island there is only room for one of the two.
-            boolean one = under - LandColumn.top(rest[i]) <= HALL && top - lower <= LandColumn.MOST_THICK;
-            high[i] = LandColumn.floating(high[i], LandColumn.ground(rest[i]), one ? top - lower : top - under);
-        }
-        for (int i = 0; i < 256; i++) if (high[i] != 0 && !lonely(high, i)) columns[i] = high[i];
+        columns = first;
+        if (!all) return false;
+        int end = Math.max(low, Math.min(lowest, blocks.lowest()));
+        again = false;
+        if (highest - end > ROOM) rooms(blocks, x0, z0, low, end);
+        // Nothing around tells that there may be air below it. It may be the middle of a large island.
+        if (!again && columns.length == 256 && middle(blocks, x0, z0, low)) rooms(blocks, x0, z0, low, low);
+        if (again) return false;
+        for (int k = 0; k < columns.length; k += 256) trunks(columns, k);
         return true;
     }
 
-    /** What is below the uppermost thing that floats, if that floats too. */
-    private final long[] rest = new long[256];
-    private long below;
-    /** Rooms up to this height belong to what is around them. */
-    private static final int HALL = 24;
+    // ---- air below the surface
 
-    /** Takes out of {@code high} what leans on the ground. {@code above}: what floats for certain above it, or null. */
-    private void settle(long[] high, long[] above) {
-        java.util.Arrays.fill(met, false);
-        for (int i = 0; i < 256; i++) {
-            if (high[i] == 0 || met[i]) continue;
-            int count = 0, open = 0, leans = 0;
-            flood[count++] = i;
-            met[i] = true;
-            for (int k = 0; k < count; k++) {
-                int at = flood[k], under = LandColumn.top(high[at]) - LandColumn.thick(high[at]);
-                for (int side = 0; side < 4; side++) {
-                    int n = beside(at, side);
-                    if (n < 0) continue;
-                    if (above != null && above[n] != 0 && LandColumn.apart(high[at], above[n]) < HIGH) open++;
-                    else if (high[n] == 0 && above != null && above[n] != 0) {
-                        if (LandColumn.ground(above[n]) > under - HIGH) leans++;
-                        else open++;
-                    } else if (high[n] == 0) {
-                        int ground = LandColumn.kind(columns[n]) == LandColumn.TREE ? LandColumn.ground(columns[n]) : LandColumn.top(columns[n]);
-                        if (LandColumn.solid(columns[n]) && ground > under - HIGH) leans++; // no air is seen there that would be worth it
-                        else open++;
-                    } else if (LandColumn.apart(high[at], high[n]) >= HIGH) open++;
-                    else if (!met[n]) {
-                        met[n] = true;
-                        flood[count++] = n;
-                    }
-                }
-            }
-            if (open <= 2 * leans && (above != null || open + leans > 0)) for (int k = 0; k < count; k++) high[flood[k]] = 0;
-        }
-    }
-
-    /** So much air under a whole chunk, and all of it above the sea, is no cave. */
-    private static final int WIDE = 48;
+    /** Most rooms that are looked at in one column, from above. */
+    private static final int ROOMS = 6;
+    /** Of every column: how many rooms it has below its surface, from the floor ({@code rise}) to the ceiling of each, and what lies below it. */
+    private final int[] rooms = new int[256], ceiling = new int[256 * ROOMS], rise = new int[256 * ROOMS], flood = new int[256 * ROOMS];
+    private final long[] under = new long[256 * ROOMS];
+    private final boolean[] met = new boolean[256 * ROOMS], open = new boolean[256 * ROOMS], alone = new boolean[256];
+    /** A colour is not known yet: the chunk is read again. */
+    private boolean again;
 
     /**
-     * Whether this may be the middle of a large island. There is air below all four {@link #PROBES}, which a large cave has as well, but under an island lies open land: grass, trees, sand,
-     * snow or the sea, and the floor of a cave is bare.
+     * Looks for air below the surface: under an overhang, an arch, an island, a bridge. Every hill has caves as well, and nobody sees those from outside. So a room counts when light of the sky comes
+     * into it or open air is beside it, and everything that hangs together with it does too. What lies below is a column of its own. Puts what was found into {@link #columns}.
+     *
+     * @param end the lowest height at which air below something can be seen from outside
+     */
+    private void rooms(Source blocks, int x0, int z0, int low, int end) {
+        again = false;
+        boolean any = false;
+        for (int i = 0; i < 256; i++) {
+            rooms[i] = 0;
+            if (tops[i] - end < ROOM) continue;
+            if (!look(blocks, i, x0 + (i & 15), z0 + (i >> 4), low, end)) {
+                again = true;
+                return;
+            }
+            any |= rooms[i] > 0;
+        }
+        if (!any) return;
+        java.util.Arrays.fill(met, false);
+        any = false;
+        for (int i = 0; i < 256; i++) for (int k = 0; k < rooms[i]; k++) if (!met[i * ROOMS + k]) any |= flood(blocks, x0, z0, i * ROOMS + k);
+        if (!any) return;
+        for (int i = 0; i < 256; i++) alone[i] = rooms[i] > 0 && open[i * ROOMS] && lonely(i);
+        long[] floors = new long[LandStack.MOST], out = columns;
+        for (int i = 0; i < 256; i++) if (rooms[i] > 0) out = LandStack.put(out, 256, i, floors, stack(blocks, i, x0 + (i & 15), z0 + (i >> 4), floors));
+        columns = out;
+    }
+
+    /** Finds the rooms of a column. False: something below it is not known yet. */
+    private boolean look(Source blocks, int i, int x, int z, int low, int end) {
+        int n = 0;
+        for (int y = bed(columns[i]) - 1, air = 0; y >= low && n < ROOMS; y--) {
+            BlockState state = blocks.at(x, y, z);
+            boolean free = state.isAir();
+            if (!free) {
+                LandWorld.Paint paint = blocks.paint(state);
+                if (paint == null) return false;
+                free = paint.kind() == LandWorld.Paint.SMALL;
+            }
+            if (free) {
+                if (air++ == 0 && y < end) break; // so deep nothing is seen from outside
+                continue;
+            }
+            if (air == 0 && y < end) break;
+            if (air >= ROOM) {
+                long below = column(blocks, kinds[i], x, z, y, low);
+                if (below == 0) return false;
+                // Nothing at all below: an island of the End, which is drawn with a thin edge anyway.
+                if (!LandColumn.solid(below)) break;
+                int at = i * ROOMS + n++;
+                ceiling[at] = y + air + 1;
+                rise[at] = LandColumn.base(below);
+                under[at] = below;
+                y = bed(below);
+            }
+            air = 0;
+        }
+        rooms[i] = n;
+        return true;
+    }
+
+    /** From where on down it is solid: below a tree, below the water. */
+    private static int bed(long v) {
+        return LandColumn.kind(v) == LandColumn.GROUND ? LandColumn.top(v) : LandColumn.ground(v);
+    }
+
+    /** From a room through all that hang together with it. Whether they are open to the outside. */
+    private boolean flood(Source blocks, int x0, int z0, int from) {
+        int count = 0, land = 0;
+        boolean seen = false, edge = false;
+        flood[count++] = from;
+        met[from] = true;
+        for (int f = 0; f < count; f++) {
+            int room = flood[f], i = room / ROOMS, floor = rise[room], roof = ceiling[room], x = x0 + (i & 15), z = z0 + (i >> 4);
+            if (!seen) seen = blocks.sky(x, roof - 1, z) > 0 || blocks.sky(x, floor + roof >> 1, z) > 0 || blocks.sky(x, floor, z) > 0;
+            if (grown(blocks, under[room], floor, roof)) land++;
+            for (int side = 0; side < 4; side++) {
+                int n = beside(i, side);
+                if (n < 0) {
+                    edge = true;
+                    int top = seen ? Integer.MIN_VALUE : blocks.top(x + (side == 0 ? 1 : side == 1 ? -1 : 0), z + (side == 2 ? 1 : side == 3 ? -1 : 0));
+                    if (top != Integer.MIN_VALUE && top <= roof - 2) seen = true;
+                    continue;
+                }
+                if (LandColumn.base(columns[n]) <= roof - 2 || LandColumn.kind(columns[n]) == LandColumn.VOID) seen = true;
+                for (int k = 0; k < rooms[n]; k++) {
+                    int other = n * ROOMS + k;
+                    if (met[other] || Math.min(ceiling[other], roof) - Math.max(rise[other], floor) < 2) continue;
+                    met[other] = true;
+                    flood[count++] = other;
+                }
+            }
+        }
+        // It goes on in the next chunk, and no light comes in: a cave, or the air below the middle of a large island. Under that lies open land.
+        if (!seen && edge) seen = land * 3 > count;
+        for (int f = 0; f < count; f++) open[flood[f]] = seen;
+        return seen;
+    }
+
+    /** So much air over the ground, and all of it above the sea, is no cave. */
+    private static final int WIDE = 48;
+
+    /** What lies under the open sky: grass, trees, sand, snow or the sea. The floor of a cave is bare. */
+    private static boolean grown(Source blocks, long c, int floor, int roof) {
+        return LandColumn.kind(c) == LandColumn.TREE || LandColumn.grassy(c) || LandColumn.kind(c) == LandColumn.WATER && LandColumn.top(c) == blocks.sea()
+                || LandColumn.kind(c) == LandColumn.GROUND && (LandPaint.white(LandColumn.rgb(c)) || LandKind.of(c) == LandKind.SAND) || floor >= blocks.sea() && roof - floor >= WIDE;
+    }
+
+    /** The floors of a column with the open rooms between them, from above. Of more than two the two highest ones count. 1: it has none. */
+    private int stack(Source blocks, int i, int x, int z, long[] floors) {
+        int a = -1, b = -1, first = i * ROOMS;
+        long v = columns[i];
+        if (alone[i]) v = under[first++]; // as if it was not there
+        for (int room = first; room < i * ROOMS + rooms[i]; room++) {
+            if (!open[room]) continue;
+            int high = ceiling[room] - rise[room];
+            if (a < 0) a = room;
+            else if (b < 0) b = room;
+            else if (high > Math.min(ceiling[a] - rise[a], ceiling[b] - rise[b])) {
+                if (ceiling[a] - rise[a] < ceiling[b] - rise[b]) a = b;
+                b = room;
+            }
+        }
+        if (a < 0) {
+            floors[0] = v;
+            return 1;
+        }
+        int n = slab(blocks, i, x, z, v, a, floors, 0, b < 0 ? 2 : 3);
+        if (b >= 0) n = slab(blocks, i, x, z, under[a], b, floors, n, 2);
+        int lowest = b < 0 ? a : b, sky = blocks.sky(x, rise[lowest], z);
+        floors[n++] = LandColumn.dim(under[lowest], sky < 0 ? 1 : LandColumn.dimmed(sky));
+        return n;
+    }
+
+    /** What stands over a room: the thing in the air, and what grows on it if there are enough floors. */
+    private int slab(Source blocks, int i, int x, int z, long v, int room, long[] floors, int n, int needed) {
+        int top = bed(v), thick = top - ceiling[room];
+        long s = v;
+        if (LandColumn.kind(v) != LandColumn.GROUND) {
+            s = soil(blocks, kinds[i], x, top - 1, z, LandColumn.light(v));
+            if (n + needed < LandStack.MOST) floors[n++] = v;
+            else if (LandColumn.kind(v) == LandColumn.TREE) {
+                s = LandColumn.leafy(LandColumn.floating(s, rise[room], thick), v);
+                thick = LandColumn.thick(s);
+                s = LandColumn.grounded(s);
+            }
+        }
+        return LandStack.hang(floors, n, s, LandColumn.top(s) - thick, rise[room], needed - 1);
+    }
+
+    /** The ground below a tree or water. */
+    private static long soil(Source blocks, Biome biome, int x, int y, int z, int light) {
+        LandWorld.Paint p = blocks.paint(blocks.at(x, y, z));
+        return LandColumn.of(LandColumn.GROUND, y + 1, y + 1, p == null ? 0x808080 : p.colour(biome, x, z), light, p != null && p.grassy());
+    }
+
+    /**
+     * Whether this may be the middle of a large island. There is air below all four {@link #PROBES}, which a large cave has as well, but under an island lies open land, and the floor of a cave is bare.
      */
     private boolean middle(Source blocks, int x0, int z0, int low) {
         int bare = 0;
         for (int p : PROBES) {
-            int x = x0 + (p & 15), z = z0 + (p >> 4), under = under(blocks, x, z, tops[p], low, low);
-            if (under == NONE) return false;
-            long c = column(blocks, kinds[p], x, z, under - 1, low);
-            boolean open = LandColumn.kind(c) == LandColumn.TREE || LandColumn.grassy(c) || LandColumn.kind(c) == LandColumn.WATER && LandColumn.top(c) == blocks.sea()
-                    || LandColumn.kind(c) == LandColumn.GROUND && (LandPaint.white(LandColumn.rgb(c)) || LandKind.of(c) == LandKind.SAND);
-            if (!open && (!LandColumn.solid(c) || under <= blocks.sea() || under - LandColumn.top(c) < WIDE) && ++bare > 1) return false;
+            if (!look(blocks, p, x0 + (p & 15), z0 + (p >> 4), low, low)) return false;
+            if (rooms[p] == 0 || ceiling[p * ROOMS] - rise[p * ROOMS] < HIGH) return false;
+            if (!grown(blocks, under[p * ROOMS], rise[p * ROOMS], ceiling[p * ROOMS]) && ++bare > 1) return false;
         }
         return true;
     }
@@ -215,58 +331,30 @@ final class LandReader {
     }
 
     /** A thin thing in the air that hardly goes on to any side: the end of a branch, a lamp. A bridge has two neighbours, and what is beyond the edge of the chunk counts as one. */
-    private static boolean lonely(long[] high, int at) {
-        if (LandColumn.thick(high[at]) > THIN) return false;
+    private boolean lonely(int at) {
+        int top = bed(columns[at]), low = ceiling[at * ROOMS];
+        if (top - low > THIN) return false;
         int beside = 0;
         for (int side = 0; side < 4; side++) {
             int n = beside(at, side);
-            if (n < 0 || high[n] != 0 && LandColumn.apart(high[at], high[n]) < 0) beside++;
+            if (n < 0 || LandColumn.base(columns[n]) > low && (rooms[n] == 0 || ceiling[n * ROOMS] < top)) beside++;
         }
         return beside < 2;
     }
 
-    private static final int NONE = Integer.MIN_VALUE;
-
-    /** The lowest block of what stands at {@code y}, if there is enough air below it: {@link #HIGH} blocks. Small holes belong to it. {@link #NONE}: it goes down to {@code deep}, or too far. */
-    private static int under(Source blocks, int x, int z, int y, int deep, int low) {
-        int last = y, end = Math.max(deep, y - LandColumn.MOST_THICK);
-        for (int k = y - 1; k >= low; k--) {
-            if (!blocks.at(x, k, z).isAir()) {
-                if (k < end) return NONE;
-                last = k;
-            } else if (last - k >= HIGH) return last;
-            else if (last <= end) return NONE;
-        }
-        return NONE;
-    }
-
-    private static final long NOT_YET = -1;
-
-    /** {@code c}, a column of ground, as something that floats. 0: it stands on the ground. {@link #NOT_YET}: a colour below it is not known. {@code y}: its uppermost solid block. */
-    private long afloat(Source blocks, Biome biome, long c, int x, int z, int y, int low) {
-        int under = under(blocks, x, z, y, deep, low);
-        if (under == NONE) return 0;
-        long below = column(blocks, biome, x, z, under - 1, low);
-        if (below == 0) return NOT_YET;
-        // Nothing at all below: an island of the End, which is drawn with a thin edge anyway.
-        if (!LandColumn.solid(below)) return 0;
-        this.below = below;
-        return LandColumn.floating(c, LandColumn.kind(below) == LandColumn.TREE ? LandColumn.ground(below) : LandColumn.top(below), LandColumn.top(c) - under);
-    }
-
     /** In the column of a trunk no leaf says how far down the crown goes. The ones beside it do: without this a crown would have a hole with four walls around every trunk. */
-    static void trunks(long[] columns) {
+    static void trunks(long[] columns, int first) {
         for (int at = 0; at < 256; at++) {
-            long c = columns[at];
+            long c = columns[first + at];
             if (!LandColumn.trunk(c)) continue;
             int x = at & 15, z = at >> 4, lowest = LandColumn.ground(c) + LandColumn.gap(c);
             for (int k = 0; k < 4; k++) {
                 int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), nz = z + (k == 2 ? 1 : k == 3 ? -1 : 0);
                 if (nx < 0 || nz < 0 || nx > 15 || nz > 15) continue;
-                long n = columns[nz << 4 | nx];
+                long n = columns[first + (nz << 4 | nx)];
                 if (LandColumn.shaped(n) && LandColumn.top(n) >= lowest) lowest = Math.min(lowest, LandColumn.ground(n) + LandColumn.gap(n));
             }
-            columns[at] = LandColumn.shaped(c, Math.max(0, lowest - LandColumn.ground(c)), LandColumn.tree(c), true);
+            columns[first + at] = LandColumn.shaped(c, Math.max(0, lowest - LandColumn.ground(c)), LandColumn.tree(c), true);
         }
     }
 
@@ -311,7 +399,7 @@ final class LandReader {
                     // What grows below, a bush or the branches of a lower tree, belongs to another crown, and only one has room in a column.
                 }
                 default -> {
-                    if ((paint.kind() == LandWorld.Paint.TRUNK || deep == Integer.MAX_VALUE) && hangs(blocks, x, z, y, low)) {
+                    if (paint.kind() == LandWorld.Paint.TRUNK && hangs(blocks, x, z, y, low)) {
                         // Leaves above it hang there as well.
                         crown = Integer.MIN_VALUE;
                         light = -1;
@@ -327,18 +415,11 @@ final class LandReader {
                     }
                     int rgb = paint.colour(biome, x, z);
                     wood &= last <= y + 2; // else a branch
-                    // A tree or water on an island: there is only room for one thing in a column, so what it stands on goes up to its top.
-                    boolean over = crown != Integer.MIN_VALUE && leafEnd - y - 1 <= LandColumn.MOST_GAP || water != Integer.MIN_VALUE;
-                    if (over && deep != Integer.MAX_VALUE) {
-                        long high = crown != Integer.MIN_VALUE ? LandColumn.of(LandColumn.GROUND, crown, crown, crownColour, light, false) : LandColumn.of(LandColumn.GROUND, water, water, LandPaint.scale(biome.getWaterColor(), .6), light, false);
-                        if ((high = afloat(blocks, biome, high, x, z, y, low)) != 0) return high == NOT_YET ? 0 : high;
-                    }
                     if (water != Integer.MIN_VALUE) return wet(biome, crown, leafEnd, crownColour, capped, tree, wood, water, y + 1, rgb, light, x, z);
                     if (crown != Integer.MIN_VALUE && leafEnd - y - 1 <= LandColumn.MOST_GAP) return crown(crown, leafEnd, y + 1, crownColour, capped, tree, wood, light);
                     long c = LandColumn.of(LandColumn.GROUND, y + 1, y + 1, rgb, light, paint.grassy() && !state.is(Blocks.SNOW));
                     if (state.is(Blocks.SNOW) || snow(state)) c = white(blocks, c, x, state.is(Blocks.SNOW) ? y - 1 : y, z, low);
-                    long high = deep == Integer.MAX_VALUE ? 0 : afloat(blocks, biome, c, x, z, y, low);
-                    return high == NOT_YET ? 0 : high != 0 ? high : c;
+                    return c;
                 }
             }
         }

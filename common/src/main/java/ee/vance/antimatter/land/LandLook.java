@@ -133,7 +133,7 @@ public final class LandLook {
      */
     public boolean learn(long[] columns, String[] names) {
         Map<String, double[]> sums = new java.util.HashMap<>();
-        for (int i = 0; i < columns.length; i++) {
+        for (int i = 0; i < names.length; i++) {
             long c = columns[i];
             int kind = LandColumn.kind(c);
             if (kind != LandColumn.GROUND && kind != LandColumn.TREE) continue;

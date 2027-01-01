@@ -213,7 +213,7 @@ void main() {
             }
             vec3 both = upper ? mix(other * dull, color, share) : mix(color * dull / shade, other, share);
             // Not at once behind the real chunks, whose steps are sharp: there a block is still some pixels wide. And never all of it: a little of the snow on the branches is still told apart.
-            float even = 0.88 * (1.0 - smoothstep(0.8, 2.4, thin)) * (1.0 - smoothstep(1.2, 4.5, block));
+            float even = 0.88 * (1.0 - smoothstep(0.8, 2.4, thin)) * (1.0 - smoothstep(1.1, 3.2, block));
             color = mix(color, both, even);
             if (layers) {
                 color = mix(body * shade, both, even);

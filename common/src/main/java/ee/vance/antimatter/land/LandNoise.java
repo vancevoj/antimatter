@@ -13,11 +13,13 @@ import net.minecraft.world.level.levelgen.densityfunction.DensitySampler;
 import net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.densityfunction.op.FindTopSurfaceFunction;
+import net.minecraft.world.level.levelgen.densityfunction.op.upscale.UpscaleFunction;
 
 /** Asks the world's own formulas for single places (Minecraft 26.4.1, whose samplers remember the parts without a height themselves). */
 final class LandNoise implements LandGround {
     private final DensitySampler.Bound solid, shape;
     private final boolean rough;
+    private final Solid terrain;
     private final NoiseBiomeResolver biomes;
     private final int low, high, sea;
     private final Map<Holder<Biome>, String> names = new IdentityHashMap<>();
@@ -33,6 +35,32 @@ final class LandNoise implements LandGround {
         DensityFunction f = shape(generator.generatorSettings().value().noiseRouter().chunkSurfaceLevel());
         shape = f == null ? null : random.samplersWithContext(memory).get(f);
         rough = shape != null && LandGround.agree(this, this::shape, low, high);
+        int[] cell = cells(generator.generatorSettings().value().noiseRouter().finalDensity());
+        terrain = new Solid(solid::sampleValue, cell[0], cell[1], low, high);
+    }
+
+    @Override
+    public Solid solid() {
+        return terrain;
+    }
+
+    /** How wide and how tall the cells are at whose corners the game works out its terrain. */
+    private static int[] cells(DensityFunction density) {
+        int[] found = {4, 8, 0};
+        new DfRewriteRule() {
+            @Override
+            public DensityFunction rewrite(DensityFunction f) {
+                if (found[2] != 0) return f;
+                DensityFunction g = INLINE_REFERENCE.rewrite(f);
+                if (g instanceof UpscaleFunction u && u.x().cellSize() > 1 && u.y().cellSize() > 1) {
+                    found[0] = u.x().cellSize();
+                    found[1] = u.y().cellSize();
+                    found[2] = 1;
+                } else g.rewriteChildren(this);
+                return f;
+            }
+        }.rewrite(density);
+        return found;
     }
 
     /** The formula for the rough shape of the surface, which the game itself only uses in large steps. Null: this world has none. */

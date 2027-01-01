@@ -225,14 +225,31 @@ final class LandHome {
 
         @Override
         public void fill(long key, long[] columns) {
-            if (errors.get() >= 8) return;
+            make(key, columns);
+        }
+
+        @Override
+        public long[] hang(long key, long[] columns) {
             try {
-                seed.fill(key, columns);
+                return errors.get() >= 8 ? columns : seed.hang(key, columns);
+            } catch (RuntimeException | LinkageError e) {
+                errors.incrementAndGet();
+                return columns;
+            }
+        }
+
+        @Override
+        public long[] make(long key, long[] columns) {
+            if (errors.get() >= 8) return columns;
+            try {
+                long[] made = seed.make(key, columns);
                 computed.incrementAndGet();
+                return made;
             } catch (Throwable t) {
                 int n = errors.incrementAndGet();
                 if (n == 1) Log.error("Distant land: this world's generator could not be asked for a piece", t);
                 if (n == 8) Log.warn("Distant land: only what was seen before is shown in this world");
+                return columns;
             }
         }
     }

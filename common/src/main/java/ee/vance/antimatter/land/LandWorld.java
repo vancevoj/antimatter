@@ -189,6 +189,10 @@ final class LandWorld {
         return level.getLightEngine().getLayerListener(LightLayer.BLOCK).getLightValue(at);
     }
 
+    int skyLight(BlockPos at) {
+        return level.getLightEngine().getLayerListener(LightLayer.SKY).getLightValue(at);
+    }
+
     static Holder<Biome> biome(LevelChunk chunk, int x, int y, int z) {
         return chunk.getBiome(x, y, z);
     }
