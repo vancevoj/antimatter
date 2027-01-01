@@ -509,6 +509,7 @@
  "antimatter.rivals.many": "These mods do the same work as Antimatter. While they are installed, Antimatter runs slower and the game may crash or look wrong. For full speed, remove them from the mods folder.",
  "antimatter.rivals.land": "%s: Antimatter's terrain renderer is switched off.",
  "antimatter.rivals.shaders": "%s: Antimatter Shaders loads shader packs without it.",
+  "antimatter.rivals.mobs": "%s: Antimatter draws crowds of mobs faster itself.",
  "antimatter.rivals.hidden": "%s: Antimatter skips hidden mobs and blocks itself.",
  "antimatter.rivals.screen": "%s: Antimatter draws menus and text faster itself.",
  "antimatter.rivals.ticks": "%s: Antimatter speeds up game ticks itself.",
