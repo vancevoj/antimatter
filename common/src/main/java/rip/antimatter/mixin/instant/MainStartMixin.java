@@ -3,6 +3,7 @@ package rip.antimatter.mixin.instant;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import rip.antimatter.start.Start;
+import rip.antimatter.start.StartLater;
 import net.minecraft.client.main.Main;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -17,6 +18,7 @@ import java.util.concurrent.CompletableFuture;
 abstract class MainStartMixin {
     @Inject(method = "main", at = @At("HEAD"))
     private static void antimatter$follow(String[] args, CallbackInfo ci) {
+        StartLater.run();
         Start.follow();
     }
 

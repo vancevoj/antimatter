@@ -5,7 +5,9 @@ import rip.antimatter.core.Solo;
 import rip.antimatter.plain.Plain;
 import rip.antimatter.start.Start;
 import rip.antimatter.start.StartAhead;
+import rip.antimatter.start.StartLater;
 import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.entrypoint.EntrypointContainer;
 import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
 
 import java.util.List;
@@ -15,7 +17,18 @@ public final class PreLaunch implements PreLaunchEntrypoint {
     @Override
     public void onPreLaunch() {
         rip.antimatter.boot.BootClock.mark("main");
-        start();
+        if (last()) start();
+        else StartLater.set(PreLaunch::start);
+    }
+
+    /** No other mod has something to do in this step after us. The window needs classes of the game, and a mod that adds its patches here, as Essential does, is shut out once the first of them is loaded. */
+    private static boolean last() {
+        boolean after = false;
+        for (EntrypointContainer<PreLaunchEntrypoint> e : FabricLoader.getInstance().getEntrypointContainers("preLaunch", PreLaunchEntrypoint.class)) {
+            if (e.getProvider().getMetadata().getId().equals("antimatter")) after = true;
+            else if (after) return false;
+        }
+        return true;
     }
 
     /** The window opens here, before the game's own main method: with the title when Antimatter is alone, else with the logo until the other mods are ready. */
