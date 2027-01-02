@@ -1,5 +1,6 @@
 package rip.antimatter.client;
 
+import rip.antimatter.early.Say;
 import rip.antimatter.early.Glow;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Minecraft;
@@ -13,7 +14,7 @@ import net.minecraft.network.chat.Component;
 /** A section title inside a settings page: never focused or clicked, read by the narrator as a title. */
 final class SectionHeading extends AbstractWidget {
     SectionHeading(String text) {
-        super(0, 0, 310, 20, Component.literal(text));
+        super(0, 0, 310, 20, Component.literal(Say.t(text)));
         active = false;
     }
 

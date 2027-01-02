@@ -1,5 +1,6 @@
 package rip.antimatter.client;
 
+import rip.antimatter.early.Say;
 import rip.antimatter.core.Config;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -18,7 +19,7 @@ final class NumberSettingScreen extends Screen implements GlowUi.Room {
     private Button save;
 
     NumberSettingScreen(Screen parent, String label, Config.Tuning tuning) {
-        super(Component.literal(label));
+        super(Component.literal(Say.t(label)));
         this.parent = parent;
         this.tuning = tuning;
     }
@@ -29,8 +30,8 @@ final class NumberSettingScreen extends Screen implements GlowUi.Room {
         String current = field == null ? Config.fileValue(tuning) : field.getValue();
         field = addRenderableWidget(new EditBox(font, cx - 100, y, 100, 20, title));
         field.setMaxLength(10);
-        field.setTooltip(Tooltip.create(Component.literal(SettingsScreen.help(tuning.key(), tuning.help()))));
-        addRenderableWidget(Button.builder(Component.literal("Default " + tuning.initial()), b -> field.setValue(tuning.initial())).bounds(cx + 6, y, 94, 20).build());
+        field.setTooltip(Tooltip.create(Component.literal(Say.t(SettingsScreen.help(tuning.key(), tuning.help())))));
+        addRenderableWidget(Button.builder(Component.literal(Say.t("Default {}", tuning.initial())), b -> field.setValue(tuning.initial())).bounds(cx + 6, y, 94, 20).build());
         save = addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> save()).bounds(cx - 100, y + 30, 97, 20).build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, b -> onClose()).bounds(cx + 3, y + 30, 97, 20).build());
         field.setResponder(s -> save.active = tuning.accepts(s));
@@ -64,6 +65,6 @@ final class NumberSettingScreen extends Screen implements GlowUi.Room {
         super.extractRenderState(g);
         int cx = width / 2, y = field.getY();
         g.centeredText(font, title, cx, y - 40, 0xFFFFFFFF);
-        g.centeredText(font, "Enter " + tuning.min() + " to " + tuning.max() + "   /   Restart to apply", cx, y - 20, save.active ? 0xFFD0D0D0 : 0xFFFFAD90);
+        g.centeredText(font, Say.t("Enter {} to {}", tuning.min(), tuning.max()) + "   /   " + Say.t("Restart to apply"), cx, y - 20, save.active ? 0xFFD0D0D0 : 0xFFFFAD90);
     }
 }

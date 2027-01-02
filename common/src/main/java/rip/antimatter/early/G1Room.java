@@ -1,5 +1,9 @@
 package rip.antimatter.early;
 
+import com.sun.management.HotSpotDiagnosticMXBean;
+
+import java.lang.management.ManagementFactory;
+
 /**
  * Give G1 room to grow inside the running JVM ({@code gc.g1Room}).
  *
@@ -18,6 +22,7 @@ public final class G1Room {
     public static final String KEY = "gc.g1Room";
     /** Give the collector space to finish marking before the next allocation burst. */
     public static final boolean DEFAULT_ON = false;
+    static final int MIN_FREE = 66;
     private static volatile String status = "";
 
     private G1Room() {
@@ -25,5 +30,43 @@ public final class G1Room {
 
     public static String status() {
         return "G1 room: " + (status.isEmpty() ? "not checked" : status);
+    }
+
+    /** As early as the edition can, and once. Never throws. */
+    public static synchronized void apply() {
+        if (!status.isEmpty()) return;
+        try {
+            boolean recommended = HardwareDefaults.heapRoom(HardwareDefaults.totalRam(), Runtime.getRuntime().maxMemory());
+            if (!EarlySettings.on(KEY, recommended)) {
+                status = "off by setting";
+                return;
+            }
+            boolean g1 = false;
+            for (var gc : ManagementFactory.getGarbageCollectorMXBeans()) {
+                g1 |= gc.getName().startsWith("G1");
+            }
+            if (!g1) {
+                status = "not G1";
+                return;
+            }
+            for (String a : ManagementFactory.getRuntimeMXBean().getInputArguments()) {
+                if (a.startsWith("-XX:MinHeapFreeRatio") || a.startsWith("-XX:MaxHeapFreeRatio")) {
+                    status = "kept, the launch sets " + a;
+                    Instant.log("GC: " + status());
+                    return;
+                }
+            }
+            HotSpotDiagnosticMXBean hs = ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean.class);
+            // The JVM refuses a minimum above the maximum. Respect normal shrinking.
+            if (MIN_FREE > Integer.parseInt(hs.getVMOption("MaxHeapFreeRatio").getValue())) {
+                hs.setVMOption("MaxHeapFreeRatio", String.valueOf(MIN_FREE));
+            }
+            hs.setVMOption("MinHeapFreeRatio", String.valueOf(MIN_FREE));
+            status = "G1 requests " + MIN_FREE + "% of the heap free after collecting (heap up to " + (Runtime.getRuntime().maxMemory() >> 20) + " MB)";
+            Instant.log("GC: " + status());
+        } catch (Throwable t) {
+            status = "not applied: " + t;
+            Instant.log("GC: " + status());
+        }
     }
 }

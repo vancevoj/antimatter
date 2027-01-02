@@ -51,9 +51,15 @@ public final class MouseHooks {
             size--;
         }
         int i = (head + size++) % ROOM;
-        STAMP[i] = stamp == 0 ? now : Math.min(now, stamp + offset);
+        STAMP[i] = made(stamp, offset, now);
         X[i] = x;
         Y[i] = y;
+    }
+
+    /** Some window systems give no time, or one that stands still: a report that seems older than a few frames was made now. */
+    static long made(long stamp, long offset, long now) {
+        long t = stamp + offset;
+        return stamp == 0 || t > now || now - t > 250_000_000L ? now : t;
     }
 
     /** The time of the report the game works on now. */

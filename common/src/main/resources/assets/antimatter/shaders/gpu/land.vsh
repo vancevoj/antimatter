@@ -117,6 +117,7 @@ void main() {
     if (side >= 5) {
         // The game's water ends a ninth of a block below the next one.
         lower = side == 5 || v == 0 ? 0.1111 : 0.0;
+        deep = below ? int((q.y >> 8u) & 15u) : deep;
         under = bed(int(q.y >> 29u)) * lit(max(lamp - deep, 0), max(LandBlock.w - deep, 0));
     }
     if (side == 0 || side == 5) {

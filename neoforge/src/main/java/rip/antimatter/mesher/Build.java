@@ -28,6 +28,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.BitStorage;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -437,6 +438,12 @@ final class Build {
 
     /** Light of the block (bits 16 to 19) and the sky (20 to 23) without what the block itself gives. */
     private int raw(int i) {
+        if (Lamps.LIGHT) {
+            beside.set(bx + i % WIDE - 2, by + i / LAYER - 2, bz + i / WIDE % WIDE - 2);
+            int p = LightCoordsUtil.BrightnessGetter.DEFAULT.packedBrightness(region, beside), l = cell(p);
+            if (coords(l) != p) throw Left.HERE; // finer than the game's sixteen steps: a light somebody carries
+            return l;
+        }
         if (asks) {
             beside.set(bx + i % WIDE - 2, by + i / LAYER - 2, bz + i / WIDE % WIDE - 2);
             return region.getBrightness(LightLayer.BLOCK, beside) << 16 | region.getBrightness(LightLayer.SKY, beside) << 20;
@@ -497,6 +504,22 @@ final class Build {
     private float shade(int i) {
         int v = lit(i);
         return (v & ODD) != 0 ? shade(infos[v & 0xFFFF], i) : (v & BRIGHT) != 0 ? 1.0F : 0.2F;
+    }
+
+    /** Another mod has a say in how bright a place is (LambDynamicLights): then it is asked wherever the game asks. Without this its light was missing in our sections. */
+    private static final class Lamps {
+        static final boolean LIGHT = light();
+
+        private static boolean light() {
+            String who = rip.antimatter.core.Solo.alone() ? null : rip.antimatter.core.ForeignPatches.text(rip.antimatter.core.ForeignPatches.hits("net.minecraft.util.LightCoordsUtil$BrightnessGetter", java.util.Set.of()));
+            if (who != null) rip.antimatter.core.Log.info("Section compiler: " + who + " lights the land, sections with its light are built by the game");
+            return who != null;
+        }
+    }
+
+    /** The other way round. */
+    static int cell(int coords) {
+        return coords & 0xF00000 | (coords & 0xF0) << 12;
     }
 
     /** The game's form of the light in a cell: four bits each, shifted by 4 and 20. */

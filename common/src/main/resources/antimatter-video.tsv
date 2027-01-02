@@ -22,6 +22,7 @@ join.quickLogin	true	Quick entry into singleplayer worlds
 join.advancements	true	Advancements
 join.strongholdRings	true	Background stronghold search
 join.biomeTree	true	Build the biome index faster
+gc.g1Room	rip.antimatter.early.G1Room.DEFAULT_ON	Heap headroom for G1
 boot.fontPrep	true	Font loading
 boot.stitchFast	true	Texture atlas stitching
 boot.shapeMemo	true	Reuse shape calculations
@@ -59,6 +60,7 @@ terrain.directSolids	false	Direct terrain draws
 terrain.faceSkip	true	Skip hidden faces
 terrain.distantLand	false	Distant Land
 ui.loadingFade	false	Loading Screen Fade
+ui.discord	false	Discord Status
 cosmetics.tabStar	false	Player List Star
 cosmetics.capePhysics	true	Cape Physics
 terrain.fogCull	true	Fog Culling

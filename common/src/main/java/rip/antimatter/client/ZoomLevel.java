@@ -1,0 +1,29 @@
+package rip.antimatter.client;
+
+/** How close the zoom is. No game classes. */
+final class ZoomLevel {
+    static final double START = 4, LEAST = 1.5, MOST = 50, STEP = 1.15;
+    /** After this time about two thirds of a turn of the wheel are done. */
+    private static final double EASE = 40e6;
+
+    private double target = START, now = START;
+    private long last;
+    private boolean was;
+
+    void frame(boolean on, boolean scroll, long nanos) {
+        double goal = scroll ? target : START;
+        if (!was || !on || !scroll) now = goal; // at once, as the key itself
+        else now = goal + (now - goal) * Math.exp(-Math.clamp(nanos - last, 0, 1_000_000_000L) / EASE);
+        if (Math.abs(now - goal) < goal * 0.0005) now = goal;
+        was = on;
+        last = nanos;
+    }
+
+    void wheel(double turned) {
+        target = Math.clamp(target * Math.pow(STEP, Math.clamp(turned, -5, 5)), LEAST, MOST);
+    }
+
+    double fov(double game) {
+        return game / now;
+    }
+}

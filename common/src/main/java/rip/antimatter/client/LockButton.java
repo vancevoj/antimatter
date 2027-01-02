@@ -1,5 +1,6 @@
 package rip.antimatter.client;
 
+import rip.antimatter.early.Say;
 import rip.antimatter.early.Glow;
 import rip.antimatter.early.Goal;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -41,14 +42,14 @@ final class LockButton extends Button implements GlowUi.Own {
         boolean shut = Goals.locked(key);
         if (shown == null || shown != shut) {
             shown = shut;
-            setTooltip(Tooltip.create(Component.literal(shut ? Goal.SHUT_HELP : Goal.OPEN_HELP)));
+            setTooltip(Tooltip.create(Component.literal(Say.t(shut ? Goal.SHUT_HELP : Goal.OPEN_HELP))));
         }
         return shut;
     }
 
     @Override
     protected MutableComponent createNarrationMessage() {
-        return Component.literal((shut() ? "Locked: " : "Not locked: ") + (control == null ? key : control.getMessage().getString()));
+        return Component.literal(Say.t((shut() ? "Locked: " : "Not locked: ") + (control == null ? key : control.getMessage().getString())));
     }
 
     @Override

@@ -188,13 +188,14 @@ public final class NavGui {
         }
 
         @Override
-        public void text(String s, float x, float y, float scale, int argb) {
+        public void text(String words, float x, float y, float scale, int argb) {
+            String s = Say.t(words);
             if (argb >>> 24 >= 5) glyphs(s, x, y, scale, Tint.words(argb));
         }
 
         @Override
         public int width(String s) {
-            return font.width(s);
+            return font.width(Say.t(s));
         }
 
         @Override

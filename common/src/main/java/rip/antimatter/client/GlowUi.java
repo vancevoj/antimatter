@@ -1,5 +1,6 @@
 package rip.antimatter.client;
 
+import rip.antimatter.early.Say;
 import rip.antimatter.core.Config;
 import rip.antimatter.early.Glow;
 import rip.antimatter.early.Tint;
@@ -124,7 +125,8 @@ public final class GlowUi {
         }
 
         @Override
-        public void text(String s, float x, float y, float scale, int argb) {
+        public void text(String words, float x, float y, float scale, int argb) {
+            String s = Say.t(words);
             if (argb >>> 24 == 0) return;
             flush();
             g.pose().pushMatrix();
@@ -136,7 +138,7 @@ public final class GlowUi {
 
         @Override
         public int width(String s) {
-            return font.width(s);
+            return font.width(Say.t(s));
         }
 
         @Override
@@ -299,7 +301,7 @@ public final class GlowUi {
         Tooltip t = l.antimatter$shown();
         if (t != null && t == l.antimatter$tip()) return;
         String simple = rip.antimatter.early.VideoPages.help(key);
-        Tooltip n = Tooltip.create(simple != null ? Component.literal(simple) : vanilla(t == null ? Component.translatableWithFallback("antimatter.vanilla." + key, "") : ((Words) t).antimatter$words()));
+        Tooltip n = Tooltip.create(simple != null ? Component.literal(Say.t(simple)) : vanilla(t == null ? Component.translatableWithFallback("antimatter.vanilla." + key, "") : ((Words) t).antimatter$words()));
         l.antimatter$tip(n);
         w.setTooltip(n);
         w.setTooltipDelay(DELAY);

@@ -1,5 +1,6 @@
 package rip.antimatter.client;
 
+import rip.antimatter.early.Say;
 import rip.antimatter.early.Goal;
 import rip.antimatter.early.VideoPages;
 import rip.antimatter.early.VideoTabs;
@@ -66,10 +67,10 @@ public final class VideoList extends OptionsList {
         title = parent.getTitle();
         LinearLayout top = header.addChild(LinearLayout.horizontal().spacing(5));
         heading = top.addChild(new GlowTitle(108, 18, title, mc.font));
-        search = top.addChild(new EditBox(mc.font, 0, 0, 174, 18, Component.literal("Search video settings")));
-        search.setHint(Component.literal("Search all settings...").withStyle(ChatFormatting.GRAY));
+        search = top.addChild(new EditBox(mc.font, 0, 0, 174, 18, Component.literal(Say.t("Search video settings"))));
+        search.setHint(Component.literal(Say.t("Search all settings...")).withStyle(ChatFormatting.GRAY));
         search.setMaxLength(70);
-        clear = top.addChild(Button.builder(Component.literal("x"), b -> search.setValue("")).size(18, 18).createNarration(s -> Component.literal("Clear search")).build());
+        clear = top.addChild(Button.builder(Component.literal("x"), b -> search.setValue("")).size(18, 18).createNarration(s -> Component.literal(Say.t("Clear search"))).build());
         clear.active = false;
         LinearLayout bar = header.addChild(LinearLayout.horizontal());
         for (String label : VideoTabs.NAMES) {
@@ -177,7 +178,7 @@ public final class VideoList extends OptionsList {
             for (int i = 0; i < VideoTabs.NAMES.size(); i++) page(i, query);
             for (var e : unplaced()) if ((e.getValue().getMessage().getString() + " " + e.getKey().caption.getString() + " " + key(e.getKey())).toLowerCase(Locale.ROOT).contains(query)) put(e.getValue());
             finishRow();
-            if (children().isEmpty()) addSmall(new StringWidget(310, 20, Component.literal("No matching settings"), minecraft.font), null);
+            if (children().isEmpty()) addSmall(new StringWidget(310, 20, Component.literal(Say.t("No matching settings")), minecraft.font), null);
             return;
         }
         page(selected, "");
@@ -290,7 +291,7 @@ public final class VideoList extends OptionsList {
         AbstractWidget w = vanilla.get(option);
         String simple = VideoPages.help(key);
         if (w != null && simple != null && !GlowUi.on()) {   // with the theme, GlowUi does it
-            w.setTooltip(Tooltip.create(Component.literal(simple)));
+            w.setTooltip(Tooltip.create(Component.literal(Say.t(simple))));
             w.setTooltipDelay(Duration.ofMillis(420));
         }
         return w;
@@ -356,7 +357,7 @@ public final class VideoList extends OptionsList {
     /** Twenty times a second: values also change on the number screen, by command or by the game itself. */
     public void refresh() {
         controls.refresh();
-        heading.setMessage(controls.pending() || options.isRestartRequiredToApplyVideoSettings() ? Component.literal("* Restart to apply") : title);
+        heading.setMessage(controls.pending() || options.isRestartRequiredToApplyVideoSettings() ? Component.literal(Say.t("* Restart to apply")) : title);
         heading.setWidth(108); // a new text brings its own width, and the row would move
     }
 }

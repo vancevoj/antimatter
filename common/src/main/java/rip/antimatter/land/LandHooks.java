@@ -38,7 +38,7 @@ public final class LandHooks {
     public static void prepare(CameraRenderState camera, List<SectionRenderDispatcher.RenderSection> sections, int chunks) {
         frame = null;
         Vec3 eye = camera.pos;
-        double perBlock = camera.projectionMatrix.m11() * Minecraft.getInstance().gameRenderer.mainRenderTarget().height / 2;
+        double perBlock = camera.projectionMatrix.m11() * Minecraft.getInstance().gameRenderer.mainRenderTarget().height / 2 * rip.antimatter.client.Zoom.smaller();
         // A little wider than the picture: the view bobs while walking.
         both.scaling(.96f, .96f, 1).mul(camera.projectionMatrix).mul(camera.viewRotationMatrix);
         double yaw = Math.toRadians(camera.yRot);

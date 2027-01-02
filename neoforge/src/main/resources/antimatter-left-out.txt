@@ -43,7 +43,6 @@ framegen.method
 framegen.path
 framegen.present
 framegen.refreshHz
-gc.g1Room
 gl.fullContext
 gui.atlasMB
 join.keyPair

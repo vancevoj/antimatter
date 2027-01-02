@@ -130,6 +130,7 @@ public enum Feature {
     DISTANT_LAND("terrain.distantLand", null, false, Tier.T3, "Shows the land beyond your render distance, as far and as fine as this computer can."),
     // Its default depends on the computer (HardwareDefaults.capeFits). The switch is on the page Antimatter Capes.
     LOADING_FADE("ui.loadingFade", "loadingfade", false, Tier.T3, "The loading screen of a resource pack, also of one from a server, fades in and out as in Minecraft. OFF closes it the moment loading is done."),
+    DISCORD("ui.discord", null, false, Tier.T3, "Discord shows your friends that you play with Antimatter: in the menus, in singleplayer or in multiplayer, the version and for how long. Never which server or world. Only the Discord program on this computer is told."),
     TAB_STAR("cosmetics.tabStar", "tabstar", false, Tier.T3, "Shows the Antimatter star in the player list in front of everybody who plays with Antimatter, and shows yours to them. For this the game sends scrambled forms of your player ID and of those in the list to vancevoj.com. OFF sends nothing and takes yours back."),
     CAPE_PHYSICS("cosmetics.capePhysics", "capemotion", true, Tier.T3, "Capes swing and bend with the player's movement instead of turning as one stiff board. Every cape up to 32 blocks away, Antimatter's own and Minecraft's; elytra keep the game's movement."),
     COMPACT_INDICES("terrain.compactGeo", null, true, Tier.T1, "Use smaller face indices where the entire section fits."),

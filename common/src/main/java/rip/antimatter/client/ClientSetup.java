@@ -84,6 +84,7 @@ public final class ClientSetup {
     }
 
     public static void init(IEventBus bus) {
+        rip.antimatter.early.G1Room.apply(); // most launchers start this version on ZGC, some on G1
         NeoForge.EVENT_BUS.addListener(RegisterClientCommandsEvent.class, e -> register(e.getDispatcher()));
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> rip.antimatter.bench.Bench.tick());
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre.class, e -> rip.antimatter.bench.Bench.beforeFrame());
@@ -93,6 +94,8 @@ public final class ClientSetup {
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> rip.antimatter.land.Land.tick());
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> Live.tick());
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> rip.antimatter.capes.TabStars.tick());
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> rip.antimatter.discord.Discord.tick());
+        bus.addListener(net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent.class, e -> e.register(ZoomKey.make()));
         Live.after = f -> {
             Minecraft mc = Minecraft.getInstance();
             if (f == Feature.TAB_STAR) rip.antimatter.capes.TabStars.switched();

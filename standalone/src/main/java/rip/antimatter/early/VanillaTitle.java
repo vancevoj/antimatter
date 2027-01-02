@@ -63,6 +63,7 @@ final class VanillaTitle {
     // ---- texts
 
     void setLanguage(String code) {
+        Say.language(code);
         Map<String, String> next = new HashMap<>();
         for (String c : code.equals("en_us") ? new String[]{"en_us"} : new String[]{"en_us", code}) {
             JsonObject o = json("minecraft/lang/" + c + ".json");
