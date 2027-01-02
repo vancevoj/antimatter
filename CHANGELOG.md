@@ -24,6 +24,10 @@
 - Distant Land: where the chunks around you end in clear water, the edge of the distant sea below it is soft along its whole length. Every block there had the brightness of its own depth, which made light and dark bars. ([#31](https://github.com/vancevoj/antimatter/issues/31))
 - 26.4.1: a torch or lantern in the hand lights the land again with LambDynamicLights and other mods like it, and the faster chunk building stays on beside them. ([#31](https://github.com/vancevoj/antimatter/issues/31))
 
+## Next version | Minecraft 26.3, for NeoForge, Fabric and without a mod loader
+
+- The first version for 26.3. It has everything that 26.4.1 has, except Improved Fog and DXGI Present, which Minecraft 26.3 does not have. Antimatter's own way to build chunks and a part of the faster world generation are not in it yet.
+
 ## Next version | Minecraft 1.20.1, for Forge, Fabric and without a mod loader
 
 The first files for 1.20.1. This is what is new since its source code came out.
