@@ -442,7 +442,7 @@ class LandFloatTest {
                 seen++;
             }
             assertTrue(seen > 0);
-            LandVertices.Both v = LandVertices.make(m, true, 15, new int[16]);
+            LandVertices.Both v = LandVertices.make(m, true, 15, new int[16], true);
             int under = 0;
             for (int q = 0; q < v.solid().count(); q += 4) if (v.solid().data().get(q * 16 + 13) == 0) under++;
             assertEquals(seen, under);

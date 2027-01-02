@@ -247,7 +247,7 @@ class LandTreeTest {
             assertEquals(15, ways);
             // The ground goes on below the crown.
             assertEquals(70, tops(m).floor[9 * N + 9]);
-            LandVertices.Both v = LandVertices.make(m, true, 15, new int[16]);
+            LandVertices.Both v = LandVertices.make(m, true, 15, new int[16], true);
             int trunks = 0, under = 0;
             var d = v.solid().data();
             for (int q = 0; q < v.solid().count(); q += 4) {
@@ -277,7 +277,7 @@ class LandTreeTest {
         long[] c = new long[RIM * RIM];
         Arrays.fill(c, LandColumn.of(LandColumn.GROUND, 70, 70, 0x55AA55, 0, true));
         c[10 * RIM + 10] = LandColumn.tree(78, 70, 4, 0x2B4E18, 0, LandTree.OAK, false);
-        LandVertices.Both v = LandVertices.make(new LandMesher().mesh(LandKey.of(0, 0, 0), c), true, 15, new int[16]);
+        LandVertices.Both v = LandVertices.make(new LandMesher().mesh(LandKey.of(0, 0, 0), c), true, 15, new int[16], true);
         var d = v.solid().data();
         int up = 0, down = 0;
         for (int q = 0; q < v.solid().count(); q += 4) {
@@ -514,7 +514,7 @@ class LandTreeTest {
     @Test
     void leavesHaveDepthForShaderPacks() {
         for (int level = 0; level < 4; level++) {
-            LandVertices.Both v = LandVertices.make(new LandMesher().mesh(LandKey.of(level, 0, 0), wood(level, 0, 0, WOOD, LandTree.OAK, 1)), true, 15, new int[16]);
+            LandVertices.Both v = LandVertices.make(new LandMesher().mesh(LandKey.of(level, 0, 0), wood(level, 0, 0, WOOD, LandTree.OAK, 1)), true, 15, new int[16], true);
             var d = v.solid().data();
             double sum = 0;
             int corners = 0, sides = 0;

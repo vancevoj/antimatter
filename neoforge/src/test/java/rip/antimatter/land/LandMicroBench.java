@@ -53,7 +53,7 @@ class LandMicroBench {
                         long b = clock.getCurrentThreadCpuTime();
                         LandMesher.Mesh m = mesher.mesh(keys[i], all);
                         long d = clock.getCurrentThreadCpuTime();
-                        if (pack) LandVertices.make(m, true, 15, new int[16]).free();
+                        if (pack) LandVertices.make(m, true, 15, new int[16], true).free();
                         corners.addAndGet(clock.getCurrentThreadCpuTime() - d);
                         mesh.addAndGet(d - b);
                         columns.addAndGet(b - a);

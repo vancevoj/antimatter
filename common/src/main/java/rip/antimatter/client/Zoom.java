@@ -17,7 +17,6 @@ public final class Zoom {
     private static final ZoomLevel LEVEL = new ZoomLevel();
     private static volatile boolean held;
     private static boolean on;
-    private static double smaller = 1;
 
     private Zoom() {
     }
@@ -45,15 +44,7 @@ public final class Zoom {
 
     /** The field of view of the world in this frame. The hand keeps its own. */
     public static double fov(double game) {
-        if (!on) return game;
-        double near = LEVEL.fov(game);
-        smaller = Math.tan(Math.toRadians(near) / 2) / Math.tan(Math.toRadians(game) / 2);
-        return near;
-    }
-
-    /** By this a block is smaller without the zoom. Distant Land keeps its detail with it: it would build all of itself again each time the key goes down. */
-    public static double smaller() {
-        return on ? smaller : 1;
+        return on ? LEVEL.fov(game) : game;
     }
 
     /** The player's own hands and what is in them are not drawn. */

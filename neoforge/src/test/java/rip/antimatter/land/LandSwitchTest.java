@@ -66,7 +66,7 @@ class LandSwitchTest {
         int made = 0;
         for (int round = 0; round < 50; round++) {
             time += 1_000_000_000L;
-            l.look(time, 100, 90, 100, 1, 0, 400, 192);
+            l.look(time, 100, 90, 100, 1, 0, 400, 192, false);
             l.choose();
             int before = made;
             while (l.piece(mesher)) {

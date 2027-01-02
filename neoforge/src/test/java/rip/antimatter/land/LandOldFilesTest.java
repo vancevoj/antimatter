@@ -69,7 +69,7 @@ class LandOldFilesTest {
         Path file = files(folder).getFirst();
         byte[] all = Files.readAllBytes(file);
         int marks = all.length - 36 - 4 - 256 * 4; // behind them what is below land in the air: nothing
-        assertEquals(0x414D5035, java.nio.ByteBuffer.wrap(all).getInt(marks));
+        assertEquals(0x414D5036, java.nio.ByteBuffer.wrap(all).getInt(marks));
         all[marks + 3] = 0x31;
         Files.write(file, all);
         long[] old = new LandFiles(folder, true).read(key);

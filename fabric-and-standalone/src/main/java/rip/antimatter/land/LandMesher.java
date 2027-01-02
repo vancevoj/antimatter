@@ -887,7 +887,7 @@ public final class LandMesher {
     private static int flank(long v, boolean steep, int stone, int snow, boolean drift) {
         boolean grassy = LandColumn.grassy(v), icy = LandColumn.icy(v), white = LandPaint.white(LandColumn.rgb(v));
         int skin = white ? icy ? LandSkin.SNOW_ICE : snow > 2 ? LandSkin.SNOW : grassy ? LandSkin.SNOW_EARTH : LandSkin.SNOW_STONE
-                : grassy ? stone > 1 ? LandSkin.STONE : stone > 0 ? LandSkin.STEEP : steep ? LandSkin.CUT : LandSkin.GRASS : LandSkin.of(v);
+                : grassy ? stone > 1 ? LandSkin.ROCKY : stone > 0 ? LandSkin.STEEP : steep ? LandSkin.CUT : LandSkin.GRASS : LandSkin.of(v);
         int rgb, kind = stone > 1 || white && !grassy && !icy ? LandKind.STONE : white && !icy ? LandKind.DIRT : LandKind.of(v);
         if (drift && white) {
             rgb = LandPaint.mix(icy ? ICY : grassy ? LandPaint.mix(EARTHY, STONY, stone / 4.) : STONY, LandPaint.scale(LandColumn.rgb(v), SHADE), snow / 4.);

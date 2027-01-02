@@ -173,13 +173,13 @@ void main() {
         bool upper = side == 0 && !down;
         vec3 other = color;
         // A side under grass or snow has two colours: what hangs over its edge, and what is below. How much there is of the second is in land.fsh too.
-        bool grown = side != 0 && !trunk && (skin == 17 || skin == 18 || skin == 28);
+        bool grown = side != 0 && !trunk && (skin == 17 || skin == 18 || skin == 28 || skin == 31);
         bool layers = grown || (side != 0 && !trunk && skin == 22);
         vec3 rim = color;
         vec3 body = color;
         if (grown) {
-            body = skin == 28 ? mix(EARTHY, vec3(0.494), 0.294) : EARTHY;
-            color = mix(rim, body, skin == 17 ? 0.3 : skin == 18 ? 0.8 : 0.85);
+            body = skin == 28 ? mix(EARTHY, vec3(0.494), 0.294) : skin == 31 ? mix(EARTHY, vec3(0.494), 0.67) : EARTHY;
+            color = mix(rim, body, skin == 17 ? 0.3 : skin == 18 ? 0.8 : skin == 28 ? 0.85 : 0.92);
         } else if (layers) {
             rim = SNOW;
             body = clamp((color - 0.2 * SNOW) / 0.8, 0.0, 1.0);

@@ -826,7 +826,7 @@ class LandTest {
         for (int level = 0; level <= 6; level++) {
             long[] c = new long[RIM * RIM];
             for (int i = 0; i < c.length; i++) c[i] = i % RIM < 17 ? LandColumn.markCapped(tree) : ground;
-            LandVertices.Both b = LandVertices.make(new LandMesher().mesh(LandKey.of(level, 0, 0), c), false, 15, new int[16]);
+            LandVertices.Both b = LandVertices.make(new LandMesher().mesh(LandKey.of(level, 0, 0), c), false, 15, new int[16], true);
             int white = 0xF8, dark = leaves >> 8 & 255, top = 0, side = 255;
             for (int v = 0; v < b.solid().count(); v++) {
                 int green = b.solid().data().get(v * 16 + 9) & 255, way = b.solid().data().get(v * 16 + 13);
@@ -1104,7 +1104,7 @@ int most = level == 2 ? 4 : 3; // in quarters of a block
         for (int i = 0; i < c.length; i++) if (i % 5 == 0) c[i] = LandColumn.water(63, i % 3 == 0 ? 60 : 40, 0x3355AA, 0, 1);
         for (int level : new int[]{0, 2, 5}) {
             LandMesher.Mesh m = new LandMesher().mesh(LandKey.of(level, 2, -3), c);
-            LandVertices.Both b = LandVertices.make(m, false, 15, new int[16]);
+            LandVertices.Both b = LandVertices.make(m, false, 15, new int[16], true);
             int side = LandVertices.chunks(level), quads = 0, lakes = 0, shallow = 0;
             for (int i = 0; i < m.starts()[LandMesher.BORDERS]; i++) {
                 if (i % LandMesher.PAGE == 0 || (m.slots()[i * 2] >>> 20 & 7) == LandMesher.BELOW) continue; // only between levels of detail, where a pack has a floor on both sides

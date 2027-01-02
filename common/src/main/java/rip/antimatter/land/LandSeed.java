@@ -20,6 +20,8 @@ public final class LandSeed implements LandStore.Maker {
 
     /** Up to this level land has its exact form. */
     static final int EXACT = 3;
+    /** Up to this level (columns of four blocks) the game is asked what lies on top of every column. In wider ones it would be one block for many: there the mean of the biome is closer. */
+    private static final int COVERED = 2;
     /** From this level on (columns of four blocks) corners twice as far apart as the columns are wide are enough. */
     private static final int WIDE = 2;
     /** Ground that rises so many blocks in four is a cliff, and no tree stands at its edge. Less is a slope, and trees grow on those as they do in the game. */
@@ -79,6 +81,8 @@ public final class LandSeed implements LandStore.Maker {
         Form form = forms.get();
         int level = LandKey.level(key), cell = 1 << level, x0 = LandKey.x(key) * (N << level), z0 = LandKey.z(key) * (N << level), sea = g.sea();
         form.look(solid, x0, z0, N << level, level);
+        LandGround.Cover cover = level > COVERED ? null : g.cover();
+        if (cover != null) cover.begin(form::top);
         int step = Math.max(4, 2 * cell), n = N * cell / step + 1, tree = -1;
         LandGround.Climate[] climates = new LandGround.Climate[n * n];
         LandTree.Around around = (x, z) -> {
@@ -99,7 +103,13 @@ public final class LandSeed implements LandStore.Maker {
                     continue;
                 }
                 int i = Math.min(n - 1, (x * cell + cell / 2 + step / 2) / step), j = Math.min(n - 1, (z * cell + cell / 2 + step / 2) / step);
-                LandGround.Climate c = climates[j * n + i];
+                LandGround.Climate c = cover != null ? cover.climate(bx + cell / 2, Math.max(tops[0], sea), bz + cell / 2) : climates[j * n + i];
+                boolean berg = false;
+                if (cover != null) {
+                    int up = cover.raise(bx + cell / 2, bz + cell / 2, tops[0]);
+                    berg = up > tops[0] && tops[0] < sea;
+                    tops[0] = up;
+                }
                 if (c == null) {
                     int y = form.top(x0 + i * step, z0 + j * step);
                     climates[j * n + i] = c = g.climate(x0 + i * step, y == LandGround.NONE ? sea : Math.max(y, sea), z0 + j * step);
@@ -112,14 +122,15 @@ public final class LandSeed implements LandStore.Maker {
                     // What is under water, and what hangs so low over the next thing that no air is seen, stands on the ground.
                     while (k < count - 1 && (y < sea || unders[k] - Math.max(tops[k + 1], sea) < LandReader.ROOM)) k++;
                     boolean last = k == count - 1;
-                    long v = paint(level, bx, bz, y, sea, c, look, kind, made == 0 ? around : NOWHERE);
+                    int on = cover == null ? LandGround.Cover.UNKNOWN : cover.at(bx + cell / 2, y, bz + cell / 2, Math.max(1, last ? THICK : y - unders[k]), berg);
+                    long v = paint(level, bx, bz, y, sea, c, look, kind, made == 0 && !berg ? around : NOWHERE, on);
                     if (last) {
                         floors[made++] = made == 1 ? v : LandColumn.dim(v, dim(form, bx + cell / 2, bz + cell / 2, LandColumn.under(floors[made - 2])));
                         break;
                     }
                     if (LandColumn.kind(v) == LandColumn.TREE) {
                         floors[made++] = v;
-                        v = paint(level, bx, bz, y, sea, c, look, kind, NOWHERE);
+                        v = paint(level, bx, bz, y, sea, c, look, kind, NOWHERE, on);
                     }
                     made = LandStack.hang(floors, made, v, unders[k], Math.max(tops[k + 1], sea), count - 1 - k);
                 }
@@ -171,8 +182,23 @@ public final class LandSeed implements LandStore.Maker {
 
     private static final LandTree.Around NOWHERE = (x, z) -> LandGround.NONE;
 
-    private static long paint(int level, int x, int z, int y, int sea, LandGround.Climate c, LandLook.Biome look, int tree, LandTree.Around around) {
+    /** The land goes on far below its surface. */
+    private static final int THICK = 64;
+
+    /** @param on what lies on top ({@link LandGround.Cover#at}) */
+    private static long paint(int level, int x, int z, int y, int sea, LandGround.Climate c, LandLook.Biome look, int tree, LandTree.Around around, int on) {
         long column = LandPaint.column(level, x, z, y, sea, c.water(), c.ice(), c.snow(), look, c.guess(), tree, around);
+        if (on != LandGround.Cover.UNKNOWN && LandColumn.kind(column) != LandColumn.TREE) {
+            if ((on & LandGround.Cover.WET) != 0 && !c.ice()) return LandColumn.water(y, y - 1, c.water(), 0, LandPaint.bed(on & 0xFFFFFF));
+            if (y < sea) return c.ice() ? column : LandColumn.water(sea, y, c.water(), 0, LandPaint.bed(on & 0xFFFFFF));
+            boolean block = (on & LandGround.Cover.SNOW) != 0, layer = c.snow() && (on & LandGround.Cover.BARE) == 0;
+            // A layer of snow counts as a block, as it does where somebody has been.
+            if (block || layer) column = LandColumn.of(LandColumn.GROUND, layer ? y + 1 : y, layer ? y + 1 : y, LandPaint.SNOW, 0, block ? look == null || look.grassy() > .4 : (on & LandGround.Cover.EARTH) != 0);
+            else column = LandColumn.of(LandColumn.GROUND, y, y, on & 0xFFFFFF, 0, (on & LandGround.Cover.GRASSY) != 0);
+            if (block) column = LandColumn.markDrift(column);
+            if ((block || layer) && (on & LandGround.Cover.DEEP) != 0) column = LandColumn.markIcy(column);
+            return look == null ? LandColumn.markGuessed(column) : column;
+        }
         if (c.snow() && y >= sea && LandColumn.kind(column) == LandColumn.GROUND && DRIFTS.contains(c.look())) column = LandColumn.markDrift(column);
         return look == null && y >= sea ? LandColumn.markGuessed(column) : column;
     }
@@ -225,7 +251,7 @@ public final class LandSeed implements LandStore.Maker {
                 }
                 LandLook.Biome look = looks.of(c.look());
                 if (!c.look().equals(biome)) tree = LandTree.named(biome = c.look());
-                columns[at] = paint(level, x0 + x * cell, z0 + z * cell, y, sea, c, look, tree >= 0 || look == null ? tree : LandTree.coloured(look.tree()), around);
+                columns[at] = paint(level, x0 + x * cell, z0 + z * cell, y, sea, c, look, tree >= 0 || look == null ? tree : LandTree.coloured(look.tree()), around, LandGround.Cover.UNKNOWN);
             }
         }
     }

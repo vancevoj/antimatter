@@ -56,12 +56,13 @@ public final class LandHooks {
         Minecraft mc = Minecraft.getInstance();
         eye = camera.getPosition();
         int chunks = mc.options.getEffectiveRenderDistance();
-        perBlock = projection.m11() * mc.getMainRenderTarget().height / 2 * rip.antimatter.client.Zoom.smaller();
+        double lines = mc.getMainRenderTarget().height / 2., usual = LandScope.usual(projection.m11(), mc.options.fov().get()) * lines;
+        perBlock = projection.m11() * lines;
         LandDraw.farther(both.set(projection)); // what is in view of the land, not only of the game
         both.mul(turn);
         turned.set(turn);
         projected.set(projection);
-        frame = Land.frame(eye.x, eye.y, eye.z, camera.getLookVector().x(), camera.getLookVector().z(), both, perBlock, chunks * 16, window(sections, eye, chunks));
+        frame = Land.frame(eye.x, eye.y, eye.z, camera.getLookVector().x(), camera.getLookVector().z(), both, perBlock, usual, chunks * 16, window(sections, eye, chunks));
     }
 
     /** After the solid blocks, before creatures, water and clouds. */
@@ -93,6 +94,19 @@ public final class LandHooks {
             Land.failed(t);
             return null;
         }
+    }
+
+    /** For {@link rip.antimatter.api.LandBridge}. */
+    public static Object picturesOf() {
+        return LandWorld.picturesOf();
+    }
+
+    public static rip.antimatter.api.LandBridge.Skins skins(Object of) {
+        return LandSheet.make(of, LandWorld::picture);
+    }
+
+    public static int[] blocks() {
+        return LandWorld.BLOCKS;
     }
 
     /** Whoever is well above the ground looks over the real chunks to the land, not through one of their sections. */

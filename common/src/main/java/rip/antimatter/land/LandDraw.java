@@ -43,7 +43,7 @@ public final class LandDraw {
     private final LandPool pool = new LandPool(0);
     private final int most;
     private GpuBuffer slots, corners, view, projection, cut, spans;
-    private Pipeline land, depth, alone;
+    private Pipeline land, depth, alone, near, clear;
     private RenderTarget own, picture;
     private GpuTexture ownDepth, pictureColor, pictureDepth;
     /** The game's picture the land is drawn into, by its name. */
@@ -131,7 +131,7 @@ public final class LandDraw {
             } else {
                 Log.warn("Distant land: " + draws.size() + " pieces are drawn and nothing of them is in the picture. Their corners get numbers from a buffer now. " + d.caps().renderer + ", " + d.caps().version);
                 numbered = true;
-                close(land, depth, alone);
+                close(land, depth, alone, near, clear);
                 land = null;
             }
         }
@@ -166,6 +166,7 @@ public final class LandDraw {
             asked = true;
         }
         if (f.twice()) pass.multiDrawIndexed(draws);
+        near(d, pass, f, game0.getDepthTextureId(), main);
         pass.end();
         pass = e.beginPass(main);
         pass.setPipeline(depth);
@@ -173,6 +174,42 @@ public final class LandDraw {
         pass.setTexture(1, ownDepth, RenderPass.Sampler.NEAREST_CLAMP);
         pass.draw(0, 3);
         pass.end();
+    }
+
+    /** The real chunks where somebody looks closely ({@link LandFocus}): first what is solid, then water and glass over it. */
+    private void near(GpuDevice d, RenderPass pass, Land.LandFrame f, int gameDepth, RenderTarget main) {
+        if (f.closes() == 0) return;
+        for (int part = 0; part < 2; part++) {
+            pass.setPipeline(part == 0 ? near : clear);
+            pass.setUniformBuffer(0, projection, 0, 64);
+            pass.setUniformBuffer(1, view, 0, VIEW);
+            pass.setTexture(3, d.guest().borrowTexture2D(((LandLightAccess) Minecraft.getInstance().gameRenderer.lightTexture()).antimatter$texture().getId(), GpuFormat.RGBA8, 16, 16), RenderPass.Sampler.LINEAR_CLAMP);
+            pass.setTexture(4, d.guest().borrowTexture2D(blocks.getId(), GpuFormat.RGBA8, 16, 16), RenderPass.Sampler.OWNERS);
+            pass.setTexture(5, d.guest().borrowTexture2D(gameDepth, GpuFormat.DEPTH_VANILLA, main.width(), main.height()), RenderPass.Sampler.NEAREST_CLAMP);
+            pass.setIndexBuffer(corners, RenderPass.IndexType.U16);
+            // Far to near for what one sees through.
+            for (int i = 0; i < f.closes(); i++) {
+                LandFocus.Near n = f.close()[part == 0 ? i : f.closes() - 1 - i];
+                GpuBuffer b = (GpuBuffer) (part == 0 ? n.buffer : n.through);
+                if (b == null) continue;
+                pass.setTexelBuffer(2, b, PipelineDesc.TexelFormat.RG32UI);
+                for (int from = 4, all = part == 0 ? n.solids : n.clears; from < all; from += LandList.MOST * 4) pass.drawIndexed(Math.min(LandList.MOST * 4, all - from) / 4 * 6, 0, from);
+            }
+        }
+    }
+
+    /** Whether the graphics card takes so many corners in one buffer. */
+    boolean takes(int corners) {
+        return corners * 3L <= GL11C.glGetInteger(GL31C.GL_MAX_TEXTURE_BUFFER_SIZE);
+    }
+
+    /** Corners of real chunks on the graphics card. */
+    Object close(ByteBuffer corners) {
+        return Gpu.device().createBuffer("land close", GpuBuffer.USAGE_COPY_DST, corners.duplicate().flip());
+    }
+
+    static void free(Object buffer) {
+        if (buffer instanceof GpuBuffer b) b.close();
     }
 
     /** Into a picture of its own, for a shader pack that knows nothing of distant land: the add-on puts it behind the pack's. */
@@ -263,6 +300,8 @@ public final class LandDraw {
         if (!numbered) numbered = !CornerTest.passes(d, corners);
         depth = d.createPipeline(PipelineDesc.of("distant land depth", "land_depth").uniformBuffer("LandSpans").sampler("LandDepth").colorMask(0).depth(PipelineDesc.CompareOp.LESS, true).numbered(numbered));
         alone = d.createPipeline(described("distant land alone", "land"));
+        near = d.createPipeline(real("real chunks far away"));
+        clear = d.createPipeline(real("water far away").blend(PipelineDesc.Blend.TRANSLUCENT).depth(PipelineDesc.CompareOp.LESS_EQUAL, false));
         land = d.createPipeline(described("distant land", "land_behind").sampler("GameDepth"));
     }
 
@@ -279,6 +318,11 @@ public final class LandDraw {
 
     private static PipelineDesc described(String name, String fragment) {
         return PipelineDesc.of(name, "land", fragment).uniformBuffer("Projection").uniformBuffer("LandView").uniformBuffer("LandCut").texelBuffer("LandSlots").sampler("LandLight").sampler("LandBlocks")
+                .cull(true).depth(PipelineDesc.CompareOp.LESS_EQUAL, true).numbered(numbered);
+    }
+
+    private static PipelineDesc real(String name) {
+        return PipelineDesc.of(name, "land_close", "land_close_behind").uniformBuffer("Projection").uniformBuffer("LandView").texelBuffer("LandSlots").sampler("LandLight").sampler("LandBlocks").sampler("GameDepth")
                 .cull(true).depth(PipelineDesc.CompareOp.LESS_EQUAL, true).numbered(numbered);
     }
 
@@ -300,7 +344,7 @@ public final class LandDraw {
     }
 
     void close() {
-        close(slots, corners, view, projection, cut, spans, own, ownDepth, picture, pictureColor, pictureDepth, draws, land, depth, alone, query);
+        close(slots, corners, view, projection, cut, spans, own, ownDepth, picture, pictureColor, pictureDepth, draws, land, depth, alone, near, clear, query);
         MemoryUtil.memFree(scratch);
     }
 

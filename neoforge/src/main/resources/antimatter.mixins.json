@@ -274,6 +274,7 @@
     "distantland.LandLevelMixin",
     "distantland.LandLightAccess",
     "distantland.LandSeedAccess",
+    "distantland.LandRulesMixin",
     "distantland.LandSpriteAccess",
     "mesher.WeightedBakedModelAccess",
     "mesher.MultiPartBakedModelAccess",

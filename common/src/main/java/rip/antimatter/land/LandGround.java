@@ -50,6 +50,30 @@ public interface LandGround {
         return null;
     }
 
+    /** What the game lays on the ground, block by block. */
+    interface Cover {
+        /** In what {@link #at} tells, above the colour: grass or the like with earth below it; a whole block of snow; no layer of snow stays on it; earth; water that stands on the ground, as in a swamp; ice that goes deep. */
+        int GRASSY = 1 << 24, SNOW = 1 << 25, BARE = 1 << 26, EARTH = 1 << 27, WET = 1 << 28, DEEP = 1 << 29;
+        int UNKNOWN = -1;
+
+        /** Another piece. {@code top}: the height of the ground at any place in it. */
+        void begin(LandTree.Around top);
+
+        /** The climate at one block, with the borders of the biomes as the game draws them. The other two are then asked for the same column. */
+        Climate climate(int x, int y, int z);
+
+        /** The ground at a height of y may reach up to here: the pillars of eroded badlands, icebergs. */
+        int raise(int x, int z, int y);
+
+        /** @param y the first block above the ground, {@code thick}: so much of it */
+        int at(int x, int y, int z, int thick, boolean berg);
+    }
+
+    /** Null: nobody can be asked. */
+    default Cover cover() {
+        return null;
+    }
+
     /** The first block above still water. */
     int sea();
 }

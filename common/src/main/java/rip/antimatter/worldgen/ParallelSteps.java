@@ -3,7 +3,9 @@ package rip.antimatter.worldgen;
 import rip.antimatter.core.Feature;
 import rip.antimatter.core.Guard;
 import rip.antimatter.sim.ForeignMixins;
+import com.mojang.math.OctahedralGroup;
 import net.minecraft.Util;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.chunk.ChunkAccess;
 
 import java.util.Set;
@@ -59,6 +61,7 @@ public final class ParallelSteps {
         if (checked) {
             return;
         }
+        ready();
         try {
             String other = ForeignMixins.touching(TASKS, Set.of("generateSurface", "generateCarvers", "generateStructureStarts"));
             if (other != null) {
@@ -68,6 +71,16 @@ public final class ParallelSteps {
             Guard.fail(Feature.WORLDGEN_PARALLEL, t);
         }
         checked = true;
+    }
+
+    /**
+     * The game fills its table of turned directions when somebody asks for the first time, and others can already see it half full. Alone in its queue that never happened. Two chunks with a
+     * village at the same moment: a direction that is not there yet, and the world closes with an error.
+     */
+    static void ready() {
+        for (OctahedralGroup g : OctahedralGroup.values()) {
+            for (Direction d : Direction.values()) while (g.rotate(d) == null) Thread.onSpinWait();
+        }
     }
 
     /** Structure starts too: needs this feature's mixins and the starts switch. */
