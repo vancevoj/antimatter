@@ -9,6 +9,7 @@
 - New setting Discord Status, off by default, under Effects & GUI: your friends on Discord see that you play with Antimatter, whether you are in the menus, in singleplayer or in multiplayer, the version and for how long. It never shows which server or world.
 - Antimatter speaks Spanish when Minecraft does, for Spain and for every country in Latin America: all settings with their explanations, the benchmark, the capes, the notices and the menus before the game has loaded.
 - The Benchmark asks how it went before it sends a result. Write what was great and what was horrible: every comment is read and helps to improve Antimatter faster. The report also says which garbage collector Java used, and where an error was when a feature has switched itself off.
+- 1.21.1: Distant Land checks at the start whether the graphics card can draw it the quick way, and takes a plainer one where it cannot. On a GeForce 210 nothing of it was to be seen without a shader pack. ([#18](https://github.com/vancevoj/antimatter/issues/18))
 - The view turns in whole steps of the mouse again, as in Minecraft. With a mouse that reports less often than your screen shows pictures, Antimatter spread its movement over the frames, and a server saw turns that no mouse can make.
 - Next to Singleplayer Jitter Fix, a server no longer sets you back every few seconds. Both mods set the clock of the game, and together it ran a little too fast. Antimatter leaves the clock to Minecraft when that mod is installed, and next to every other mod that sets it. ([#23](https://github.com/vancevoj/antimatter/issues/23))
 - NeoForge 1.21.1: no more crash next to No Man's Land and other mods that look at one model while they change another. ([#25](https://github.com/vancevoj/antimatter/issues/25))
@@ -22,6 +23,7 @@
 Everything since the first source of 1.20.1.
 
 - The mouse turns the camera again. On some computers it did nothing in the world while its buttons and the menus worked. ([#26](https://github.com/vancevoj/antimatter/issues/26))
+- Distant Land checks at the start whether the graphics card can draw it the quick way, and takes a plainer one where it cannot. On a GeForce 210 nothing of it was to be seen without a shader pack. ([#18](https://github.com/vancevoj/antimatter/issues/18))
 - New setting Land Fog beside Land Distance: how thick the fog over Distant Land is, from OFF to 200%. 100% is as before.
 - New setting Zoom, off by default, under Effects & GUI. Normal brings everything four times as close while you hold the key, as you know it from OptiFine. With Scroll you hold the key and zoom with the mouse wheel. Your hands are hidden meanwhile. Cinematic Zoom beside it makes the camera follow the mouse slowly while you zoom, and can be turned off. The key is C, and you can change it in Controls.
 - New setting Discord Status, off by default, under Effects & GUI: your friends on Discord see that you play with Antimatter, whether you are in the menus, in singleplayer or in multiplayer, the version and for how long. It never shows which server or world.
