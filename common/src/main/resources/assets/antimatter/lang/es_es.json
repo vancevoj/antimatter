@@ -65,6 +65,8 @@
   "antimatter.options.landDistance.tooltip": "Hasta dónde llega el terreno lejano, en chunks. Automática llega tan lejos como este equipo puede sin perder velocidad.",
   "antimatter.options.landDetail": "Detalle del terreno lejano",
   "antimatter.options.landDetail.tooltip": "Cuánto detalle tiene el terreno lejano. Es más fino justo detrás de los chunks normales y más basto hacia el horizonte. Alto y Ultra también muestran las texturas del suelo. Automático se adapta a los FPS.",
+  "antimatter.options.landFog": "Niebla del terreno",
+  "antimatter.options.landFog.tooltip": "Cómo de espesa es la niebla sobre el terreno lejano. Con 100% oculta con suavidad el final del terreno, y con NO la vista queda despejada. Los packs de shaders hacen su propia niebla: Antimatter Cinema y Vivid tienen Neblina lejana en sus opciones.",
   "antimatter.options.landSpeed": "Construcción del terreno",
   "antimatter.options.landSpeed.tooltip": "Con qué rapidez se construye terreno lejano nuevo. Suave usa un núcleo del procesador. Rápida usa muchos y puede bajar los FPS mientras trabaja. Automática se frena cuando el juego lo notaría.",
   "antimatter.options.farTerrain": "Terreno distante",

@@ -80,6 +80,8 @@ public final class Config {
     public static String hudSize = "normal";
     /** Distant land: chunks (0: automatic), auto/low/medium/high/ultra, auto/gentle/fast. */
     public static volatile int landDistance;
+    /** How thick the fog over Distant Land is, in percent. */
+    public static volatile int landFog = 100;
     public static volatile String landDetail = "auto", landSpeed = "auto";
     /** The look of Antimatter: on its own screens and Video Settings, and on all others. */
     public static volatile boolean themeSettings = true, themeGame;
@@ -201,6 +203,7 @@ public final class Config {
         videoGoalOwn = string(rip.antimatter.early.Goal.OWN_KEY, "", "Your own settings from before a preset was chosen: a click on Custom brings them back.");
         videoGoalLearned = string("video.goalLearned", "", "Best Graphics: the values this computer came to rest at, by graphics card, window size and refresh rate.");
         videoGoalLocks = string(rip.antimatter.early.Goal.LOCKS_KEY, "", "Best Graphics: the settings you have locked, with their values. It adjusts all others.");
+        landFog = Math.clamp(integer("land.fog", 100, "Distant Land: how thick its fog is in percent, 0 (a clear view) to 200."), 0, 200);
         landSpeed = string("land.speed", "auto", "Distant Land: how fast it is built. auto, gentle or fast.");
         benchAgreed = Boolean.parseBoolean(string("bench.agreed", "false", "The page about what a benchmark report holds has been read and agreed to."));
         capeOwners = string("cosmetics.capeOwners", "", "Accounts on this computer that have a cape already, as a one-way hash.");

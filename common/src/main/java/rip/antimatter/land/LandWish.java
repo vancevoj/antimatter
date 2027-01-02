@@ -6,12 +6,36 @@ import java.util.List;
 
 /** What the player chose for distant land: how far, how fine, how fast it is made. "auto" leaves it to {@link LandPace}. */
 public final class LandWish {
-    public static final String DISTANCE = "land.distance", DETAIL = "land.detail", SPEED = "land.speed";
+    public static final String DISTANCE = "land.distance", DETAIL = "land.detail", SPEED = "land.speed", FOG = "land.fog";
     /** In chunks; 0: automatic. */
     public static final List<Integer> DISTANCES = List.of(0, 32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024);
     public static final List<String> DETAILS = List.of("auto", "low", "medium", "high", "ultra"), SPEEDS = List.of("auto", "gentle", "fast");
 
+    public static final List<Integer> FOGS = List.of(0, 25, 50, 75, 100, 125, 150, 175, 200);
+
     private LandWish() {
+    }
+
+    /** Where the fog begins, as a share of the way to the end of the land. {@code usual}: as it comes. Without any, a narrow rim still hides the edge. */
+    static float fogStart(float usual, int percent) {
+        return percent <= 100 ? .93f + (usual - .93f) * percent / 100 : usual * (1 - .95f * (percent - 100) / 100);
+    }
+
+    /** Where nothing else is to be seen any more. */
+    static float fogEnd(int percent) {
+        return percent <= 100 ? .96f : .96f - .5f * (percent - 100) / 100;
+    }
+
+    /** How much farther the haze of the air reaches: it has no end that could be hidden. */
+    static float clearer(int percent) {
+        return percent <= 100 ? 100f / Math.max(percent, 2) : 1 / (1 + (percent - 100) / 50f);
+    }
+
+    /** A place in the list that comes closest. */
+    public static int fog(int percent) {
+        int best = 0;
+        for (int i = 1; i < FOGS.size(); i++) if (Math.abs(FOGS.get(i) - percent) < Math.abs(FOGS.get(best) - percent)) best = i;
+        return best;
     }
 
     static void tell(LandPace pace) {

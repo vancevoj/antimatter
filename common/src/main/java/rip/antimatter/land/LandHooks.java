@@ -2,6 +2,7 @@ package rip.antimatter.land;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import rip.antimatter.api.ShaderBridge;
+import rip.antimatter.core.Config;
 import rip.antimatter.core.Feature;
 import rip.antimatter.terrain.DistantSurface;
 import net.minecraft.client.Camera;
@@ -39,11 +40,15 @@ public final class LandHooks {
         none = from >= distance * 2;
         if (!clear || none || !Land.showing()) return;
         RenderSystem.setShaderFogStart(start());
-        RenderSystem.setShaderFogEnd(Land.end() * .96f);
+        RenderSystem.setShaderFogEnd(end());
     }
 
     private static float start() {
-        return Land.end() * .45f;
+        return Land.end() * LandWish.fogStart(.45f, Config.landFog);
+    }
+
+    private static float end() {
+        return Land.end() * LandWish.fogEnd(Config.landFog);
     }
 
     /** Before the first solid blocks: what is to be drawn, and finished pieces go to the graphics card. */
@@ -65,7 +70,7 @@ public final class LandHooks {
         if (f == null || !clear || ShaderBridge.packActive()) return; // a pack takes the picture instead
         frame = null;
         try {
-            f.draw().draw(f, turned, projected, eye.x, eye.y, eye.z, perBlock, none ? LandDraw.fog(1e9f, 2e9f) : LandDraw.fog(start(), Land.end() * .96f));
+            f.draw().draw(f, turned, projected, eye.x, eye.y, eye.z, perBlock, none ? LandDraw.fog(1e9f, 2e9f) : LandDraw.fog(start(), end()));
         } catch (Throwable t) {
             Land.failed(t);
         }
