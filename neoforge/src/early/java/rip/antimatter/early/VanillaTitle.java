@@ -559,6 +559,7 @@ public final class VanillaTitle {
         if (!next.isEmpty()) {
             lang.clear();
             lang.putAll(next);
+            NavUi.switches(next.getOrDefault("options.on", "ON"), next.getOrDefault("options.off", "OFF"));
             langVersion++;
         }
     }

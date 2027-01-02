@@ -77,6 +77,7 @@ class SayTest {
         assertEquals("16.0 GB, 8 GB para Minecraft", Say.t("16.0 GB, 8 GB for Minecraft"));
         assertEquals("Predeterminado: S\u00ed   /   Reinicia para aplicar", Say.t("Default {}", Say.t("On")) + "   /   " + Say.t("Restart to apply"));
         assertEquals("Complementary Reimagined", Say.t("Complementary Reimagined"));
+        assertEquals("Propio", Say.t("Custom"), "the word in the code, not that of an add-on");
         Say.language("en_us");
         assertEquals("Show FPS: Stats", Say.t("Show FPS: Stats"));
         assertEquals("Default On", Say.t("Default {}", "On"));
