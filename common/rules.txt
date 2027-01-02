@@ -16,3 +16,5 @@ net/minecraft/client/renderer/texture/TextureAtlasSprite *
 net/minecraft/client/renderer/texture/TextureUtil bindTexture
 net/minecraft/client/renderer/BlockModelRenderer blockColors
 net/minecraft/client/gui/GuiVideoSettings parentGuiScreen
+net/minecraft/client/gui/MapItemRenderer$Instance *
+net/minecraft/client/settings/KeyBinding KEYBIND_ARRAY

@@ -1,0 +1,15 @@
+package rip.antimatter.mixin.gl;
+
+import rip.antimatter.gl.GL;
+import net.minecraft.client.renderer.entity.RenderManager;
+import net.minecraft.entity.Entity;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.*;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** Every entity is one thing: solid parts of different entities may be drawn in any order. */
+@Mixin(RenderManager.class)
+abstract class RenderManagerMixin {
+    @Inject(method = "renderEntity", at = @At("HEAD")) private void am$begin(Entity e, double x, double y, double z, float yaw, float partial, boolean box, CallbackInfo ci) { GL.object(true); }
+    @Inject(method = "renderEntity", at = @At("RETURN")) private void am$end(Entity e, double x, double y, double z, float yaw, float partial, boolean box, CallbackInfo ci) { GL.object(false); }
+}
