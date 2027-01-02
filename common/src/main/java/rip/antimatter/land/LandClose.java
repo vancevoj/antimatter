@@ -136,6 +136,9 @@ final class LandClose {
         to = water && yes || yes && shaded ? clear : solid;
     }
 
+    /** A roof thinner than this over more air than that is no ground: a bridge, a platform or an island in the air. Whoever looks sees what is below it. */
+    private static final int ROOF = 12, ROOM = 6;
+
     /** The lowest surface of a chunk. Below it only what light of the sky or water reaches is looked at, and no cave. */
     private static int ground(LandSaved c) {
         int least = c.low + c.blocks.length * 16;
@@ -144,11 +147,24 @@ final class LandClose {
                 int s = c.blocks.length - 1;
                 while (s > 0 && c.blocks[s] == null) s--;
                 int y = c.low + s * 16 + 15;
-                while (y > c.low && !LandModels.stands(c.block(x, y, z))) y--;
+                y = down(c, x, y, z, false);
+                while (y > c.low) {
+                    int under = down(c, x, y, z, true);
+                    if (y - under >= ROOF || under == c.low) break;
+                    int next = down(c, x, under, z, false);
+                    if (under - next < ROOM) break;
+                    y = next;
+                }
                 least = Math.min(least, y);
             }
         }
         return least - 1;
+    }
+
+    /** The next place from here down where something stands, or does not. */
+    private static int down(LandSaved c, int x, int y, int z, boolean stands) {
+        while (y > c.low && LandModels.stands(c.block(x, y, z)) == stands) y--;
+        return y;
     }
 
     /** Nothing behind it is seen. Not so with slabs, stairs, fences, paths and farmland. */

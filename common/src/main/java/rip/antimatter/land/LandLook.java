@@ -15,7 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * What the ground of every biome looks like, learned from the chunks the player really sees: the colour of the ground, how
  * much of it is under trees, how high and which colour those are. Land from the seed is painted with it. So biomes of
  * mods and the pictures of resource packs come out right without a list of blocks. The game's own biomes are known from the start:
- * a table comes along, made with the same means from the game's own worlds (tools/land-table), and what is seen refines it. It
+ * a table comes along, made with the same means from the game's own worlds, and what is seen refines it. It
  * counts only while blocks have the game's own colours. Until any other biome was seen once, a guess stands in.
  */
 public final class LandLook {
