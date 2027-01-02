@@ -1,6 +1,6 @@
 # Antimatter 1.7.10
 
-Optimizes rendering, loading and memory use on the Minecraft Java 1.7.10 client. Version 0.6.3. This branch includes the Forge and standalone editions. [Other versions and changelog](https://github.com/vancevoj/antimatter).
+Optimizes rendering, loading and memory use on the Minecraft Java 1.7.10 client. Version 0.6.5. This branch includes the Forge and standalone editions. [Other versions and changelog](https://github.com/vancevoj/antimatter).
 
 ## Install
 

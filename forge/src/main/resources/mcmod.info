@@ -3,7 +3,7 @@
   "modid": "antimatter",
   "name": "Antimatter",
   "description": "Optimizes rendering and memory on the client.",
-  "version": "0.6.3",
+  "version": "0.6.5",
   "mcversion": "1.7.10",
   "url": "https://vancevoj.com",
   "authorList": [

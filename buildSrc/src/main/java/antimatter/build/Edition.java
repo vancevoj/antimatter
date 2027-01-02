@@ -12,8 +12,8 @@ import java.util.function.Consumer;
 
 /** Compiles the Java 8 client and translates its references into the selected game's names. */
 public final class Edition {
-    private static final String BASE = "ee/vance/antimatter/";
-    private static final String INSTALL = "ee.vance.antimatter.install.";
+    private static final String BASE = "rip/antimatter/";
+    private static final String INSTALL = "rip.antimatter.install.";
     private static final String LIBS = "https://libraries.minecraft.net";
     private static final Set<String> FORGE_SUPPORT = Set.of("Jars", "PatchService", "Redirect", "Rules", "Swaps");
     private final Path root, out, resources;
@@ -57,7 +57,9 @@ public final class Edition {
         List<Path> patches = new ArrayList<>(downloads.asm());
         Path mixin = downloads.maven(Downloads.FABRIC, "net.fabricmc:sponge-mixin:" + about.get("mixin"));
         Path extras = downloads.maven(Downloads.CENTRAL, "io.github.llamalad7:mixinextras-common:" + about.get("mixinextras"));
-        patches.add(mixin);
+        Path bundledMixin = out.resolve(mixin.getFileName());
+        tools.java(remap, "MixinPatch", mixin, bundledMixin);
+        patches.add(bundledMixin);
         patches.add(extras);
 
         Path mcp = Tools.make(out.resolve("mcp"));
@@ -121,6 +123,22 @@ public final class Edition {
             if (!forge) jar.put("META-INF/MANIFEST.MF", Tools.bytes(root.resolve("manifest.txt")));
             jar.folder(resources);
             jar.put("antimatter-rules.txt", names.rules(access, namespace));
+            // Only the game's classes. The loader must never ask a mod to initialize during prefetch.
+            StringBuilder classesToRead = new StringBuilder();
+            for (String row : new String(Tools.bytes(tiny), java.nio.charset.StandardCharsets.UTF_8).lines().toList()) {
+                if (!row.startsWith("c\t")) continue;
+                String[] name = row.split("\t");
+                String path = name[3];
+                if (path.contains("$")) continue;
+                int stage = path.startsWith("net/minecraft/client/model/")
+                        || path.startsWith("net/minecraft/client/resources/")
+                        || path.startsWith("net/minecraft/client/renderer/texture/")
+                        || path.startsWith("net/minecraft/block/material/") ? 0
+                        : path.startsWith("net/minecraft/network/play/") || path.startsWith("net/minecraft/client/particle/")
+                        || path.startsWith("net/minecraft/client/renderer/entity/") || path.startsWith("net/minecraft/world/chunk/") ? 1 : -1;
+                if (stage >= 0) classesToRead.append(stage).append(name[1].replace('/', '.')).append('\n');
+            }
+            jar.put("antimatter-prefetch.txt", classesToRead.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
             jar.put("antimatter-swaps.txt", "");
             Jar.each(running, n -> n.endsWith(".class"), jar::put);
             jar.folder(player);

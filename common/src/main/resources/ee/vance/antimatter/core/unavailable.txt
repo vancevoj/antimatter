@@ -1,2 +1,0 @@
-terrain.nearby
-frame.lessGarbage

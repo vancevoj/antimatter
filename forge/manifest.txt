@@ -1,9 +1,9 @@
 Manifest-Version: 1.0
 Implementation-Title: Antimatter
-Implementation-Version: 0.6.3
-FMLCorePlugin: ee.vance.antimatter.forge.CorePlugin
+Implementation-Version: 0.6.5
+FMLCorePlugin: rip.antimatter.forge.CorePlugin
 FMLCorePluginContainsFMLMod: true
 
-Name: ee/vance/antimatter/lib/asm/
+Name: rip/antimatter/lib/asm/
 Implementation-Version: 9.10.1
 

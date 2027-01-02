@@ -6,3 +6,6 @@ net/minecraft/client/Minecraft timer
 net/minecraft/client/renderer/texture/TextureMap listAnimatedSprites
 net/minecraft/client/renderer/texture/TextureAtlasSprite animationMetadata tickCounter frameCounter width height originX originY
 net/minecraft/client/renderer/texture/TextureUtil bindTexture
+net/minecraft/client/gui/MapItemRenderer$Instance *
+net/minecraft/client/renderer/Tessellator rawBuffer vertexCount isDrawing reset
+net/minecraft/client/settings/KeyBinding keybindArray
