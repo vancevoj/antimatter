@@ -3,6 +3,16 @@
 ## Next version | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
 
 - 26.4.1 with Fabric: Essential has its buttons, icons and everything else again. Antimatter's start window opened before Essential had added its patches, and then none of them went in. It waits for mods like that now. ([#11](https://github.com/vancevoj/antimatter/issues/11))
+- New setting Zoom, off by default, under Effects & GUI. Normal brings everything four times as close while you hold the key, as you know it from OptiFine. With Scroll the mouse wheel sets how close, and it stays that way until you close the game. Cinematic Zoom beside it makes the camera follow the mouse slowly while you zoom, and can be turned off. The key is C, and you can change it in Controls.
+- New setting Discord Status, off by default, under Effects & GUI: your friends on Discord see that you play with Antimatter, whether you are in the menus, in singleplayer or in multiplayer, the version and for how long. It never shows which server or world.
+- Antimatter speaks Spanish when Minecraft does, for Spain and for every country in Latin America: all settings with their explanations, the benchmark, the capes, the notices and the menus before the game has loaded.
+- The Benchmark asks how it went before it sends a result. Write what was great and what was horrible: every comment is read and helps to improve Antimatter faster. The report also says which garbage collector Java used, and where an error was when a feature has switched itself off.
+- The view turns in whole steps of the mouse again, as in Minecraft. With a mouse that reports less often than your screen shows pictures, Antimatter spread its movement over the frames, and a server saw turns that no mouse can make. ([#23](https://github.com/vancevoj/antimatter/issues/23))
+- NeoForge 1.21.1: no more crash next to No Man's Land and other mods that look at one model while they change another. ([#25](https://github.com/vancevoj/antimatter/issues/25))
+- 1.21.1 on Android and wherever else the graphics driver has less than OpenGL 3.2: the game starts. Everything of Antimatter that talks to the driver itself stays off there, and what works on the processor goes on. ([#33](https://github.com/vancevoj/antimatter/issues/33))
+- 26.4.1 with a launcher that starts the game on the G1 garbage collector, as most of them do: the memory is cleaned up half as often, and the slowest frames on a flight over new land are a third shorter. This was on 1.21.1 only.
+- Distant Land: where the chunks around you end in clear water, the edge of the distant sea below it is much softer. Every block there had the brightness of its own depth, which made light and dark bars. ([#31](https://github.com/vancevoj/antimatter/issues/31))
+- 26.4.1: a torch or lantern in the hand lights the land again with LambDynamicLights and other mods like it, and the faster chunk building stays on beside them. ([#31](https://github.com/vancevoj/antimatter/issues/31))
 
 ## 0.6.4 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
 
