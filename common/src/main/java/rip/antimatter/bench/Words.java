@@ -2,9 +2,12 @@ package rip.antimatter.bench;
 
 /** What the pages for sending a result say, in one place. */
 public final class Words {
-    public static final String GET = "Get a Free Cape", SEND = "Send Result", AGREE = "Agree and Send", READ = "Read the Report", BACK = "Back", MINE = "Get My Cape", REDEEM = "Get It and Open the Designer";
-    private static final String HOLDS = "It contains your hardware, your system and versions, your settings, your mods and the measured times. Your name, account and worlds are not included.";
+    public static final String GET = "Get a Free Cape", SEND = "Send Result", AGREE = "Agree and Send", SEND_NOW = "Send", READ = "Read the Report", BACK = "Back", MINE = "Get My Cape", REDEEM = "Get It and Open the Designer";
+    private static final String HOLDS = "It contains your hardware, your system and versions, your settings, your mods, the measured times and what you write here. Your name, account and worlds are not included.";
     public static final String[] GET_TEXT = {"For a limited time, you get a free cape for sending your result.", HOLDS}, SEND_TEXT = {"Your result helps make Antimatter faster.", HOLDS};
+    public static final String FEEDBACK = "How did it run for you? Great, horrible or anything in between: please write a few words about it. Every comment is read and helps to improve Antimatter much faster.",
+            FEEDBACK_HINT = "Your feedback (optional)";
+    public static final int FEEDBACK_MOST = Feedback.MOST;
     public static final String SMALL = "By sending it you agree to the terms and privacy policy on antimatter.rip.";
     public static final String SENDING = "Sending your result...", ARRIVED_CAPE = "Your result has arrived. Your free cape is ready.", ARRIVED = "Your result has arrived. Thank you!",
             ENDED = "Your result has arrived. Thank you! Unfortunately, free capes are no longer available.", UNREACHABLE = "Could not reach antimatter.rip. Try again or check your connection.",

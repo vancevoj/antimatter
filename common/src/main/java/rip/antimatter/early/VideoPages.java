@@ -14,6 +14,8 @@ public final class VideoPages {
     public static final String GOAL = "goal", SHOW_FPS = "hud.fps", PACKS = "packs", BENCHMARK = "benchmark", GROUPS = "groups";
     /** The picture while the game loads: antimatter or minecraft. */
     public static final String LOADING = "loading.screen";
+    /** Zoom: off, normal or scroll, and beside it, only while it is on, whether the camera is slow then. */
+    public static final String ZOOM = "zoom.mode", ZOOM_CINEMATIC = "zoom.cinematic";
     /** Minecraft 26: its newer settings are there. */
     public static final boolean MODERN = false;
 
@@ -60,8 +62,9 @@ public final class VideoPages {
         effects.addAll(modern ? List.of("weatherRadius", "bobView", "vignette") : List.of("bobView"));
         effects.addAll(List.of("fovEffectScale", "screenEffectScale", "glintStrength", "glintSpeed"));
         if (modern) effects.add("chunkSectionFadeInTime");
+        effects.addAll(List.of("-", ZOOM, ZOOM_CINEMATIC));
         effects.addAll(List.of("#" + VideoTabs.MENUS, "theme.settings", "theme.game", Tint.KEY, LOADING, "ui.loadingFade", "inventory.blur", "inventory.dimming", "menuBackgroundBlurriness",
-                "#" + VideoTabs.ON_SCREEN, "hud.corner", "hud.size", "attackIndicator", "showAutosaveIndicator", "cosmetics.tabStar"));
+                "#" + VideoTabs.ON_SCREEN, "hud.corner", "hud.size", "attackIndicator", "showAutosaveIndicator", "cosmetics.tabStar", "ui.discord"));
 
         List<String> advanced = new ArrayList<>(List.of(BENCHMARK, "#" + VideoTabs.RENDERING, "prioritizeChunkUpdates"));
         if (!modern) advanced.add("frame.generation");
@@ -104,6 +107,9 @@ public final class VideoPages {
             case HardwareDefaults.FAST_KEY -> "shader upscaling fast rendering shader packs resolution upscale internal render scale";
             case HardwareDefaults.SHADOW_REUSE_KEY -> "shadow reuse shadow map cache update every frame shader packs";
             case "cosmetics.tabStar" -> "player list star tab names who uses antimatter";
+            case "ui.discord" -> "discord status rich presence rpc activity";
+            case ZOOM -> "zoom optifine scroll wheel magnify spyglass closer";
+            case ZOOM_CINEMATIC -> "cinematic zoom smooth camera slow mouse";
             case "terrain.occlusion" -> "terrain culling";
             case "render.entityCull" -> "entity culling";
             case "terrain.fogCull" -> "fog culling";

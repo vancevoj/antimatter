@@ -1,5 +1,6 @@
 package rip.antimatter.client;
 
+import rip.antimatter.early.Say;
 import rip.antimatter.core.Log;
 import rip.antimatter.core.Rivals;
 import rip.antimatter.early.AddOnFile;
@@ -93,7 +94,7 @@ public final class RivalsNotice {
     /** "Sodium, Iris and Lithium". */
     static String names(List<Rivals.Rival> found) {
         List<String> n = found.stream().map(Rivals.Rival::name).toList();
-        return n.size() == 1 ? n.get(0) : String.join(", ", n.subList(0, n.size() - 1)) + " and " + n.get(n.size() - 1);
+        return n.size() == 1 ? n.get(0) : String.join(", ", n.subList(0, n.size() - 1)) + Say.t(" and ") + n.get(n.size() - 1);
     }
 
     private static final class Notice extends ConfirmScreen {

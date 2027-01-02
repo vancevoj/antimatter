@@ -63,6 +63,8 @@ public final class ClientSetup {
             if (f == rip.antimatter.core.Feature.TAB_STAR) rip.antimatter.capes.TabStars.switched();
         };
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> rip.antimatter.capes.TabStars.tick());
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> rip.antimatter.discord.Discord.tick());
+        modBus.addListener(net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent.class, e -> e.register(ZoomKey.make()));
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> {
             if (rip.antimatter.core.Config.showCapes && ++capeTicks >= 200) {
                 capeTicks = 0;

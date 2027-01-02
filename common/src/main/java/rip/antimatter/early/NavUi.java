@@ -14,6 +14,14 @@ import java.util.function.Supplier;
  * early screens line up with the real ones they hand over to.
  */
 final class NavUi {
+    /** What Minecraft calls on and off in the language of the game. */
+    private static volatile String on = "ON", off = "OFF";
+
+    static void switches(String yes, String no) {
+        on = yes;
+        off = no;
+    }
+
     private NavUi() {
     }
 
@@ -338,13 +346,13 @@ final class NavUi {
             this.font = font;
             this.text = text;
             this.color = color;
-            this.w = font.width(text.get());
+            this.w = font.width(Say.t(text.get()));
             this.h = 9;
         }
 
         @Override
         void render(NavGui g, int mx, int my) {
-            g.text(text.get(), x, y, 0xFF000000 | color, true);
+            g.text(Say.t(text.get()), x, y, 0xFF000000 | color, true);
         }
     }
 
@@ -406,9 +414,10 @@ final class NavUi {
                 return;
             }
             String name = all.substring(0, cut), v = all.substring(cut + 2);
-            if (v.equalsIgnoreCase("on") || v.equalsIgnoreCase("off")) {
+            boolean yes = v.equalsIgnoreCase("on") || v.equals(on);
+            if (yes || v.equalsIgnoreCase("off") || v.equals(off)) {
                 if (count <= 2) {
-                    Glow.toggle(g.light, light, x, y, w, h, name, sign, v.equalsIgnoreCase("on"), active, hot, w > 150);
+                    Glow.toggle(g.light, light, x, y, w, h, name, sign, yes, active, hot, w > 150);
                     return;
                 }
             }
@@ -416,7 +425,7 @@ final class NavUi {
         }
 
         void label(NavGui g) {
-            g.scrollingText(label.get(), x + 2, y, x + w - 2, y + h, 0xFF000000 | (active ? WHITE : GREY));
+            g.scrollingText(Say.t(label.get()), x + 2, y, x + w - 2, y + h, 0xFF000000 | (active ? WHITE : GREY));
         }
 
         @Override
@@ -443,7 +452,7 @@ final class NavUi {
 
         @Override
         void label(NavGui g) {
-            g.scrollingText(label.get(), x + w / 2, x + 2, y, x + w - 15 - 4, y + h, 0xFF000000 | (active ? WHITE : GREY));
+            g.scrollingText(Say.t(label.get()), x + w / 2, x + 2, y, x + w - 15 - 4, y + h, 0xFF000000 | (active ? WHITE : GREY));
         }
 
         @Override
@@ -517,7 +526,7 @@ final class NavUi {
             }
             g.sprite("widget/slider", x, y, w, h);
             g.sprite(hov || dragging ? "widget/slider_handle_highlighted" : "widget/slider_handle", x + (int) (value.getAsDouble() * (w - 8)), y, 8, h);
-            g.scrollingText(label.get(), x + 2, y, x + w - 2, y + h, 0xFF000000 | (active ? WHITE : GREY));
+            g.scrollingText(Say.t(label.get()), x + 2, y, x + w - 2, y + h, 0xFF000000 | (active ? WHITE : GREY));
         }
 
         private void setFrom(double mx) {
@@ -579,7 +588,7 @@ final class NavUi {
             int tx = x + 4, ty = y + (h - 8) / 2;
             String s = font.clip(text.toString(), w - 8);
             if (s.isEmpty() && !focused) {
-                g.text(hint, tx, ty, 0xFF707070, true);
+                g.text(Say.t(hint), tx, ty, 0xFF707070, true);
             } else {
                 float end = g.text(s, tx, ty, 0xFFE0E0E0, true);
                 if (focused && (System.nanoTime() / 300_000_000L) % 2 == 0) {

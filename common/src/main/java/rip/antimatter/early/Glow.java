@@ -187,7 +187,8 @@ public final class Glow {
         return w <= room ? 1 : Math.max(.75f, room / w);
     }
 
-    static String cut(Canvas c, String s, float room) {
+    static String cut(Canvas c, String words, float room) {
+        String s = Say.t(words);
         if (c.width(s) <= room) return s;
         int n = s.length();
         while (n > 1 && c.width(s.substring(0, n) + "...") > room) n--;

@@ -1,5 +1,6 @@
 package rip.antimatter.bench;
 
+import rip.antimatter.early.Say;
 import rip.antimatter.machine.Machine;
 import java.io.IOException;
 import java.io.InputStream;
@@ -56,7 +57,7 @@ public final class BenchGame {
     static void leave(Minecraft mc, String words) {
         if (mc.level == null) return;
         mc.level.disconnect();
-        mc.clearLevel(new GenericDirtMessageScreen(Component.literal(words)));
+        mc.clearLevel(new GenericDirtMessageScreen(Component.literal(Say.t(words))));
         mc.setScreen(new TitleScreen());
     }
 
@@ -103,7 +104,7 @@ public final class BenchGame {
         return file.get();
     }
 
-    static String version() {
+    public static String version() {
         return SharedConstants.getCurrentVersion().getName();
     }
 

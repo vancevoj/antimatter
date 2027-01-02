@@ -1,5 +1,6 @@
 package rip.antimatter.bench;
 
+import rip.antimatter.early.Say;
 import java.util.List;
 import java.util.Map;
 import java.util.function.UnaryOperator;
@@ -29,7 +30,7 @@ final class Advice {
         if (slowest.get("modTime") instanceof List<?> mods) for (Object o : mods) {
             if (!(o instanceof Map<?, ?> m) || !(m.get("id") instanceof String id) || !(m.get("share") instanceof Number share)) continue;
             if (id.startsWith("antimatter") || share.doubleValue() < MOD) continue;   // Antimatter draws the world in Minecraft's place
-            return name.apply(id) + " takes " + percent(share.doubleValue()) + " of the time in the slowest test (" + slowest.get("name") + "). Look for a newer version of it or play without it.";
+            return Say.t("{} takes {} of the time in the slowest test ({}). Look for a newer version of it or play without it.", name.apply(id), percent(share.doubleValue()), Say.t(String.valueOf(slowest.get("name"))));
         }
         if (number(slowest, "graphicsBound") >= GRAPHICS) {
             return "Your graphics card is the limit. " + (distance > 12 ? "A Render Distance of 12 instead of " + distance + " helps most." : "A lower Render Scale helps most.");

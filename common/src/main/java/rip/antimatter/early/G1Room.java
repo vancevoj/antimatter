@@ -32,8 +32,9 @@ public final class G1Room {
         return "G1 room: " + (status.isEmpty() ? "not checked" : status);
     }
 
-    /** Never throws. */
-    public static void apply() {
+    /** As early as the edition can, and once. Never throws. */
+    public static synchronized void apply() {
+        if (!status.isEmpty()) return;
         try {
             if (!rip.antimatter.core.Feature.GC_G1_ROOM.on()) {
                 status = "off by setting";

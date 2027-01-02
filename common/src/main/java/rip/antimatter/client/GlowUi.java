@@ -1,5 +1,6 @@
 package rip.antimatter.client;
 
+import rip.antimatter.early.Say;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import rip.antimatter.core.Config;
 import rip.antimatter.early.Glow;
@@ -92,7 +93,8 @@ public final class GlowUi {
         }
 
         @Override
-        public void text(String s, float x, float y, float scale, int argb) {
+        public void text(String words, float x, float y, float scale, int argb) {
+            String s = Say.t(words);
             if (argb >>> 24 < 5) return;   // the game takes nearly nothing for all of it
             argb = Tint.words(argb);
             g.pose().pushPose();
@@ -105,7 +107,7 @@ public final class GlowUi {
 
         @Override
         public int width(String s) {
-            return font.width(s);
+            return font.width(Say.t(s));
         }
 
         @Override
@@ -245,7 +247,7 @@ public final class GlowUi {
         Tooltip t = w.getTooltip();
         if (t != null && t == l.antimatter$tip()) return;
         String simple = rip.antimatter.early.VideoPages.help(key);
-        Tooltip n = Tooltip.create(simple != null ? Component.literal(simple) : vanilla(t == null ? Component.translatableWithFallback("antimatter.vanilla." + key, "") : ((Words) t).antimatter$words()));
+        Tooltip n = Tooltip.create(simple != null ? Component.literal(Say.t(simple)) : vanilla(t == null ? Component.translatableWithFallback("antimatter.vanilla." + key, "") : ((Words) t).antimatter$words()));
         l.antimatter$tip(n);
         w.setTooltip(n);
         w.setTooltipDelay(DELAY);

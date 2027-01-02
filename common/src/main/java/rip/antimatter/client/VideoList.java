@@ -1,5 +1,6 @@
 package rip.antimatter.client;
 
+import rip.antimatter.early.Say;
 import rip.antimatter.early.Goal;
 import rip.antimatter.early.VideoPages;
 import rip.antimatter.early.VideoTabs;
@@ -78,11 +79,11 @@ public final class VideoList extends rip.antimatter.plain.WidgetList {
                 "glintSpeed", options.glintSpeed(), "attackIndicator", options.attackIndicator(), "showAutosaveIndicator", options.showAutosaveIndicator()));
         Line top = header.addChild(Line.horizontal().spacing(5));
         heading = top.addChild(new GlowTitle(108, 18, title, mc.font));
-        search = top.addChild(new EditBox(mc.font, 0, 0, 174, 18, Component.literal("Search video settings")));
-        search.setHint(Component.literal("Search all settings...").withStyle(ChatFormatting.GRAY));
+        search = top.addChild(new EditBox(mc.font, 0, 0, 174, 18, Component.literal(Say.t("Search video settings"))));
+        search.setHint(Component.literal(Say.t("Search all settings...")).withStyle(ChatFormatting.GRAY));
         search.setMaxLength(70);
         clear = top.addChild(Button.builder(Component.literal("x"), b -> search.setValue(""))
-                .size(18, 18).createNarration(s -> Component.literal("Clear search")).build());
+                .size(18, 18).createNarration(s -> Component.literal(Say.t("Clear search"))).build());
         clear.active = false;
         Line bar = header.addChild(Line.horizontal());
         for (String label : VideoTabs.NAMES) {
@@ -190,7 +191,7 @@ public final class VideoList extends rip.antimatter.plain.WidgetList {
             String query = search.getValue().strip().toLowerCase(Locale.ROOT);
             for (int i = 0; i < VideoTabs.NAMES.size(); i++) page(i, query);
             if (children().size() == first) {
-                addSmall(new StringWidget(310, 20, Component.literal("No matching settings"), minecraft.font), null);
+                addSmall(new StringWidget(310, 20, Component.literal(Say.t("No matching settings")), minecraft.font), null);
             }
         } else page(selected, "");
         visible.addAll(children().subList(first, children().size()));
@@ -299,7 +300,7 @@ public final class VideoList extends rip.antimatter.plain.WidgetList {
         AbstractWidget w = vanilla.get(option);
         String simple = VideoPages.help(key);
         if (w != null && simple != null && !GlowUi.on()) {   // with the theme, GlowUi does it
-            w.setTooltip(Tooltip.create(Component.literal(simple)));
+            w.setTooltip(Tooltip.create(Component.literal(Say.t(simple))));
             w.setTooltipDelay(420);
         }
         return w;
@@ -372,7 +373,7 @@ public final class VideoList extends rip.antimatter.plain.WidgetList {
         generation = controls.livePending();
         controls.refresh();
         boolean pending = controls.pending();
-        heading.setMessage(pending ? Component.literal("* Restart to apply") : title);
+        heading.setMessage(pending ? Component.literal(Say.t("* Restart to apply")) : title);
     }
 
     /** Keep the native Ctrl + wheel shortcut and option lookup available on every tab. */

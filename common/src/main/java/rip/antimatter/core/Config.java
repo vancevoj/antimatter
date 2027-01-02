@@ -73,6 +73,9 @@ public final class Config {
     public static int inventoryDimming = 50;
     /** Legacy hud.fps=left/right remains usable. */
     public static String hudFps = "off";
+    /** off, normal or scroll (client/Zoom). */
+    public static String zoomMode = "off";
+    public static boolean zoomCinematic = true;
     public static String hudCorner = "left";
     public static String hudSize = "normal";
     /** Distant land: chunks (0: automatic), auto/low/medium/high/ultra, auto/gentle/fast. */
@@ -183,6 +186,9 @@ public final class Config {
         if ("right".equals(hudFps)) {
             hudCorner = "right";
         }
+        zoomMode = string("zoom.mode", "off", "Zoom while its key (Controls, C) is held: off, normal (four times as close) or scroll (the mouse wheel changes how close).").toLowerCase(java.util.Locale.ROOT);
+        if (!zoomMode.equals("normal") && !zoomMode.equals("scroll")) zoomMode = "off";
+        zoomCinematic = Boolean.parseBoolean(string("zoom.cinematic", "true", "While zooming the camera follows the mouse slowly."));
         hudSize = string("hud.size", "normal", "Overlay size: small, normal, large.");
         landDistance = rip.antimatter.plain.Old.clamp(integer("land.distance", 0, "Distant Land: how many chunks it goes, 32 to 1024. 0: as far as this computer can without losing speed."), 0, 1024);
         landDetail = string("land.detail", "auto", "Distant Land: auto, low, medium, high or ultra.");

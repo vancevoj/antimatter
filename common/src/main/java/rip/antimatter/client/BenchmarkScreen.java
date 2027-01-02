@@ -1,5 +1,6 @@
 package rip.antimatter.client;
 
+import rip.antimatter.early.Say;
 import rip.antimatter.bench.Bench;
 import rip.antimatter.bench.Result;
 import rip.antimatter.bench.Shot;
@@ -38,12 +39,12 @@ public final class BenchmarkScreen extends Screen implements GlowUi.Room {
     private boolean started;
 
     private BenchmarkScreen(Page page, Screen parent, Result result, String note) {
-        super(Component.literal(switch (page) {
+        super(Component.literal(Say.t(switch (page) {
             case START -> "Benchmark";
             case PAUSED -> "Benchmark Paused";
             case RESULT -> "Benchmark Result";
             case SEND -> owner() ? Words.SEND : Words.GET;
-        }));
+        })));
         this.page = page;
         this.parent = parent;
         this.result = result;
@@ -64,7 +65,7 @@ public final class BenchmarkScreen extends Screen implements GlowUi.Room {
     }
 
     private Button button(String words, int x, int y, int w, Runnable does) {
-        return addRenderableWidget(Button.builder(Component.literal(words), b -> does.run()).bounds(x, y, w, 20).build());
+        return addRenderableWidget(Button.builder(Component.literal(Say.t(words)), b -> does.run()).bounds(x, y, w, 20).build());
     }
 
     @Override
@@ -101,7 +102,9 @@ public final class BenchmarkScreen extends Screen implements GlowUi.Room {
                 main.active = second.active = picture == null;
             }
             case SEND -> {
-                main = button(Words.AGREE, x, foot - 25, WIDTH, this::agree);
+                int y = top() + 12 + sendText() + 2;
+                addRenderableWidget(ClientScreens.area(font, x, y, WIDTH, rip.antimatter.plain.Old.clamp(foot - 25 - 14 - small() - y, 30, 84), Words.FEEDBACK_HINT, Words.FEEDBACK_MOST, result.feedback, s -> result.feedback = s));
+                main = button(Config.benchAgreed ? Words.SEND_NOW : Words.AGREE, x, foot - 25, WIDTH, this::agree);
                 second = button(Words.READ, x, foot, half, this::read);
                 button(Words.BACK, x + half + 10, foot, half, this::onClose);
             }
@@ -120,6 +123,21 @@ public final class BenchmarkScreen extends Screen implements GlowUi.Room {
     /** Where the switch stands: below the words. */
     private int below() {
         return top() + 24 + 10 * GlowBench.lines(font::width, intro(), WIDTH).size();
+    }
+
+    /** What stands above the field for the feedback. What a report holds only until it has been agreed to. */
+    private static List<String> sendWords() {
+        String[] about = owner() ? Words.SEND_TEXT : Words.GET_TEXT;
+        return Config.benchAgreed ? List.of(about[0], Words.FEEDBACK) : List.of(about[0], about[1], Words.FEEDBACK);
+    }
+
+    /** The height of the small line above the buttons. */
+    private int small() {
+        return note == null && Config.benchAgreed ? 0 : 10 * GlowBench.lines(font::width, note != null ? note : Words.SMALL, WIDTH).size();
+    }
+
+    private int sendText() {
+        return sendWords().stream().mapToInt(s -> 10 * GlowBench.lines(font::width, s, WIDTH).size() + 6).sum();
     }
 
     private void begin() {
@@ -155,13 +173,14 @@ public final class BenchmarkScreen extends Screen implements GlowUi.Room {
 
     private void next() {
         if (gift()) minecraft.setScreen(CapeScreen.afterReport(this, reply.claim()));
-        else if (Config.benchAgreed) send();
         else minecraft.setScreen(new BenchmarkScreen(Page.SEND, this, result, null));
     }
 
     private void agree() {
-        Config.benchAgreed = true;
-        Config.set("bench.agreed", "true");
+        if (!Config.benchAgreed) {
+            Config.benchAgreed = true;
+            Config.set("bench.agreed", "true");
+        }
         minecraft.setScreen(parent);
         if (parent instanceof BenchmarkScreen back) back.send();
     }
@@ -285,8 +304,8 @@ public final class BenchmarkScreen extends Screen implements GlowUi.Room {
                 int y = top();
                 GlowBench.title(c, owner() ? Words.SEND : Words.GET, width / 2f, y - 14, 1.5f, plain);
                 float at = y + 12;
-                for (String s : owner() ? Words.SEND_TEXT : Words.GET_TEXT) at += GlowBench.words(c, GlowBench.lines(c, s, WIDTH), x, at, .85f, plain) + 6;
-                GlowBench.words(c, GlowBench.lines(c, note != null ? note : Words.SMALL, WIDTH), x, at + 4, note != null ? .95f : .6f, plain);
+                for (String s : sendWords()) at += GlowBench.words(c, GlowBench.lines(c, s, WIDTH), x, at, .85f, plain) + 6;
+                if (note != null || !Config.benchAgreed) GlowBench.words(c, GlowBench.lines(c, note != null ? note : Words.SMALL, WIDTH), x, height - 27 - 25 - 2 - small(), note != null ? .95f : .6f, plain);
             }
         }
     }

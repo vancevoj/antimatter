@@ -14,6 +14,8 @@ public final class Result {
     public String line = "";
     /** One sentence when something did not go as planned, else null. */
     public String note;
+    /** What the player wrote about the run, before it is sent. */
+    public String feedback = "";
     /** The report for the site as text, or null: only a complete run has one. */
     String json;
 
@@ -22,6 +24,6 @@ public final class Result {
     }
 
     public String report() {
-        return json;
+        return Feedback.into(json, feedback);
     }
 }

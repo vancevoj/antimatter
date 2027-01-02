@@ -1,5 +1,6 @@
 package rip.antimatter.capes;
 
+import rip.antimatter.early.Say;
 import rip.antimatter.bench.Words;
 import rip.antimatter.core.Config;
 import rip.antimatter.core.Feature;
@@ -43,7 +44,7 @@ public final class CapeScreen extends Screen {
             if (child instanceof Button done && done.getMessage().equals(CommonComponents.GUI_DONE)) {
                 int y = done.getY();
                 done.setY(y + 24);
-                event.addListener(Button.builder(Component.literal("Antimatter Capes..."),
+                event.addListener(Button.builder(Component.literal(Say.t("Antimatter Capes...")),
                         b -> Minecraft.getInstance().setScreen(new CapeScreen(parent)))
                         .bounds(parent.width / 2 - 155, y, 310, 20).build());
                 return;
@@ -60,7 +61,7 @@ public final class CapeScreen extends Screen {
     }
 
     private CapeScreen(Screen back, String claim) {
-        super(Component.literal(claim == null ? "Antimatter Capes" : Words.REDEEM_TITLE));
+        super(Component.literal(Say.t(claim == null ? "Antimatter Capes" : Words.REDEEM_TITLE)));
         this.back = back;
         this.claim = claim;
         info = claim == null ? INFO
@@ -88,16 +89,16 @@ public final class CapeScreen extends Screen {
     private void refresh() {
         editor.active = opening == null && !Config.safeMode();
         toggle.active = editor.active;
-        toggle.setMessage(Component.literal("Show Antimatter Capes: " + (Config.showCapes ? "ON" : "OFF")));
+        toggle.setMessage(Component.literal(Say.t("Show Antimatter Capes: " + (Config.showCapes ? "ON" : "OFF"))));
         // for Minecraft's own capes too, whatever the switch above says
         boolean free = !Guard.blocked(Feature.CAPE_PHYSICS) && !Config.safeMode();
         physics.active = free;
-        physics.setMessage(Component.literal("Cape Physics: " + (free && Config.fileValue(Feature.CAPE_PHYSICS) ? "ON" : "OFF")));
-        physics.setTooltip(Tooltip.create(Component.literal(free ? "Capes swing and bend with the player's movement instead of turning as one stiff board."
-                : "Cape Physics is not available in this session.")));
-        editor.setMessage(Component.literal(opening != null ? "Verifying profile..."
+        physics.setMessage(Component.literal(Say.t("Cape Physics: " + (free && Config.fileValue(Feature.CAPE_PHYSICS) ? "ON" : "OFF"))));
+        physics.setTooltip(Tooltip.create(Component.literal(Say.t(free ? "Capes swing and bend with the player's movement instead of turning as one stiff board."
+                : "Cape Physics is not available in this session."))));
+        editor.setMessage(Component.literal(Say.t(opening != null ? "Verifying profile..."
                 : claim != null && !opened ? Words.REDEEM
-                : Config.showCapes ? "Open cape designer..." : "Enable and open designer..."));
+                : Config.showCapes ? "Open cape designer..." : "Enable and open designer...")));
         if (Config.safeMode()) status = "Capes are unavailable in safe mode.";
     }
 
@@ -180,7 +181,7 @@ public final class CapeScreen extends Screen {
         else renderBackground(g);
         super.render(g, mx, my, partial);
         g.drawCenteredString(font, title, width / 2, top + 4, 0xffffffff);
-        g.drawWordWrap(font, Component.literal(info), width / 2 - 142, top + 22, 284, 0xffe2ebe9);
-        g.drawWordWrap(font, Component.literal(status), width / 2 - 142, statusY, 284, 0xffa8e6de);
+        g.drawWordWrap(font, Component.literal(Say.t(info)), width / 2 - 142, top + 22, 284, 0xffe2ebe9);
+        g.drawWordWrap(font, Component.literal(Say.t(status)), width / 2 - 142, statusY, 284, 0xffa8e6de);
     }
 }

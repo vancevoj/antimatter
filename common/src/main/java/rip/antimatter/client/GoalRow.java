@@ -1,5 +1,6 @@
 package rip.antimatter.client;
 
+import rip.antimatter.early.Say;
 import rip.antimatter.early.Glow;
 import rip.antimatter.early.Goal;
 import net.minecraft.client.Minecraft;
@@ -51,7 +52,7 @@ final class GoalRow {
             unlock.show(locks > 0);
             int room = locks > 0 ? width - unlock.getWidth() - 4 : width;
             if (GlowUi.on()) Glow.note(GlowUi.pen(g, 0), s, getX(), getY(), room, height, locks);
-            else g.drawString(mc.font, s, getX() + 1, getY() + 6, 0xFFA0A0A0);
+            else g.drawString(mc.font, Say.t(s), getX() + 1, getY() + 6, 0xFFA0A0A0);
             g.flush();
         }
 
@@ -72,13 +73,13 @@ final class GoalRow {
 
     private static final class Unlock extends Button {
         Unlock(Minecraft mc, Runnable before, Runnable reopen) {
-            super(0, 0, 60, 20, Component.literal(Goal.UNLOCK_ALL), b -> {
+            super(0, 0, 60, 20, Component.literal(Say.t(Goal.UNLOCK_ALL)), b -> {
                 before.run();
                 Goals.unlockAll(mc);
                 reopen.run();
             }, DEFAULT_NARRATION);
             visible = Goals.graphics() && Goals.locks() > 0;
-            setTooltip(Tooltip.create(Component.literal(Goal.UNLOCK_ALL_HELP)));
+            setTooltip(Tooltip.create(Component.literal(Say.t(Goal.UNLOCK_ALL_HELP))));
             setTooltipDelay(420);
         }
 
@@ -106,14 +107,14 @@ final class GoalRow {
         final Supplier<String> chosen;
 
         Big(Minecraft mc, String goal, int height, Runnable before, Runnable reopen) {
-            super(0, 0, Goal.width(goal), height, Component.literal(Goal.name(goal)), b -> {
+            super(0, 0, Goal.width(goal), height, Component.literal(Say.t(Goal.name(goal))), b -> {
                 before.run();
                 Goals.choose(mc, goal);
                 reopen.run();
             }, DEFAULT_NARRATION);
             this.goal = goal;
             chosen = () -> Goals.chosen(mc);
-            setTooltip(Tooltip.create(Component.literal(Goal.help(goal))));
+            setTooltip(Tooltip.create(Component.literal(Say.t(Goal.help(goal)))));
             setTooltipDelay(420);
         }
 

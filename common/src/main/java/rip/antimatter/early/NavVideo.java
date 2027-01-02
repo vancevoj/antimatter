@@ -252,7 +252,7 @@ final class NavVideo extends Nav.Screen {
                 if (!all && !Goal.matches(query)) continue;
             } else {
                 w = control(key, wide(key) ? 310 : 150);
-                String text = (w instanceof Button b ? b.label.get() : w instanceof Slider s ? s.label.get() : ColorRow.NAME) + " " + VideoPages.words(key)
+                String shown = w instanceof Button b ? b.label.get() : w instanceof Slider s ? s.label.get() : ColorRow.NAME, text = shown + " " + Say.t(shown) + " " + VideoPages.words(key)
                         + (nativeOptions.containsKey(key) ? " " + nativeOptions.get(key).caption : "");
                 if (!all && !text.toLowerCase(Locale.ROOT).contains(query)) continue;
                 if (w.w == 150 && Goal.lockable(key) && nav.goal().equals(Goal.GRAPHICS)) w = new Kept(w, key);
@@ -277,6 +277,7 @@ final class NavVideo extends Nav.Screen {
     private boolean there(String key) {
         return switch (key) {
             case "land.distance", "land.detail", "land.speed" -> land();
+            case VideoPages.ZOOM_CINEMATIC -> !get(VideoPages.ZOOM, "off").equals("off");
             case HardwareDefaults.SHADOW_KEY, HardwareDefaults.SHADOW_REUSE_KEY, VideoPages.PACKS -> packOptions;
             case HardwareDefaults.FAST_KEY -> packOptions && fastFits;
             case "macFullscreenMenuVisibility" -> false; // only the game has it
@@ -342,10 +343,10 @@ final class NavVideo extends Nav.Screen {
             int locks = locks();
             String s = Goal.line(nav.goal(), Math.max(0, locks));
             if (g.glowing()) Glow.note(g.light, s, x, y, locks > 0 ? w - WORD - 4 : w, h, locks);
-            else g.text(s, x + 1, y + 6, 0xFFA0A0A0, true);
+            else g.text(Say.t(s), x + 1, y + 6, 0xFFA0A0A0, true);
             if (locks <= 0) return;
             if (g.glowing()) Glow.word(g.light, UNLOCK, x + w - WORD, y, WORD, h, Goal.UNLOCK_ALL, word(mx, my));
-            else g.text(Goal.UNLOCK_ALL, x + w - font().width(Goal.UNLOCK_ALL), y + 6, word(mx, my) ? 0xFFFFFFFF : 0xFFC0C0C0, true);
+            else g.text(Say.t(Goal.UNLOCK_ALL), x + w - font().width(Say.t(Goal.UNLOCK_ALL)), y + 6, word(mx, my) ? 0xFFFFFFFF : 0xFFC0C0C0, true);
         }
 
         private boolean word(double mx, double my) {
@@ -633,6 +634,17 @@ final class NavVideo extends Nav.Screen {
             case "terrain.fogCull" -> cycle(key, "Fog Culling", w, "true", "true", "false");
             case "ui.loadingFade" -> cycle(key, "Loading Screen Fade", w, "false", "true", "false");
             case "cosmetics.tabStar" -> cycle(key, "Player List Star", w, "false", "true", "false");
+            case "ui.discord" -> cycle(key, "Discord Status", w, "false", "true", "false");
+            case VideoPages.ZOOM -> {
+                Button b = cycle(key, "Zoom", w, "off", "off", "normal", "scroll");
+                var press = b.press;
+                b.press = x -> {
+                    press.accept(x);
+                    fill(list.scroll); // the switch beside it comes and goes with it
+                };
+                yield b;
+            }
+            case VideoPages.ZOOM_CINEMATIC -> cycle(key, "Cinematic Zoom", w, "true", "true", "false");
             case "terrain.leafCull" -> cycle(key, "Leaf Culling", w, "true", "true", "false");
             case "terrain.distantLand" -> {
                 Button b = cycle(key, "Distant Land", w, landStart(), "true", "false");
@@ -672,7 +684,7 @@ final class NavVideo extends Nav.Screen {
                         default -> dimming() + "%";
                     });
             case "inventory.blur" -> new Slider(w, () -> blur() / 10.0, v -> nav.videoEdits.put(key, Long.toString(Math.round(v * 10))),
-                    () -> "Inventory Blur: " + (blur() == 0 ? "Off" : blur()));
+                    () -> "Inventory Blur: " + (blur() == 0 ? "OFF" : blur()));
             case "hud.corner" -> cycle(key, "Overlay Position", w, "left", "left", "right", "bottomLeft", "bottomRight");
             case "hud.size" -> cycle(key, "Overlay Size", w, "normal", "small", "normal", "large");
             default -> throw new IllegalArgumentException(key);

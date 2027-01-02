@@ -71,19 +71,22 @@ final class VanillaTitle {
     // ---- texts
 
     void setLanguage(String code) {
+        Say.language(code);
         Map<String, String> next = new HashMap<>();
         for (String c : code.equals("en_us") ? new String[]{"en_us"} : new String[]{"en_us", code}) {
             JsonObject o = json("minecraft/lang/" + c + ".json");
             if (o != null) o.entrySet().forEach(e -> next.put(e.getKey(), e.getValue().getAsString()));
         }
         if (!next.isEmpty()) {
-            next.putIfAbsent("options.accessibility", next.getOrDefault("options.accessibility.title", "Accessibility Settings..."));
+            // The early screens ask for the newer names. This version of Minecraft shows other texts there.
+            next.put("options.accessibility", next.getOrDefault("options.accessibility.title", "Accessibility Settings..."));
+            next.put("options.chat", next.getOrDefault("options.chat.title", "Chat Settings..."));
+            next.put("options.language.title", next.getOrDefault("options.language", "Language..."));
+            next.put("options.languageAccuracyWarning", "(" + next.getOrDefault("options.languageWarning", "Language translations may not be 100% accurate").replace("%%", "%") + ")");
+            next.put("options.font", next.getOrDefault("options.forceUnicodeFont", "Force Unicode Font"));
+            next.put("selectWorld.commands", next.getOrDefault("selectWorld.cheats", "Cheats"));
             next.putIfAbsent("options.accessibility.menu_background_blurriness", "Menu Background Blur");
-            next.putIfAbsent("options.chat", next.getOrDefault("options.chat.title", "Chat Settings..."));
-            next.putIfAbsent("options.language.title", next.getOrDefault("options.language", "Language..."));
-            next.putIfAbsent("options.languageAccuracyWarning", "(" + next.getOrDefault("options.languageWarning", "Language translations may not be 100% accurate").replace("%%", "%") + ")");
-            next.putIfAbsent("options.font", next.getOrDefault("options.forceUnicodeFont", "Force Unicode Font"));
-            next.putIfAbsent("selectWorld.commands", next.getOrDefault("selectWorld.cheats", "Cheats"));
+            NavUi.switches(next.getOrDefault("options.on", "ON"), next.getOrDefault("options.off", "OFF"));
             words = next;
             langVersion++;
         }
