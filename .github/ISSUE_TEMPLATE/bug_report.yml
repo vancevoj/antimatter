@@ -2,14 +2,16 @@ name: Bug report
 description: Something in Antimatter broke, crashed, runs badly or looks wrong.
 labels: ["bug"]
 body:
-  - type: checkboxes
+  - type: dropdown
     id: shader_issue
     attributes:
       label: Do you believe this is a shader issue?
       description: Turn shaders off with K and try again. If it only happens with shaders on, please report it at [Antimatter Shaders](https://github.com/vancevoj/antimatter-shaders/issues/new/choose) instead.
       options:
-        - label: "No. It also happens with shaders off, or I do not use shaders."
-        - label: "Yes, I believe it is a shader issue."
+        - "No. It also happens with shaders off, or I do not use shaders."
+        - "Yes, I believe it is a shader issue."
+    validations:
+      required: true
   - type: dropdown
     id: kind
     attributes:
