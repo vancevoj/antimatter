@@ -363,7 +363,7 @@ public final class Nav {
             }
         }
         gui.begin(fbo, fbW, fbH, scale, themed(s));
-        // No bar along the bottom (Vance): only the wait screen of a queued Play or Join says the game still loads.
+        // No bar along the bottom: only the wait screen of a queued Play or Join says the game still loads.
         s.render(gui, (int) mx, (int) my);
         if (s instanceof NavVideo) {
             String name;

@@ -508,7 +508,7 @@ public final class Replayer {
             rect(x0, y0, 1, y1 - y0, scale, r, g, b, a);
             rect(x1 - 1, y0, 1, y1 - y0, scale, r, g, b, a);
         }
-        // No bar along the bottom of a title (Vance): the screens that wait for the game say so themselves.
+        // No bar along the bottom of a title: the screens that wait for the game say so themselves.
     }
 
     /** Half of a one-GUI-pixel bar (Vance: loading bars half as thick), never under one window pixel. Same as LoadBar.band. */
