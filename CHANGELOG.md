@@ -3,7 +3,9 @@
 ## Next version | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
 
 - 26.4.1 with Fabric: Essential has its buttons, icons and everything else again. Antimatter's start window opened before Essential had added its patches, and then none of them went in. It waits for mods like that now. ([#11](https://github.com/vancevoj/antimatter/issues/11))
+- 26.4.1: the main menu is there from the first moment next to other mods too, Essential included, and it works while the game still loads. Antimatter shows it as it was at the last start, with the buttons of the other mods. The first start after you change your mods has the loading screen. Next to Essential the window also opens about a second sooner.
 - New setting Zoom, off by default, under Effects & GUI. Normal brings everything four times as close while you hold the key, as you know it from OptiFine. With Scroll you hold the key and zoom with the mouse wheel. Your hands are hidden meanwhile. Cinematic Zoom beside it makes the camera follow the mouse slowly while you zoom, and can be turned off. The key is C, and you can change it in Controls.
+- New setting Land Fog beside Land Distance: how thick the fog over Distant Land is, from OFF to 200%. 100% is as before.
 - New setting Discord Status, off by default, under Effects & GUI: your friends on Discord see that you play with Antimatter, whether you are in the menus, in singleplayer or in multiplayer, the version and for how long. It never shows which server or world.
 - Antimatter speaks Spanish when Minecraft does, for Spain and for every country in Latin America: all settings with their explanations, the benchmark, the capes, the notices and the menus before the game has loaded.
 - The Benchmark asks how it went before it sends a result. Write what was great and what was horrible: every comment is read and helps to improve Antimatter faster. The report also says which garbage collector Java used, and where an error was when a feature has switched itself off.
@@ -20,6 +22,7 @@
 Everything since the first source of 1.20.1.
 
 - The mouse turns the camera again. On some computers it did nothing in the world while its buttons and the menus worked. ([#26](https://github.com/vancevoj/antimatter/issues/26))
+- New setting Land Fog beside Land Distance: how thick the fog over Distant Land is, from OFF to 200%. 100% is as before.
 - New setting Zoom, off by default, under Effects & GUI. Normal brings everything four times as close while you hold the key, as you know it from OptiFine. With Scroll you hold the key and zoom with the mouse wheel. Your hands are hidden meanwhile. Cinematic Zoom beside it makes the camera follow the mouse slowly while you zoom, and can be turned off. The key is C, and you can change it in Controls.
 - New setting Discord Status, off by default, under Effects & GUI: your friends on Discord see that you play with Antimatter, whether you are in the menus, in singleplayer or in multiplayer, the version and for how long. It never shows which server or world.
 - Antimatter speaks Spanish when Minecraft does, for Spain and for every country in Latin America: all settings with their explanations, the benchmark, the capes, the notices and the menus before the game has loaded.
