@@ -20,7 +20,7 @@ Every Minecraft version has a branch of its own, with all of its editions in it,
 |---|---|---|---|
 | [`26.4.1`](../../tree/26.4.1) | 26.4.1 | Fabric, NeoForge, and a double-click installer without a mod loader | 0.6.4 |
 | [`1.21.1`](../../tree/1.21.1) | 1.21.1 | Fabric, NeoForge, and a double-click installer without a mod loader | 0.6.4 |
-| [`1.20.1`](../../tree/1.20.1) | 1.20.1 | Fabric, Forge, and a double-click installer without a mod loader | 0.6.3, not released yet |
+| [`1.20.1`](../../tree/1.20.1) | 1.20.1 | Fabric, Forge, and a double-click installer without a mod loader | 0.6.4, not released yet |
 | [`1.12.2`](../../tree/1.12.2) | 1.12.2 | Forge, and a double-click installer without a mod loader | 0.6.3, not released yet |
 | [`1.8.9`](../../tree/1.8.9) | 1.8.9 | Forge, and a double-click installer without a mod loader | 0.6.3, not released yet |
 | [`1.7.10`](../../tree/1.7.10) | 1.7.10 | Forge, and a double-click installer without a mod loader | 0.6.3, not released yet |

@@ -14,6 +14,33 @@
 - Distant Land: where the chunks around you end in clear water, the edge of the distant sea below it is much softer. Every block there had the brightness of its own depth, which made light and dark bars. ([#31](https://github.com/vancevoj/antimatter/issues/31))
 - 26.4.1: a torch or lantern in the hand lights the land again with LambDynamicLights and other mods like it, and the faster chunk building stays on beside them. ([#31](https://github.com/vancevoj/antimatter/issues/31))
 
+## Next version | Minecraft 1.20.1, for Forge, Fabric and without a mod loader
+
+Everything since the first source of 1.20.1.
+
+- The mouse turns the camera again. On some computers it did nothing in the world while its buttons and the menus worked. ([#26](https://github.com/vancevoj/antimatter/issues/26))
+- New setting Zoom, off by default, under Effects & GUI. Normal brings everything four times as close while you hold the key, as you know it from OptiFine. With Scroll the mouse wheel sets how close, and it stays that way until you close the game. Cinematic Zoom beside it makes the camera follow the mouse slowly while you zoom, and can be turned off. The key is C, and you can change it in Controls.
+- New setting Discord Status, off by default, under Effects & GUI: your friends on Discord see that you play with Antimatter, whether you are in the menus, in singleplayer or in multiplayer, the version and for how long. It never shows which server or world.
+- Antimatter speaks Spanish when Minecraft does, for Spain and for every country in Latin America: all settings with their explanations, the benchmark, the capes, the notices and the menus before the game has loaded.
+- New setting Anti-Aliasing, under Display: land in the distance, most of all snow, no longer flickers or looks coarse while you move. Every picture is joined with the ones before it. Default and Best Graphics turn it on with a graphics card of its own, Performance leaves it off because it costs a little. It works with Antimatter Cinema and Antimatter Vivid too, other shader packs bring their own.
+- New setting Color, under Effects & GUI: Antimatter's menus, its loading screen and Stats in any color instead of white. Click one of ten, or type a hex code. It is seen at once, and also in all of Minecraft's menus if Theme in All Menus is on.
+- Best Graphics reaches the refresh rate of your monitor in a few seconds, also with shaders and Distant Land. When frames are late the picture gets a little smaller for a moment and is enlarged and sharpened, and it has every pixel again as soon as there is time. Shader packs keep their shadows, which they lost before.
+- Best Graphics: every setting it adjusts has a lock. Change a setting and it stays as you set it, while everything else keeps adjusting around it. Click a lock to keep a value or to give it back, or use Unlock All. If you lock Max Framerate, Best Graphics aims at that instead of your monitor.
+- Show FPS on the first page now switches between Off, FPS and Stats. Stats is the overlay that was called Performance.
+- Video Settings are easier to read: more room below the presets and a line that says what the chosen one does. Clouds are on the Graphics page, Particles on Effects & GUI, and every page has clear sections. The menu before the game has loaded shows the same settings and the same names as the game.
+- Distant Land: ice has the same color as the ice of the chunks around you, with and without shader packs.
+- Distant Land: the outer islands of the End no longer disappear when you stand low on the main island.
+- Distant Land: trees on floating islands high above water no longer have a thin green line below them.
+- Distant Land: where the chunks around you end in clear water, the edge of the distant sea below it is much softer. ([#31](https://github.com/vancevoj/antimatter/issues/31))
+- Distant Land takes itself back in one step when it costs too much, and its edge glides to the new distance, so mountains no longer vanish from one moment to the next.
+- The Benchmark measures which mods take the time in each test and says what helps most. It asks how it went before it sends a result: every comment is read and helps to improve Antimatter faster.
+- The view turns in whole steps of the mouse, as in Minecraft. ([#23](https://github.com/vancevoj/antimatter/issues/23))
+- No more crash next to mods that look at one model while they change another, and next to mods that change the color of grass, leaves and water in the same place.
+- On Android and wherever else the graphics driver has less than OpenGL 3.2 Antimatter leaves the drawing to Minecraft, and what works on the processor goes on.
+- An active sculk sensor no longer makes the walls around it shine while everything else is dark.
+- The FPS overlay counts uneven frames right.
+- When only Antimatter was updated and Antimatter Shaders is too old for it, Forge and Fabric say so at the start. Update both together.
+
 ## 0.6.4 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
 
 - Distant Land: floating islands, sky builds and bridges hang in the air in the distance, with the land below them. Until now everything thicker than four blocks was drawn as a pillar down to the ground, and thinner things were missing. Pillars that are already stored disappear when you come near them once. ([#10](https://github.com/vancevoj/antimatter/issues/10))
