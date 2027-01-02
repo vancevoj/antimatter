@@ -1,6 +1,6 @@
 # Antimatter 1.20.1
 
-Optimizes rendering, loading and memory use on the Minecraft Java 1.20.1 client. Version 0.6.4. This branch includes the Fabric, Forge and standalone editions. [Other versions and changelog](https://github.com/vancevoj/antimatter).
+Optimizes rendering, loading and memory use on the Minecraft Java 1.20.1 client. Version 0.6.5. This branch includes the Fabric, Forge and standalone editions. [Other versions and changelog](https://github.com/vancevoj/antimatter).
 
 ## Install
 

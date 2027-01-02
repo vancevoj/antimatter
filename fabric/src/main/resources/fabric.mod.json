@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
  "id": "antimatter",
- "version": "0.6.4",
+ "version": "0.6.5",
  "name": "Antimatter",
  "description": "Optimizes rendering, loading and memory on the client.",
  "authors": [

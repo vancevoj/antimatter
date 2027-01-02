@@ -4,7 +4,7 @@ license="LicenseRef-PolyForm-Shield-1.0.0"
 issueTrackerURL="https://github.com/vancevoj/antimatter/issues"
 [[mods]]
 modId="antimatter"
-version="0.6.4"
+version="0.6.5"
 displayName="Antimatter"
 displayURL="https://vancevoj.com"
 logoFile="antimatter-icon-128.png"
