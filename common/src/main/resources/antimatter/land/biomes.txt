@@ -1,0 +1,65 @@
+version 1
+block minecraft:deepslate 58585A
+block minecraft:dirt 896245
+block minecraft:grass_block 949494
+block minecraft:gravel 84807F
+block minecraft:oak_leaves 787878
+block minecraft:red_sand BE6721
+block minecraft:sand DBCFA3
+block minecraft:snow_block F9FEFE
+block minecraft:spruce_leaves 283F28
+block minecraft:stone 7E7E7E
+minecraft:badlands 49074 184.3 101.5 36.7 0.005 0.0054 6.7 75.8 60.9 36.0
+minecraft:bamboo_jungle 98236 71.5 110.3 32.5 0.783 0.2198 7.0 22.4 88.9 5.0
+minecraft:beach 91635 215.7 204.1 160.0 0.019 0.0440 8.3 52.1 73.7 27.6
+minecraft:birch_forest 123133 82.1 110.5 62.7 0.960 0.4499 5.8 54.2 69.6 35.2
+minecraft:cherry_grove 46136 106.3 127.7 57.7 0.982 0.2586 9.1 189.6 143.2 162.9
+minecraft:cold_ocean 736 122.7 150.0 163.3 0.416 0.0041 3.0 53.0 78.0 36.0
+minecraft:dappled_forest 40878 128.7 65.5 29.3 0.853 0.4124 9.1 147.3 67.0 29.2
+minecraft:dark_forest 131695 63.8 73.7 36.3 0.861 0.6437 7.7 43.8 84.1 24.2
+minecraft:deep_frozen_ocean 17725 154.1 188.4 250.5 0.000 0.0000 0.0 0.0 0.0 0.0
+minecraft:desert 58847 217.3 204.7 160.9 0.002 0.0036 7.1 81.9 82.8 25.5
+minecraft:dripstone_caves 2423 130.5 123.5 118.6 0.008 0.0037 1.8 55.6 77.6 24.9
+minecraft:end_barrens 22825 219.0 223.0 159.0 0.000 0.0000 0.0 0.0 0.0 0.0
+minecraft:end_highlands 75309 218.9 222.9 159.0 0.000 0.0000 0.0 0.0 0.0 0.0
+minecraft:end_midlands 86028 219.0 223.0 159.0 0.000 0.0000 0.0 0.0 0.0 0.0
+minecraft:eroded_badlands 15218 185.2 102.8 38.2 0.003 0.0000 0.0 0.0 0.0 0.0
+minecraft:flower_forest 40301 72.4 112.4 54.0 0.980 0.3222 5.3 42.9 79.2 23.9
+minecraft:forest 131845 72.1 111.8 53.5 0.978 0.4798 5.7 43.6 78.6 24.6
+minecraft:frozen_ocean 124608 158.3 189.7 246.6 0.026 0.0007 6.1 40.1 63.1 40.0
+minecraft:frozen_peaks 51388 231.4 241.5 252.4 0.002 0.0262 5.3 40.1 63.1 40.0
+minecraft:frozen_river 65341 176.3 203.5 251.5 0.280 0.0092 6.0 40.1 63.1 40.0
+minecraft:grove 127093 225.6 225.4 222.1 0.930 0.3193 6.2 40.1 63.1 40.0
+minecraft:ice_spikes 58638 226.0 237.9 252.7 0.568 0.0036 7.1 186.8 165.5 173.8
+minecraft:jagged_peaks 44247 248.4 253.4 253.4 0.004 0.0017 5.6 128.6 143.8 130.5
+minecraft:jungle 115422 62.4 117.4 41.9 0.883 0.7150 7.4 22.9 90.1 5.0
+minecraft:lush_caves 635 128.3 138.1 119.6 0.000 0.0000 0.0 0.0 0.0 0.0
+minecraft:mangrove_swamp 68294 60.5 59.4 52.6 0.195 0.7106 11.9 60.1 75.1 16.0
+minecraft:meadow 99803 77.9 109.1 65.1 0.978 0.0156 6.8 63.4 82.7 51.1
+minecraft:mushroom_fields 14807 117.7 97.1 97.4 0.880 0.0000 0.0 0.0 0.0 0.0
+minecraft:ocean 17349 94.5 115.8 74.3 0.898 0.0056 6.2 53.0 78.0 36.0
+minecraft:old_growth_birch_forest 131475 80.6 109.0 61.1 0.965 0.4262 6.8 53.9 69.3 35.0
+minecraft:old_growth_pine_taiga 66128 96.7 79.1 43.3 0.809 0.3887 7.8 40.2 63.3 40.1
+minecraft:old_growth_spruce_taiga 66692 99.1 84.8 52.2 0.687 0.4799 8.5 40.1 63.1 40.0
+minecraft:pale_garden 37769 84.6 89.6 81.1 0.611 0.6245 8.1 97.6 101.6 95.5
+minecraft:plains 131670 87.0 110.7 53.6 0.967 0.0069 6.3 60.7 78.7 24.5
+minecraft:river 58749 97.8 117.2 76.4 0.859 0.1122 7.5 54.7 75.4 35.6
+minecraft:savanna 131993 112.2 107.8 52.3 0.959 0.1220 6.9 82.4 77.6 19.8
+minecraft:savanna_plateau 45979 110.2 106.2 49.8 0.990 0.1696 6.9 86.8 80.4 25.4
+minecraft:small_end_islands 8632 219.0 223.0 159.0 0.000 0.0000 0.0 0.0 0.0 0.0
+minecraft:snowy_beach 36761 192.6 210.6 240.0 0.040 0.0142 5.7 40.1 63.1 40.0
+minecraft:snowy_plains 131490 234.1 241.1 244.5 0.862 0.0107 5.5 40.1 63.1 40.0
+minecraft:snowy_slopes 70229 242.7 247.6 247.4 0.021 0.0075 7.7 124.0 89.0 100.0
+minecraft:snowy_taiga 44281 226.1 236.5 245.5 0.832 0.4292 6.2 40.1 63.1 40.0
+minecraft:sparse_jungle 128441 60.7 115.6 38.2 0.974 0.1368 5.3 30.4 87.7 7.6
+minecraft:stony_peaks 24126 125.8 125.0 123.6 0.011 0.0274 5.2 59.8 78.1 18.0
+minecraft:stony_shore 108716 126.9 125.8 124.9 0.007 0.0117 6.0 54.1 73.4 42.6
+minecraft:sunflower_plains 118356 87.5 111.1 55.0 0.955 0.0070 6.3 56.0 80.0 22.0
+minecraft:swamp 105449 55.8 67.8 35.6 0.973 0.2719 6.6 48.9 51.9 26.0
+minecraft:taiga 75144 78.2 106.1 76.1 0.983 0.5514 6.3 40.1 63.1 40.0
+minecraft:the_end 95007 216.7 220.6 157.6 0.000 0.0000 0.0 0.0 0.0 0.0
+minecraft:windswept_forest 38999 80.3 105.1 79.2 0.995 0.2144 5.6 44.5 67.7 43.3
+minecraft:windswept_gravelly_hills 32545 110.2 118.3 107.1 0.412 0.0022 4.6 47.7 72.1 47.0
+minecraft:windswept_hills 27498 112.7 126.0 111.8 0.598 0.0167 6.5 52.2 75.4 50.2
+minecraft:windswept_savanna 3801 125.1 111.7 70.4 0.511 0.1989 9.0 82.5 77.7 19.7
+minecraft:wooded_badlands 41825 163.0 98.0 51.8 0.044 0.0232 5.2 74.3 61.5 36.1

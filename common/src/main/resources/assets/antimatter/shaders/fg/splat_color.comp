@@ -1,0 +1,20 @@
+// GL 4.3 path, pass 2: the winning source pixel writes its colour and depth. Untouched target pixels stay holes.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(r32ui, binding = 0) uniform readonly uimage2D uZ;
+layout(rgba8, binding = 1) uniform writeonly image2D uOutColor;
+layout(r32f, binding = 2) uniform writeonly image2D uOutDepth;
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (p.x >= int(uSize.x) || p.y >= int(uSize.y)) {
+        return;
+    }
+    vec3 t = landing(p);
+    ivec2 q = ivec2(floor(t.xy));
+    if (t.z <= 0.0 || q.x < 0 || q.y < 0 || q.x >= int(uSize.x) || q.y >= int(uSize.y)) {
+        return;
+    }
+    if (imageLoad(uZ, q).r == floatBitsToUint(t.z)) {
+        imageStore(uOutColor, q, vec4(texelFetch(uColor, p, 0).rgb, 1.0));
+        imageStore(uOutDepth, q, vec4(t.z));
+    }
+}

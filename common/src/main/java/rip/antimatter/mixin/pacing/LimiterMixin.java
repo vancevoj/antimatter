@@ -1,0 +1,22 @@
+package rip.antimatter.mixin.pacing;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import rip.antimatter.core.Feature;
+import rip.antimatter.frame.Metronome;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+
+@Mixin(Minecraft.class)
+abstract class LimiterMixin {
+    @Shadow public ClientLevel level;
+
+    @WrapOperation(method = "runTick", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;limitDisplayFPS(I)V"))
+    private void antimatter$limit(int fps, Operation<Void> original) {
+        // Only in a world: in the menus the first load does its work inside the game's own wait (boot/FirstLoad).
+        if (level == null || !Feature.METRONOME.on() || !Metronome.limit(fps)) original.call(fps);
+    }
+}

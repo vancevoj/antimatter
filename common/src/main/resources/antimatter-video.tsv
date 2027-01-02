@@ -1,0 +1,139 @@
+ui.snappy	true	Instant menus
+ui.instantKeys	true	Shortcut response
+join.prefetch	true	Preload world classes
+ui.shotWork	true	Screenshots without a pause
+ui.prewarm	true	Prepare menus during world load
+hud	true	In-game overlay support
+probe	true	Frame and GPU timing
+probe.forensics	true	Stall reports
+msf.clock	true	Motion timing
+mouse.resample	true	Mouse resampling
+frame.lane	rip.antimatter.lane.LaneDefault.ON	Drawing on its own core
+mouse.late	true	Latest mouse position
+pacing.metronome	true	Frame pacing
+replay.be	false	Reuse block entity rendering
+gui.atlas	true	Items in menus
+threads.hygiene	true	Background thread priority
+threads.limitWorkers	false	Limit background workers
+boot.split	false	Background loading
+join.fastExit	true	Shorter terrain loading screen
+join.firstView	true	First view
+join.quickLogin	true	Quick entry into singleplayer worlds
+join.advancements	true	Advancements
+join.strongholdRings	true	Background stronghold search
+join.biomeTree	true	Build the biome index faster
+gc.g1Room	rip.antimatter.early.G1Room.DEFAULT_ON	Heap headroom for G1
+boot.fontPrep	true	Font loading
+boot.stitchFast	true	Texture atlas stitching
+boot.shapeMemo	true	Reuse shape calculations
+render.modelFast	true	Model drawing
+render.entityCull	true	Entity culling
+render.animTex	true	Animated textures
+render.relay	false	Models on several cores
+render.crowd	true	Entity drawing on several cores
+render.itemLists	true	Whole item drawing
+render.particleFast	true	Particle drawing
+sim.chunkAccess	true	Chunk access
+sim.brain	true	Mob behavior
+mem.probe	true	Memory statistics
+mem.fixers	true	Converters for old worlds
+mem.containerLocks	true	Compact block containers
+mem.entityModels	true	Share entity models
+mem.glyphs	true	Compact large font
+mem.waitingTicks	true	Compact waiting ticks
+mem.leftWorld	true	Clear worlds after leaving
+mem.ids	true	Shared identifiers
+mem.shapes	true	Share block shapes
+mem.templates	true	Shared template positions
+gl.lean	true	Short OpenGL commands
+gpu.stops	true	Graphics card waiting
+gpu.intelLists	true	Intel draw lists
+gpu.plainTargets	false	Uncompressed picture
+terrain.waterSheets	false	Water in large faces
+terrain.uploads	true	Direct terrain uploads
+render.skyLast	false	Sky behind terrain
+terrain.quickSampling	true	Texture sampling
+gpu.fewerCalls	false	Fewer graphics calls
+terrain.regions	true	Terrain draw lists
+shaders.programCache	true	Shader program cache
+terrain.directSolids	false	Direct terrain draws
+terrain.faceSkip	true	Skip hidden faces
+terrain.distantLand	false	Distant Land
+ui.loadingFade	false	Loading Screen Fade
+ui.discord	false	Discord Status
+cosmetics.tabStar	false	Player List Star
+cosmetics.capePhysics	true	Cape Physics
+terrain.fogCull	true	Fog Culling
+render.antiAlias	false	Anti-Aliasing
+render.scale	true	Render scale
+terrain.resortSkip	true	Reuse sorted geometry
+terrain.occlusion	true	Terrain culling
+light.probe	false	Lighting statistics
+light.remesh	false	Light update merging
+light.packetMarks	true	Chunk lighting updates
+light.rowDiff	true	Compare light by row
+light.engine.block	true	Block light
+light.engine.sky	true	Sky light
+light.engine.remesh	true	Light-based mesh updates
+light.engine.client	true	Background lighting
+light.snapshots	true	Lighting updates
+sim.stats	true	Server tick statistics
+sim.entityQuery	true	Entity lookups
+sim.sectionIndex	true	Index entity searches
+sim.beDispatch	true	Block entity ticks
+sim.sectionMask	true	Blocks around entities
+sim.spawnStart	true	Natural spawning
+sim.eagerSave	false	Saving without pauses
+sim.tickRest	false	Resting chunks
+sim.poi	true	Villager searches
+tick.blockEffects	true	Block effects
+tick.packets	false	Packets per tick
+tick.biomes	true	Biomes around the camera
+tick.idleBlocks	true	Resting block entities
+tick.particles	false	Particle movement
+sim.collide	true	Collision checks
+boot.instantHome	rip.antimatter.early.Instant.DEFAULT_ON	Instant title screen
+boot.instantNav	rip.antimatter.early.Instant.NAV_DEFAULT_ON	Early menu navigation
+sim.chunkTick	true	Chunk ticking
+chunks.paletteReads	true	Block and biome lookups
+chunks.ready	true	Unpack chunks in the background
+chunks.clientIndex	true	Chunk lookups
+chunks.packFast	true	Chunk saving
+chunks.pace	true	Arriving chunks in steps
+chunks.buildQueue	true	Chunk building threads
+chunks.ownChanges	true	Your own blocks first
+chunks.sameMesh	true	Unchanged chunks
+chunks.regionCopies	true	Chunk building without copies
+worldgen.density	true	Terrain noise
+worldgen.surface	true	Surface calculations
+worldgen.region	true	New chunk lookups
+worldgen.biomes	true	Biome calculations
+worldgen.aquifer	true	Aquifer calculations
+terrain.mesher	true	Chunk building
+particles.collide	true	Particle collisions
+frame.tickSpread	true	Shorter tick frames
+sound.listener	true	Sound position updates
+gpu.spareImages	true	Spare images
+render.movingBlocks	true	Moving blocks
+gpu.noMarkers	true	No crash markers
+gpu.cleanMask	true	Water mask only for boats
+terrain.walkBudget	true	New terrain in steps
+terrain.graphSets	true	Section lists without copies
+particles.light	true	Particle lighting
+render.sortRadix	true	Geometry sorting
+text.layout	true	Text layout
+render.weatherCache	true	Weather cache
+render.sectionLists	true	Visible chunk lists
+frame.lessGarbage	true	Reduce frame allocations
+gui.vignetteSkip	true	Vignette drawing
+render.clouds	true	Cloud preparation
+worldgen.parallelFeatures	HardwareDefaults.PARALLEL_FEATURES	Parallel terrain features
+worldgen.moreAtOnce	true	More new chunks at once
+terrain.sortSkip	true	Smarter sorting
+render.mapAtlas	true	Map atlas
+gui.spriteBatch	true	Interface pieces
+terrain.leafCull	false	Leaf Culling
+boot.gridUnion	true	Faster block shape loading
+probe.stallThresholdMs	-	Stall threshold (ms)
+threads.workerNice	-	Worker priority offset
+mouse.mode	-	Mouse resampling mode

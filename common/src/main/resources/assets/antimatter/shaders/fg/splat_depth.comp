@@ -1,0 +1,16 @@
+// GL 4.3 path, pass 1: every source pixel lands somewhere at the target time; the nearest one per target pixel wins
+// (atomic minimum of the view depth's bits: positive floats keep their order as unsigned integers).
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(r32ui, binding = 0) uniform uimage2D uZ;
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (p.x >= int(uSize.x) || p.y >= int(uSize.y)) {
+        return;
+    }
+    vec3 t = landing(p);
+    ivec2 q = ivec2(floor(t.xy));
+    if (t.z <= 0.0 || q.x < 0 || q.y < 0 || q.x >= int(uSize.x) || q.y >= int(uSize.y)) {
+        return;
+    }
+    imageAtomicMin(uZ, q, floatBitsToUint(t.z));
+}
