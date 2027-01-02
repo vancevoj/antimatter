@@ -16,7 +16,7 @@
  "environment": "client",
  "entrypoints": {
   "preLaunch": [
-   "ee.vance.antimatter.fabric.PreLaunch"
+   "rip.antimatter.fabric.PreLaunch"
   ]
  },
  "mixins": [

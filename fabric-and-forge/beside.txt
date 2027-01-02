@@ -33,10 +33,10 @@ feature text.layout
 feature oled.sky
 feature oled.particles
 feature oled.entities
-patch ee.vance.antimatter.plain.mixin.RebuildMesherMixin
-patch ee.vance.antimatter.plain.mixin.GraphWalkMixin
-patch ee.vance.antimatter.mixin.bootprobe.JoinSectionProbeMixin
-patch ee.vance.antimatter.plain.mixin.CameraMatrixMixin
-patch ee.vance.antimatter.plain.mixin.BlockEntityViewMixin
-patch ee.vance.antimatter.plain.mixin.ParticleViewMixin
-patch ee.vance.antimatter.mixin.shaders.ShadersBufferBuilderAccess
+patch rip.antimatter.plain.mixin.RebuildMesherMixin
+patch rip.antimatter.plain.mixin.GraphWalkMixin
+patch rip.antimatter.mixin.bootprobe.JoinSectionProbeMixin
+patch rip.antimatter.plain.mixin.CameraMatrixMixin
+patch rip.antimatter.plain.mixin.BlockEntityViewMixin
+patch rip.antimatter.plain.mixin.ParticleViewMixin
+patch rip.antimatter.mixin.shaders.ShadersBufferBuilderAccess

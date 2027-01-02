@@ -1,0 +1,17 @@
+package rip.antimatter.mixin.bootjoin;
+
+import rip.antimatter.boot.JoinGate;
+import net.minecraft.client.gui.screens.worldselection.WorldOpenFlows;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** A world is opened from the list (its data packs load first): the "still loading" line shows from the click on. */
+@Mixin(WorldOpenFlows.class)
+public abstract class WorldOpenJoinMixin {
+    @Inject(method = "loadLevel", at = @At("HEAD"), require = 0)
+    private void antimatter$open(CallbackInfo ci) {
+        JoinGate.joinStarted("singleplayer");
+    }
+}

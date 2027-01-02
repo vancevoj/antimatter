@@ -51,7 +51,7 @@ public class MeshData implements AutoCloseable {
     public void sortForUpload(ByteBufferBuilder memory, VertexSorting sorting) {
         if (drawState.mode != VertexFormat.Mode.QUADS) return;
         int count = drawState.vertexCount / 4;
-        int[] order = ee.vance.antimatter.fx.RadixSort.upload(sorting, vertexBuffer(), drawState.format.getVertexSize(), count);
+        int[] order = rip.antimatter.fx.RadixSort.upload(sorting, vertexBuffer(), drawState.format.getVertexSize(), count);
         if (order == null) {
             sortQuads(memory, sorting);
             return;

@@ -12,8 +12,8 @@ import java.util.stream.Stream;
  * table with just the members our code can ask for.
  */
 public final class Strings {
-    static final String HELP = "ee/vance/antimatter/platform/Names";
-    static final String HERE = "ee/vance/antimatter/platform/Here";
+    static final String HELP = "rip/antimatter/platform/Names";
+    static final String HERE = "rip/antimatter/platform/Here";
     static final Map<String, String> CLASSES = new HashMap<>();
     /** owner -> "f name" or "m name" -> running names */
     static final Map<String, Map<String, Set<String>>> MEMBERS = new HashMap<>();
@@ -65,7 +65,7 @@ public final class Strings {
             }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
         }
         for (Path p : all) {
-            if (p.endsWith("ee/vance/antimatter/install/Shape.class")) continue; // works on Mojang's names (platform/Reshape)
+            if (p.endsWith("rip/antimatter/install/Shape.class")) continue; // works on Mojang's names (platform/Reshape)
             byte[] in = Files.readAllBytes(p);
             Set<String> words = new HashSet<>();
             boolean[] asks = {false};

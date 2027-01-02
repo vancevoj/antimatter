@@ -30,7 +30,7 @@ public final class ClientCheck {
                 String name = entry.getName();
                 require(names.add(name), "Duplicate entry " + name);
                 require(!name.startsWith("com/seibel/distanthorizons/") && !name.startsWith("net/minecraft/server/"), "Unexpected dependency " + name);
-                if (name.startsWith("ee/vance/") && name.endsWith(".class")) {
+                if (name.startsWith("rip/antimatter/") && name.endsWith(".class")) {
                     try (var in = jar.getInputStream(entry)) {
                         byte[] header = in.readNBytes(8);
                         require(header.length == 8 && header[6] == 0 && (header[7] & 255) <= limit, "Check the Java version of " + name);

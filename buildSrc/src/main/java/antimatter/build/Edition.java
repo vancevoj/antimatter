@@ -27,8 +27,8 @@ import java.util.stream.Stream;
  * </pre>
  */
 public final class Edition {
-    static final String BASE = "ee/vance/antimatter/";
-    private static final String INSTALL = "ee.vance.antimatter.install.";
+    static final String BASE = "rip/antimatter/";
+    private static final String INSTALL = "rip.antimatter.install.";
     private final Path root, out, resources, rules;
     private final Map<String, Object> about;
     private final String minecraft, loaderName, release, version;
@@ -112,9 +112,9 @@ public final class Edition {
         Tools.copy(rules, rulesMoved);
         tools.java(with(programs, asm), "Move", classes, classes, moved, rulesMoved); // the stand-ins get a package of ours
 
-        Map<String, Object> patches = new LinkedHashMap<>(Json.read(resources.resolve("antimatter.mixins.json"))), plain = loader == null ? map() : map("plugin", "ee.vance.antimatter.platform.PlainPlugin");
+        Map<String, Object> patches = new LinkedHashMap<>(Json.read(resources.resolve("antimatter.mixins.json"))), plain = loader == null ? map() : map("plugin", "rip.antimatter.platform.PlainPlugin");
         patches.put("compatibilityLevel", "JAVA_" + release);
-        plain.putAll(map("required", true, "minVersion", "0.8.5", "package", "ee.vance.antimatter.plain.mixin", "compatibilityLevel", "JAVA_" + release, "injectors", map("defaultRequire", 1),
+        plain.putAll(map("required", true, "minVersion", "0.8.5", "package", "rip.antimatter.plain.mixin", "compatibilityLevel", "JAVA_" + release, "injectors", map("defaultRequire", 1),
                 "client", list(moved.resolve(BASE + "plain/mixin"), ".class").stream().map(f -> stem(f.getFileName().toString())).filter(n -> n.endsWith("Mixin") || n.endsWith("Access")).sorted().toList()));
 
         if (loader == null) return installer(moved, patches, plain, mixin, extras, asm, rulesMoved);
@@ -176,7 +176,7 @@ public final class Edition {
             for (String n : order) jar.put(n, inside.get(n));
             jar.folder(resources, "antimatter.mixins.json");
             lists(jar, patches, plain);
-            jar.put("antimatter-rules.mixins.json", Json.write(map("required", true, "minVersion", "0.8.5", "package", "ee.vance.antimatter.mixin.rules", "plugin", "ee.vance.antimatter.platform.RulesPlugin",
+            jar.put("antimatter-rules.mixins.json", Json.write(map("required", true, "minVersion", "0.8.5", "package", "rip.antimatter.mixin.rules", "plugin", "rip.antimatter.platform.RulesPlugin",
                     "compatibilityLevel", "JAVA_" + release, "client", words(Tools.read(opened)))));
             jar.put("antimatter-rules.txt", Tools.read(running));
             jar.put("antimatter-names.txt", Tools.read(strings));

@@ -83,7 +83,7 @@ public final class Reach {
                 if (i instanceof FieldInsnNode r) to.add(new Handle(Opcodes.H_INVOKEVIRTUAL, r.owner, "<clinit>", "()V", false));
                 if (i instanceof InvokeDynamicInsnNode d) for (Object o : d.bsmArgs) if (o instanceof Handle h && h.getTag() > Opcodes.H_PUTSTATIC) to.add(h);
                 for (Handle h : to) {
-                    if (!h.getOwner().startsWith("ee/vance/")) continue;
+                    if (!h.getOwner().startsWith("rip/antimatter/")) continue;
                     Object[] at = find(h.getOwner(), h.getName(), h.getDesc(), true);
                     ClassNode c = at != null && at.length > 0 ? (ClassNode) at[0] : get(h.getOwner());
                     if (c != null) for (MethodNode m : c.methods) {
@@ -110,7 +110,7 @@ public final class Reach {
         look.addAll(game);
         for (String n : look) {
             ClassNode c = ALL.get(n);
-            boolean mine = n.startsWith("ee/vance/");
+            boolean mine = n.startsWith("rip/antimatter/");
             if (n.contains("/mixin/") && c.invisibleAnnotations != null && c.invisibleAnnotations.stream().anyMatch(x -> x.desc.equals("Lorg/spongepowered/asm/mixin/Mixin;"))) continue; // looked at where it was put in
             for (MethodNode m : c.methods) {
                 if (!mine && !patch(m) || run != null && !run.contains(id(n, m.name, m.desc))) continue;
@@ -125,8 +125,8 @@ public final class Reach {
                         while (o.startsWith("[")) o = o.length() == 2 ? "java/lang/Object" : o.charAt(1) == 'L' ? o.substring(2, o.length() - 1) : o.substring(1);
                         refs++;
                         ClassNode oc = get(o);
-                        String who = n.replace("ee/vance/antimatter/", "") + "." + m.name;
-                        if (oc == null) { nobody.computeIfAbsent(o, k -> new TreeSet<>()).add(n.replace("ee/vance/antimatter/", "")); continue; }
+                        String who = n.replace("rip/antimatter/", "") + "." + m.name;
+                        if (oc == null) { nobody.computeIfAbsent(o, k -> new TreeSet<>()).add(n.replace("rip/antimatter/", "")); continue; }
                         if ((oc.access & Opcodes.ACC_PUBLIC) == 0 && !pack(o).equals(pack(n)) && (oc.outerClass == null || !host(oc).equals(host(c)))) {
                             // an inner class says in its own entry how open it is
                             boolean open = false;

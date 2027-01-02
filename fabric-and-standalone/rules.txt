@@ -22,22 +22,22 @@ open net/minecraft/client/resources/model/MultiPartBakedModel selectors
 open net/minecraft/client/gui/screens/Screen addRenderableWidget removeWidget addWidget
 open net/minecraft/client/Minecraft itemColors
 field net/minecraft/client/renderer/RenderType chunkLayerId I -1
-iface net/minecraft/client/renderer/RenderType ee/vance/antimatter/plain/ext/ExtRenderType
-iface net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase ee/vance/antimatter/plain/ext/ExtBlockState
-iface net/minecraft/client/resources/model/BakedModel ee/vance/antimatter/plain/ext/ExtBakedModel
-iface net/minecraft/client/resources/model/MultiPartBakedModel ee/vance/antimatter/plain/ext/ExtMultiPart
-iface net/minecraft/client/renderer/block/model/BakedQuad ee/vance/antimatter/plain/ext/ExtQuad
-iface net/minecraft/client/renderer/block/model/ItemOverrides ee/vance/antimatter/plain/ext/ExtOverrides
-iface net/minecraft/client/renderer/chunk/RenderChunkRegion ee/vance/antimatter/plain/ext/ExtRegion
-iface net/minecraft/client/renderer/blockentity/BlockEntityRenderer ee/vance/antimatter/plain/ext/ExtBlockEntityRenderer
-iface net/minecraft/client/renderer/texture/SpriteContents ee/vance/antimatter/plain/ext/ExtSprite
-iface net/minecraft/client/Minecraft ee/vance/antimatter/plain/ext/ExtMinecraft
-iface net/minecraft/client/Camera ee/vance/antimatter/plain/ext/ExtCamera
-iface net/minecraft/world/entity/Entity ee/vance/antimatter/plain/ext/ExtOutline
-iface net/minecraft/world/level/block/entity/BlockEntity ee/vance/antimatter/plain/ext/ExtOutline
-iface net/minecraft/world/phys/AABB ee/vance/antimatter/plain/ext/ExtBox
-iface net/minecraft/world/item/CreativeModeTab ee/vance/antimatter/plain/ext/ExtTab
-iface com/mojang/blaze3d/pipeline/RenderTarget ee/vance/antimatter/plain/ext/ExtTarget
+iface net/minecraft/client/renderer/RenderType rip/antimatter/plain/ext/ExtRenderType
+iface net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase rip/antimatter/plain/ext/ExtBlockState
+iface net/minecraft/client/resources/model/BakedModel rip/antimatter/plain/ext/ExtBakedModel
+iface net/minecraft/client/resources/model/MultiPartBakedModel rip/antimatter/plain/ext/ExtMultiPart
+iface net/minecraft/client/renderer/block/model/BakedQuad rip/antimatter/plain/ext/ExtQuad
+iface net/minecraft/client/renderer/block/model/ItemOverrides rip/antimatter/plain/ext/ExtOverrides
+iface net/minecraft/client/renderer/chunk/RenderChunkRegion rip/antimatter/plain/ext/ExtRegion
+iface net/minecraft/client/renderer/blockentity/BlockEntityRenderer rip/antimatter/plain/ext/ExtBlockEntityRenderer
+iface net/minecraft/client/renderer/texture/SpriteContents rip/antimatter/plain/ext/ExtSprite
+iface net/minecraft/client/Minecraft rip/antimatter/plain/ext/ExtMinecraft
+iface net/minecraft/client/Camera rip/antimatter/plain/ext/ExtCamera
+iface net/minecraft/world/entity/Entity rip/antimatter/plain/ext/ExtOutline
+iface net/minecraft/world/level/block/entity/BlockEntity rip/antimatter/plain/ext/ExtOutline
+iface net/minecraft/world/phys/AABB rip/antimatter/plain/ext/ExtBox
+iface net/minecraft/world/item/CreativeModeTab rip/antimatter/plain/ext/ExtTab
+iface com/mojang/blaze3d/pipeline/RenderTarget rip/antimatter/plain/ext/ExtTarget
 open com/mojang/blaze3d/platform/GlStateManager BLEND DEPTH CULL POLY_OFFSET COLOR_LOGIC STENCIL SCISSOR COLOR_MASK
 open com/mojang/blaze3d/platform/GlStateManager$BlendState *
 open com/mojang/blaze3d/platform/GlStateManager$DepthState *
@@ -49,41 +49,41 @@ open com/mojang/blaze3d/platform/GlStateManager$StencilFunc *
 open com/mojang/blaze3d/platform/GlStateManager$ScissorState *
 open com/mojang/blaze3d/platform/GlStateManager$ColorMask *
 open com/mojang/blaze3d/platform/GlStateManager$BooleanState enabled
-call com/mojang/blaze3d/platform/GlStateManager _backupGlState (Lnet/neoforged/neoforge/client/GlStateBackup;)V ee/vance/antimatter/plain/GlState
-call com/mojang/blaze3d/platform/GlStateManager _restoreGlState (Lnet/neoforged/neoforge/client/GlStateBackup;)V ee/vance/antimatter/plain/GlState
-call com/mojang/blaze3d/systems/RenderSystem backupGlState (Lnet/neoforged/neoforge/client/GlStateBackup;)V ee/vance/antimatter/plain/GlState
-call com/mojang/blaze3d/systems/RenderSystem restoreGlState (Lnet/neoforged/neoforge/client/GlStateBackup;)V ee/vance/antimatter/plain/GlState
+call com/mojang/blaze3d/platform/GlStateManager _backupGlState (Lnet/neoforged/neoforge/client/GlStateBackup;)V rip/antimatter/plain/GlState
+call com/mojang/blaze3d/platform/GlStateManager _restoreGlState (Lnet/neoforged/neoforge/client/GlStateBackup;)V rip/antimatter/plain/GlState
+call com/mojang/blaze3d/systems/RenderSystem backupGlState (Lnet/neoforged/neoforge/client/GlStateBackup;)V rip/antimatter/plain/GlState
+call com/mojang/blaze3d/systems/RenderSystem restoreGlState (Lnet/neoforged/neoforge/client/GlStateBackup;)V rip/antimatter/plain/GlState
 ctor net/minecraft/client/renderer/ShaderInstance (Lnet/minecraft/server/packs/resources/ResourceProvider;Lnet/minecraft/resources/ResourceLocation;Lcom/mojang/blaze3d/vertex/VertexFormat;)V (Lnet/minecraft/server/packs/resources/ResourceProvider;Ljava/lang/String;Lcom/mojang/blaze3d/vertex/VertexFormat;)V
 ctor net/minecraft/client/renderer/block/model/BakedQuad ([IILnet/minecraft/core/Direction;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;ZZ)V ([IILnet/minecraft/core/Direction;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;Z)V
-iface net/minecraft/client/renderer/block/BlockRenderDispatcher ee/vance/antimatter/plain/ext/ExtBlockDispatcher
-iface net/minecraft/world/level/Level ee/vance/antimatter/plain/ext/ExtLevel
-iface com/mojang/blaze3d/vertex/VertexConsumer ee/vance/antimatter/plain/ext/ExtVertexConsumer
-iface net/minecraft/client/renderer/chunk/RenderRegionCache ee/vance/antimatter/plain/ext/ExtRegionCache
-iface net/minecraft/client/renderer/DimensionSpecialEffects ee/vance/antimatter/plain/ext/ExtSky
+iface net/minecraft/client/renderer/block/BlockRenderDispatcher rip/antimatter/plain/ext/ExtBlockDispatcher
+iface net/minecraft/world/level/Level rip/antimatter/plain/ext/ExtLevel
+iface com/mojang/blaze3d/vertex/VertexConsumer rip/antimatter/plain/ext/ExtVertexConsumer
+iface net/minecraft/client/renderer/chunk/RenderRegionCache rip/antimatter/plain/ext/ExtRegionCache
+iface net/minecraft/client/renderer/DimensionSpecialEffects rip/antimatter/plain/ext/ExtSky
 
 # ---- what 1.20.1 lacks and the shared source asks for
 field com/mojang/blaze3d/vertex/VertexFormat antimatter$layout Ljava/lang/Object; -
-iface com/mojang/blaze3d/vertex/VertexFormat ee/vance/antimatter/plain/ext/ExtVertexFormat
-iface com/mojang/blaze3d/vertex/VertexFormatElement ee/vance/antimatter/plain/ext/ExtVertexElement
-iface com/mojang/blaze3d/vertex/PoseStack$Pose ee/vance/antimatter/plain/ext/ExtPose
-iface com/mojang/blaze3d/vertex/PoseStack ee/vance/antimatter/plain/ext/ExtPoseStack
+iface com/mojang/blaze3d/vertex/VertexFormat rip/antimatter/plain/ext/ExtVertexFormat
+iface com/mojang/blaze3d/vertex/VertexFormatElement rip/antimatter/plain/ext/ExtVertexElement
+iface com/mojang/blaze3d/vertex/PoseStack$Pose rip/antimatter/plain/ext/ExtPose
+iface com/mojang/blaze3d/vertex/PoseStack rip/antimatter/plain/ext/ExtPoseStack
 open com/mojang/blaze3d/vertex/PoseStack$Pose *
-iface net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection ee/vance/antimatter/plain/ext/ExtSection
-iface net/minecraft/client/renderer/SectionBufferBuilderPack ee/vance/antimatter/plain/ext/ExtPack
-iface net/minecraft/client/renderer/ShaderInstance ee/vance/antimatter/plain/ext/ExtShader
-iface net/minecraft/client/renderer/texture/TextureAtlasSprite ee/vance/antimatter/plain/ext/ExtAtlasSprite
-iface net/minecraft/client/renderer/ViewArea ee/vance/antimatter/plain/ext/ExtViewArea
-iface net/minecraft/client/model/geom/ModelPart$Cube ee/vance/antimatter/plain/ext/ExtCube
-iface net/minecraft/world/item/ItemStack ee/vance/antimatter/plain/ext/ExtStack
+iface net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection rip/antimatter/plain/ext/ExtSection
+iface net/minecraft/client/renderer/SectionBufferBuilderPack rip/antimatter/plain/ext/ExtPack
+iface net/minecraft/client/renderer/ShaderInstance rip/antimatter/plain/ext/ExtShader
+iface net/minecraft/client/renderer/texture/TextureAtlasSprite rip/antimatter/plain/ext/ExtAtlasSprite
+iface net/minecraft/client/renderer/ViewArea rip/antimatter/plain/ext/ExtViewArea
+iface net/minecraft/client/model/geom/ModelPart$Cube rip/antimatter/plain/ext/ExtCube
+iface net/minecraft/world/item/ItemStack rip/antimatter/plain/ext/ExtStack
 open net/minecraft/client/renderer/ViewArea level
-call net/minecraft/resources/ResourceLocation fromNamespaceAndPath (Ljava/lang/String;Ljava/lang/String;)Lnet/minecraft/resources/ResourceLocation; ee/vance/antimatter/plain/Ids
-call net/minecraft/resources/ResourceLocation parse (Ljava/lang/String;)Lnet/minecraft/resources/ResourceLocation; ee/vance/antimatter/plain/Ids
-call net/minecraft/resources/ResourceLocation withDefaultNamespace (Ljava/lang/String;)Lnet/minecraft/resources/ResourceLocation; ee/vance/antimatter/plain/Ids
-call net/minecraft/nbt/NbtAccounter unlimitedHeap ()Lnet/minecraft/nbt/NbtAccounter; ee/vance/antimatter/plain/Ids
-call net/minecraft/world/level/entity/EntityTypeTest forExactClass (Ljava/lang/Class;)Lnet/minecraft/world/level/entity/EntityTypeTest; ee/vance/antimatter/plain/Ids
+call net/minecraft/resources/ResourceLocation fromNamespaceAndPath (Ljava/lang/String;Ljava/lang/String;)Lnet/minecraft/resources/ResourceLocation; rip/antimatter/plain/Ids
+call net/minecraft/resources/ResourceLocation parse (Ljava/lang/String;)Lnet/minecraft/resources/ResourceLocation; rip/antimatter/plain/Ids
+call net/minecraft/resources/ResourceLocation withDefaultNamespace (Ljava/lang/String;)Lnet/minecraft/resources/ResourceLocation; rip/antimatter/plain/Ids
+call net/minecraft/nbt/NbtAccounter unlimitedHeap ()Lnet/minecraft/nbt/NbtAccounter; rip/antimatter/plain/Ids
+call net/minecraft/world/level/entity/EntityTypeTest forExactClass (Ljava/lang/Class;)Lnet/minecraft/world/level/entity/EntityTypeTest; rip/antimatter/plain/Ids
 open net/minecraft/client/Minecraft pause pausePartialTick
 field com/mojang/blaze3d/vertex/PoseStack$Pose trustedNormals Z 1
-call net/minecraft/util/FastColor$ABGR32 fromArgb32 (I)I ee/vance/antimatter/plain/Ids
+call net/minecraft/util/FastColor$ABGR32 fromArgb32 (I)I rip/antimatter/plain/Ids
 open net/minecraft/world/phys/shapes/VoxelShape getCoords
 open net/minecraft/client/renderer/RenderType sortOnUpload
 open net/minecraft/client/OptionInstance$OptionInstanceSliderButton

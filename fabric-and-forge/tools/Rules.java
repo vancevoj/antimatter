@@ -49,7 +49,7 @@ public final class Rules {
             int i = 0;
             for (String t : targets) {
                 boolean face = (new ClassReader(z.getInputStream(z.getEntry(t + ".class"))).getAccess() & Opcodes.ACC_INTERFACE) != 0;
-                String n = "ee/vance/antimatter/mixin/rules/R" + i++;
+                String n = "rip/antimatter/mixin/rules/R" + i++;
                 ClassWriter w = new ClassWriter(0);
                 w.visit(Opcodes.V17, face ? Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT : Opcodes.ACC_ABSTRACT | Opcodes.ACC_SUPER, n, null, "java/lang/Object", null);
                 AnnotationVisitor m = w.visitAnnotation("Lorg/spongepowered/asm/mixin/Mixin;", false), v = m.visitArray("targets");
@@ -76,7 +76,7 @@ public final class Rules {
     static void direct(Path ours, Set<String> classes, String original) throws Exception {
         List<String> bad = new ArrayList<>();
         List<Path> all;
-        try (var s = Files.walk(ours.resolve("ee/vance"))) { all = s.filter(p -> p.toString().endsWith(".class")).toList(); }
+        try (var s = Files.walk(ours.resolve("rip/antimatter"))) { all = s.filter(p -> p.toString().endsWith(".class")).toList(); }
         try (ZipFile z = new ZipFile(original)) {
             for (Path p : all) {
                 ClassNode c = new ClassNode();

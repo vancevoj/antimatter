@@ -1,0 +1,197 @@
+package rip.antimatter.frame;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.mojang.blaze3d.systems.RenderSystem;
+import rip.antimatter.core.Feature;
+import rip.antimatter.core.Guard;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.material.FogType;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+
+/**
+ * frame.lessGarbage: the fog type at the camera, worked out once per camera setup.
+ *
+ * <p>Vanilla asks {@code Camera.getFluidInCamera} 5 to 7 times a frame (fog colour, terrain and sky fog, field of view
+ * twice, sky). Each call reads the fluid at the camera's block and then walks the five near plane points, building
+ * the plane and each point as new vectors and positions, with a fluid and a block read per point. Between two camera
+ * setups the answer can only change if the camera, its world, the window or the field of view changed (blocks change
+ * in ticks and packets, before the frame's setup): those are the key, compared on every call, and any difference asks
+ * vanilla again. Every 64th repeat is also asked of vanilla and compared; a difference turns the feature off.
+ */
+public final class CameraFog {
+    private static final int CHECK_EVERY = 64;
+    private static int epoch;
+    private static int memoEpoch = -1;
+    private static Camera camera;
+    private static BlockGetter level;
+    private static boolean initialized;
+    private static double x, y, z;
+    private static float fx, fy, fz, lx, ly, lz, ux, uy, uz;
+    private static int width, height, fov;
+    private static FogType memo;
+    private static int repeats;
+
+    private CameraFog() {
+    }
+
+    /** {@code Camera.setup} HEAD: a new frame's camera (or another camera): nothing kept counts any more. */
+    public static void setup() {
+        epoch++;
+    }
+
+    public static FogType get(Camera c, Operation<FogType> original) {
+        if (!Feature.FRAME_GARBAGE.on() || !RenderSystem.isOnRenderThread()) {
+            return original.call();
+        }
+        try {
+            Minecraft mc = Minecraft.getInstance();
+            Vec3 p = c.getPosition();
+            Vector3f f = c.getLookVector();
+            Vector3f l = c.getLeftVector();
+            Vector3f u = c.getUpVector();
+            int w = mc.getWindow().getWidth();
+            int h = mc.getWindow().getHeight();
+            int v = mc.options.fov().get();
+            BlockGetter lv = ((CameraView) c).antimatter$level();
+            boolean init = c.isInitialized();
+            if (memoEpoch == epoch && c == camera && lv == level && init == initialized && p.x == x && p.y == y && p.z == z
+                    && f.x == fx && f.y == fy && f.z == fz && l.x == lx && l.y == ly && l.z == lz && u.x == ux && u.y == uy && u.z == uz
+                    && w == width && h == height && v == fov) {
+                if (++repeats % CHECK_EVERY == 0) {
+                    FogType check = original.call();
+                    if (check != memo) {
+                        Guard.fail(Feature.FRAME_GARBAGE, new IllegalStateException("fog type at the camera " + memo + ", vanilla " + check));
+                        return check;
+                    }
+                }
+                return memo;
+            }
+            FogType r = original.call();
+            memoEpoch = epoch;
+            camera = c;
+            level = lv;
+            initialized = init;
+            x = p.x;
+            y = p.y;
+            z = p.z;
+            fx = f.x;
+            fy = f.y;
+            fz = f.z;
+            lx = l.x;
+            ly = l.y;
+            lz = l.z;
+            ux = u.x;
+            uy = u.y;
+            uz = u.z;
+            width = w;
+            height = h;
+            fov = v;
+            memo = r;
+            return r;
+        } catch (Throwable t) {
+            Guard.fail(Feature.FRAME_GARBAGE, t);
+            memoEpoch = -1;
+            return original.call();
+        }
+    }
+
+    /** The camera's world (mixin accessor). */
+    public interface CameraView {
+        BlockGetter antimatter$level();
+    }
+
+    private static Boolean fogForeign;
+    private static final java.lang.invoke.MethodHandle IS_ENABLED;
+
+    static {
+        java.lang.invoke.MethodHandle h = null;
+        try {
+            Class<?> fn = Class.forName("net.minecraft.client.renderer.FogRenderer$MobEffectFogFunction");
+            h = java.lang.invoke.MethodHandles.privateLookupIn(fn, java.lang.invoke.MethodHandles.lookup())
+                    .findVirtual(fn, "isEnabled", java.lang.invoke.MethodType.methodType(boolean.class, net.minecraft.world.entity.LivingEntity.class, float.class))
+                    .asType(java.lang.invoke.MethodType.methodType(boolean.class, Object.class, net.minecraft.world.entity.LivingEntity.class, float.class));
+        } catch (Throwable t) {
+            rip.antimatter.core.Log.warn("frame.lessGarbage: the fog function search stays vanilla's (" + t + ")");
+        }
+        IS_ENABLED = h;
+    }
+
+    /**
+     * FogRenderer.getPriorityFogFunction: vanilla's list, in order, the first whose isEnabled says yes (null: none).
+     * Returns false when vanilla's own code should answer.
+     */
+    public static boolean priorityFog(java.util.List<?> list, net.minecraft.world.entity.Entity entity, float partialTick,
+                                      org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Object> cir) {
+        if (!Feature.FRAME_GARBAGE.on() || IS_ENABLED == null || foreignFog()) {
+            return false;
+        }
+        try {
+            Object found = null;
+            if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
+                for (int i = 0, n = list.size(); i < n; i++) {
+                    Object f = list.get(i);
+                    if ((boolean) IS_ENABLED.invokeExact(f, living, partialTick)) {
+                        found = f;
+                        break;
+                    }
+                }
+            }
+            cir.setReturnValue(found);
+            return true;
+        } catch (Throwable t) {
+            Guard.fail(Feature.FRAME_GARBAGE, t);
+            return false;
+        }
+    }
+
+    private static boolean foreignFog() {
+        Boolean f = fogForeign;
+        if (f == null) {
+            String hit = rip.antimatter.core.ForeignPatches.touching("net/minecraft/client/renderer/FogRenderer", "getPriorityFogFunction");
+            fogForeign = f = hit != null;
+            if (hit != null) {
+                rip.antimatter.core.Log.info("frame.lessGarbage: the fog function search stays vanilla's (" + hit + ")");
+            }
+        }
+        return f;
+    }
+
+    private static net.minecraft.client.renderer.chunk.RenderRegionCache spareCache;
+
+    /** LevelRenderer.compileSections's new region cache: the kept one, emptied (render thread only). */
+    public static net.minecraft.client.renderer.chunk.RenderRegionCache regionCache(Operation<net.minecraft.client.renderer.chunk.RenderRegionCache> original) {
+        if (!Feature.FRAME_GARBAGE.on() || !RenderSystem.isOnRenderThread()) {
+            return original.call();
+        }
+        net.minecraft.client.renderer.chunk.RenderRegionCache c = spareCache;
+        if (c == null) {
+            c = spareCache = original.call();
+        } else {
+            ((rip.antimatter.mixin.lessgarbage.RegionCacheAccess) c).antimatter$chunks().clear();
+        }
+        return c;
+    }
+
+    private static volatile int biomeColorsState; // 0 unknown, 1 ours, -1 vanilla's
+
+    /** Whether Biome.getGrassColor and getFoliageColor take the path without a lambda and a boxed number (any thread). */
+    public static boolean biomeColors() {
+        if (!Feature.FRAME_GARBAGE.on()) {
+            return false;
+        }
+        int s = biomeColorsState;
+        if (s == 0) {
+            String hit = rip.antimatter.core.ForeignPatches.touching("net/minecraft/world/level/biome/Biome", "getGrassColor");
+            String hit2 = rip.antimatter.core.ForeignPatches.touching("net/minecraft/world/level/biome/Biome", "getFoliageColor");
+            s = hit == null && hit2 == null ? 1 : -1;
+            if (s < 0) {
+                rip.antimatter.core.Log.info("frame.lessGarbage: biome colours stay vanilla's (" + (hit != null ? hit : hit2) + ")");
+            }
+            biomeColorsState = s;
+        }
+        return s > 0;
+    }
+}

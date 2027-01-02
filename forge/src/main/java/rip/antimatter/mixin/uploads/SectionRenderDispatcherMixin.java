@@ -1,0 +1,29 @@
+package rip.antimatter.mixin.uploads;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.mojang.blaze3d.vertex.VertexBuffer;
+import rip.antimatter.chunks.UploadQueue;
+import rip.antimatter.core.Feature;
+import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentLinkedQueue;
+
+@Mixin(SectionRenderDispatcher.class)
+abstract class SectionRenderDispatcherMixin {
+    /** The upload queue becomes the grouping queue (same interface, vanilla meaning for vanilla calls). */
+    @WrapOperation(method = "<init>(Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/client/renderer/LevelRenderer;Ljava/util/concurrent/Executor;ZLnet/minecraft/client/renderer/SectionBufferBuilderPack;I)V", at = @At(value = "INVOKE", target = "Lcom/google/common/collect/Queues;newConcurrentLinkedQueue()Ljava/util/concurrent/ConcurrentLinkedQueue;", remap = false))
+    private ConcurrentLinkedQueue<?> antimatter$queue(Operation<ConcurrentLinkedQueue<?>> original) {
+        return Feature.UPLOAD_BUDGET.on() ? new UploadQueue() : original.call();
+    }
+
+    @Inject(method = "uploadSectionLayer", at = @At("HEAD"))
+    private void antimatter$layer(com.mojang.blaze3d.vertex.MeshData meshData, VertexBuffer vertexBuffer, CallbackInfoReturnable<CompletableFuture<Void>> cir) {
+        UploadQueue.noteBuffer(vertexBuffer);
+    }
+}
