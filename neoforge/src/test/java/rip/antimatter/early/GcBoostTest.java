@@ -4,8 +4,10 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The dry check runs the real JVM of this build with the relaunch's flags. */
 class GcBoostTest {
@@ -31,5 +33,16 @@ class GcBoostTest {
     @Test
     void unknownFlagsAreRefused() {
         assertNotNull(GcBoost.dryCheck(JAVA, ZGC, List.of("-XX:+NoSuchFlagAtAll")));
+    }
+
+    /** ZGC fills the heap up to its limit: only where the computer keeps enough memory for everything else. */
+    @Test
+    void onlyWithRoomForTheRest() {
+        long mib = 1 << 20;
+        assertTrue(GcBoost.fits(16384 * mib, 4096 * mib));
+        assertTrue(GcBoost.fits(8192 * mib, 2560 * mib));
+        assertFalse(GcBoost.fits(8192 * mib, 6016 * mib));
+        assertFalse(GcBoost.fits(7751 * mib, 4096 * mib));
+        assertTrue(GcBoost.fits(-1, 6016 * mib));
     }
 }

@@ -20,8 +20,8 @@ import java.util.regex.Pattern;
  * process stay exactly as they were.
  *
  * <p>Only where it is known to be safe: Linux and macOS (no {@code execv} on Windows, which stays on G1), the client
- * launched through NeoForge's bootstrap launcher, JDK 21 or newer, a heap of at least 2 GB, no JVM options from the
- * environment, and no collector chosen by the player. A bare {@code -XX:+UseG1GC} is what launchers pass by default
+ * launched through NeoForge's bootstrap launcher, JDK 21 or newer, a heap of at least 2 GB that leaves the computer
+ * enough of its memory ({@link #fits}), no JVM options from the environment, and no collector chosen by the player. A bare {@code -XX:+UseG1GC} is what launchers pass by default
  * (GDLauncher, the official launcher, CurseForge), so it is replaced (its G1 tuning flags stay, ZGC ignores them); any
  * other collector switch (Shenandoah, Parallel, Serial, ZGC itself, a ZGC mode) is kept. The exact new JVM flags are
  * tried with {@code java -version} first; any warning or error keeps the launch as it is. A marker property stops a
@@ -107,6 +107,16 @@ public final class GcBoost {
         }
     }
 
+    /**
+     * ZGC lets the heap fill up to its limit before it collects, where G1 stays near what the game needs: with a 5 GB
+     * limit the same flight took 5.9 GB of memory in all on ZGC and 3.9 GB on G1. With a limit of more than two fifths
+     * of the computer's memory too little is left for everything else, and waiting for the disk costs far more than any
+     * stop of G1. An unknown amount of memory counts as enough.
+     */
+    static boolean fits(long ram, long heap) {
+        return ram <= 0 || heap <= ram / 5 * 2;
+    }
+
     static String whyNot(String[] arguments) {
         if ("keep".equalsIgnoreCase(System.getProperty("antimatter.gc", ""))) {
             return "-Dantimatter.gc=keep";
@@ -164,6 +174,10 @@ public final class GcBoost {
         }
         if (Runtime.getRuntime().maxMemory() < MIN_HEAP) {
             return "heap " + (Runtime.getRuntime().maxMemory() >> 20) + " MB, under 2 GB (ZGC wants headroom)";
+        }
+        long ram = HardwareDefaults.totalRam();
+        if (!fits(ram, Runtime.getRuntime().maxMemory())) {
+            return "heap " + (Runtime.getRuntime().maxMemory() >> 20) + " MB on a computer with " + (ram >> 20) + " MB (ZGC would fill it)";
         }
         if (ProcessHandle.current().info().command().isEmpty()) {
             return "the java executable is unknown";

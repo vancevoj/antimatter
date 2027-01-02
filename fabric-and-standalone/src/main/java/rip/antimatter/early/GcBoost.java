@@ -16,8 +16,9 @@ import java.util.regex.Pattern;
  * process stay exactly as they were.
  *
  * <p>Only where it is known to be safe: Linux and macOS (no {@code execv} on Windows, which stays on G1), the client
- * launched through NeoForge's bootstrap launcher, JDK 21 or newer, a heap of at least 2 GB, no JVM options from the
- * environment, and no collector chosen by the player. A bare {@code -XX:+UseG1GC} is what launchers pass by default
+ * launched through NeoForge's bootstrap launcher, JDK 21 or newer, a heap of at least 2 GB that leaves the computer
+ * enough of its memory, no JVM options from the environment, and no collector chosen by the player. A bare {@code
+ * -XX:+UseG1GC} is what launchers pass by default
  * (GDLauncher, the official launcher, CurseForge), so it is replaced (its G1 tuning flags stay, ZGC ignores them); any
  * other collector switch (Shenandoah, Parallel, Serial, ZGC itself, a ZGC mode) is kept. The exact new JVM flags are
  * tried with {@code java -version} first; any warning or error keeps the launch as it is. A marker property stops a
