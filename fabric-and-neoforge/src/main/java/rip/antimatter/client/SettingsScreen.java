@@ -140,6 +140,7 @@ public final class SettingsScreen {
             case "land.distance" -> land ? LandOptions.distance().createButton(options, 0, 0, 150) : null;
             case "land.detail" -> land ? LandOptions.detail().createButton(options, 0, 0, 150) : null;
             case "land.speed" -> land ? LandOptions.speed().createButton(options, 0, 0, 150) : null;
+            case "land.fog" -> land ? LandOptions.fog().createButton(options, 0, 0, 150) : null;
             case HardwareDefaults.SCALE_KEY -> RenderScaleOption.option().createButton(options, 0, 0, 150);
             case HardwareDefaults.SHARPEN_KEY -> SharpenOption.option().createButton(options, 0, 0, 150);
             case HardwareDefaults.SMOOTH_KEY -> explained(switched(Feature.ANTI_ALIAS, "Anti-Aliasing"), "Draws smooth edges and stops distant snow, leaves and stairs from flickering while you move. It puts the last few frames together, and it also brings back the detail of a smaller picture when Render Scale is below 100 percent. Antimatter Cinema and Vivid use it too, other shader packs have their own.");

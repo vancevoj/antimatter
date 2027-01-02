@@ -27,8 +27,9 @@ public final class LandHooks {
     public static void fog(FogData fog, int chunks) {
         clear = fog.environmentalEnd >= chunks * 16 * .9f && !fog.shouldCreateBossFog;
         if (!clear || !Land.showing()) return;
-        float up = Land.up(), end = Land.end() * .96f, thinner = Math.max(1, end / 1024);
-        fog.renderDistanceStart = Land.end() * .6f;
+        int percent = rip.antimatter.core.Config.landFog;
+        float up = Land.up(), end = Land.end() * LandWish.fogEnd(percent), thinner = Math.max(1, Land.end() * .96f / 1024) * LandWish.clearer(percent);
+        fog.renderDistanceStart = Land.end() * LandWish.fogStart(.6f, percent);
         fog.renderDistanceEnd = end;
         fog.environmentalStart = fog.environmentalStart * thinner + up;
         fog.environmentalEnd *= thinner;

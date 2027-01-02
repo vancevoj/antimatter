@@ -9,11 +9,11 @@ import rip.antimatter.boot.InstantNavHandOver;
 import rip.antimatter.core.Log;
 import rip.antimatter.early.Menus;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.screens.LoadingOverlay;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 
 import java.util.Map;
@@ -26,8 +26,10 @@ public final class StartHand {
     /** At the head of a frame. True: the frame was ours, the game draws none. */
     public static boolean frame(Minecraft mc) {
         InstantNavHandOver.tick(mc);
+        click(mc);
         if (!Start.on()) {
             if (!told) tell();
+            TitleShots.frame(mc);
             return false;
         }
         if (!Start.taken()) {   // another mod made a window of its own instead: ours is one too many
@@ -120,12 +122,42 @@ public final class StartHand {
             if (h.menu() != null) InstantNavHandOver.start(mc, s, h.menu());
             if (h.pressed() != null && mc.gui.screen() == s) {
                 MouseButtonInfo left = new MouseButtonInfo(1, 0);
-                if (s.getChildAt(h.x(), h.y()).orElse(null) instanceof AbstractButton b && b.active) b.onPress(left);   // it was heard when it was pressed
-                else s.mouseClicked(new MouseButtonEvent(h.x(), h.y(), left), false);
+                if (!h.pressed().startsWith("@") && s.getChildAt(h.x(), h.y()).orElse(null) instanceof AbstractButton b && b.active) b.onPress(left);   // it was heard when it was pressed
+                else {
+                    on = s;
+                    click = h;
+                    wait = 4;
+                }
             }
         }
         h.memory().done(true);
         tell();
+    }
+
+    private static Screen on;
+    private static Start.Handed click;
+    private static int wait;
+
+    /** A click on something another mod has put there: it knows its place only once it was drawn, and may listen wherever the game reads the mouse. So it goes the way of every click. */
+    private static void click(Minecraft mc) {
+        if (click == null || mc.gui.screen() == on && --wait > 0) return;
+        Start.Handed h = click;
+        Screen s = on;
+        click = null;
+        on = null;
+        if (mc.gui.screen() != s) return;
+        Window w = mc.getWindow();
+        double x = mc.mouseHandler.xpos, y = mc.mouseHandler.ypos;
+        MouseButtonInfo left = new MouseButtonInfo(1, 0);
+        try {
+            mc.mouseHandler.xpos = h.x() / MouseHandler.getScaledXPos(w, 1);
+            mc.mouseHandler.ypos = h.y() / MouseHandler.getScaledYPos(w, 1);
+            mc.mouseHandler.onButton(w.handle(), left, 1);
+            mc.mouseHandler.onButton(w.handle(), left, 0);
+        } finally {
+            mc.mouseHandler.xpos = x;
+            mc.mouseHandler.ypos = y;
+        }
     }
 
     private static boolean told;

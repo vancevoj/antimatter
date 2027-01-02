@@ -12,8 +12,8 @@ import java.util.function.Function;
 
 /** The title screen as the game lays it out: where every button and text goes for a window of any size, and what lies under the mouse. */
 final class StartTitle {
-    /** What the picture shows: everything, or, when another screen or another mod's buttons follow, Antimatter's loading screen or only Minecraft's logo. */
-    enum Kind { TITLE, LOGO, LOADING }
+    /** What the picture shows: everything, or, next to other mods, the title as it was at the last start, or, when another screen follows, Antimatter's loading screen or only Minecraft's logo. */
+    enum Kind { TITLE, SHOT, LOGO, LOADING }
 
     /** A place to press. id is what the game's own button does. */
     record Spot(String id, int x, int y, int w, int h, String text, String icon, int iconSize, boolean active) {
@@ -28,7 +28,10 @@ final class StartTitle {
 
     private static final int WHITE = -1, BLACK = 0xFF000000, GRAY = 0xFFA0A0A0, YELLOW = 0xFFFFFF00;
     final StartAtlas atlas = new StartAtlas();
-    private final Kind kind;
+    final Kind kind;
+    /** The title of the last start, and its pieces on the sheet. Null: there is none. */
+    final StartShot shot;
+    private final List<StartAtlas.Image> pieces = new ArrayList<>(), lit = new ArrayList<>();
     private final StartText font;
     private final Function<String, String> words;
     private final StartAtlas.Image logo, edition, overlay;
@@ -55,7 +58,12 @@ final class StartTitle {
 
     /** splash: the line beside the logo, null: one by chance. */
     StartTitle(StartFiles files, Kind kind, Extra extra, boolean online, String splashLine) throws IOException {
+        this(files, kind, extra, online, splashLine, null);
+    }
+
+    StartTitle(StartFiles files, Kind kind, Extra extra, boolean online, String splashLine, StartShot shot) throws IOException {
         this.kind = kind;
+        this.shot = shot;
         if (kind == Kind.LOADING) {   // made of rectangles alone
             this.online = false;
             mods = note = splash = null;
@@ -67,7 +75,7 @@ final class StartTitle {
         }
         this.online = online;
         this.mods = extra.mods;
-        List<String> left = kind == Kind.LOGO ? List.of() : extra.left, right = kind == Kind.LOGO ? List.of() : extra.right;   // who knows how many mods there are
+        List<String> left = kind != Kind.TITLE ? List.of() : extra.left, right = kind != Kind.TITLE ? List.of() : extra.right;   // who knows how many mods there are
         String lang = files.option("lang", "en_us"), text = lang.equals("en_us") ? null : files.text("minecraft/lang/" + lang + ".json"), english = files.text("minecraft/lang/en_us.json");
         words = key -> {
             String s = text == null ? null : word(text, key);
@@ -92,6 +100,23 @@ final class StartTitle {
             splash = null;
             return;
         }
+        String[][] said2 = {{"friends/friends", "gui.friends.open.tooltip"}, {"icon/language", "options.language.tooltip"}, {"icon/accessibility", "options.accessibility.tooltip"}};
+        if (kind == Kind.SHOT) {
+            for (StartShot.Piece p : shot.pieces) pieces.add(atlas.picture(p.w(), p.h(), p.rgba()));
+            for (StartShot.Piece p : shot.lit) lit.add(p == null ? null : atlas.picture(p.w(), p.h(), p.rgba()));
+            for (StartShot.Spot s : shot.spots) spots.add(new Spot(s.id(), s.x(), s.y(), s.w(), s.h(), null, null, 0, true));
+            splash = !shot.splash || files.on("hideSplashTexts", false) ? null : splashLine != null ? splashLine : splash(files);
+            font.need(splash);
+            if (splash != null) splashWidth = font.width(splash);
+            for (String[] h : said2) {
+                if (spot(h[0]) == null) continue;
+                font.need(words.apply(h[1]));
+                hints.put(h[0], lines(words.apply(h[1])));
+            }
+            hint = frame(files, "tooltip/background");
+            hintEdge = frame(files, "tooltip/frame");
+            return;
+        }
         for (String t : extra.top) top.add(t.split(" ", 2));
         button = frame(files, "widget/button");
         hovered = frame(files, "widget/button_highlighted");
@@ -105,7 +130,6 @@ final class StartTitle {
         for (String l : right) font.need(l);
         for (String[] l : top) font.need(l[1]);
         font.need(said);
-        String[][] said2 = {{"friends/friends", "gui.friends.open.tooltip"}, {"icon/language", "options.language.tooltip"}, {"icon/accessibility", "options.accessibility.tooltip"}};
         for (String[] h : said2) font.need(words.apply(h[1]));
         if (mods != null) font.need(extra.modsHint);
         hint = frame(files, "tooltip/background");
@@ -179,6 +203,7 @@ final class StartTitle {
         if (w == width && h == height) return;
         width = w;
         height = h;
+        if (kind == Kind.SHOT) return;   // its places are as they were
         spots.clear();
         if (kind != Kind.TITLE) return;
         int y = h / 4 + 48, x = w / 2 - 100;
@@ -205,15 +230,27 @@ final class StartTitle {
         return null;
     }
 
+    /** The same for a click: next to other mods something may lie there that is no button to the game. The click is kept, the game knows what it means. */
+    Spot pressed(double mx, double my) {
+        Spot s = at(mx, my);
+        if (s != null || shot == null || mx < 0 || my < 0 || !shot.solid((int) (mx * shot.scale), (int) (my * shot.scale))) return s;
+        return spot(FREE + (int) mx + "," + (int) my);
+    }
+
+    /** The name of a click on no button. */
+    static final String FREE = "@at ";
+
     Spot spot(String id) {
         for (Spot s : spots) if (s.id.equals(id)) return s;
-        return null;
+        if (!id.startsWith(FREE)) return null;
+        String[] at = id.substring(FREE.length()).split(",");
+        return new Spot(id, Integer.parseInt(at[0]), Integer.parseInt(at[1]), 0, 0, null, null, 0, true);
     }
 
     /** Marks everything any later picture can need, so it gets a place on the sheet. */
     void touch(StartQuads q) throws IOException {
         if (kind == Kind.LOADING) return;
-        for (Spot s : spots) draw(q, s.x, s.y, 0);
+        for (Spot s : spots) draw(q, s.x + s.w / 2, s.y + s.h / 2, 0);
         draw(q, -1, -1, 0);
         q.clear();
     }
@@ -250,6 +287,10 @@ final class StartTitle {
     /** All rectangles of the picture with the mouse at mx, my. ms: the game's clock. */
     void draw(StartQuads q, double mx, double my, long ms) throws IOException {
         q.clear();
+        if (shot != null) {
+            shot(q, mx, my, ms);
+            return;
+        }
         q.quad(overlay, 0, 0, width, height, 0, 0, overlay.width(), overlay.height(), WHITE, null);
         for (Spot s : spots) {
             boolean over = s.active && (s.holds((int) mx, (int) my) || s.id.equals(pressed));
@@ -269,16 +310,34 @@ final class StartTitle {
         // the logo is 256 by 44 of a picture of 256 by 64, the line under it 128 by 14 of 128 by 16
         q.quad(logo, width / 2 - 128, 30, width / 2 + 128, 74, 0, 0, logo.width(), logo.height() * 44 / 64f, WHITE, null);
         q.quad(edition, width / 2 - 64, 67, width / 2 + 64, 81, 0, 0, edition.width(), edition.height() * 14 / 16f, WHITE, null);
-        if (splash != null) {
-            double turn = -Math.PI / 9;
-            float size = (1.8f - Math.abs((float) Math.sin((ms % 1000) / 1000f * (float) (Math.PI * 2)) * 0.1f)) * 100 / (splashWidth + 32), cos = (float) Math.cos(turn) * size, sin = (float) Math.sin(turn) * size;
-            font.write(q, splash, -splashWidth / 2, -8, YELLOW, new float[]{cos, sin, -sin, cos, width / 2f + 123, 69});
-        }
+        line(q, ms);
         if (note != null) font.write(q, note, width / 2 - font.width(note) / 2, height - 20, GRAY, null);
         for (int i = 0; i < top.size(); i++) font.write(q, top.get(i)[1], width / 2 - font.width(top.get(i)[1]) / 2, 4 + i * 10, Integer.parseUnsignedInt(top.get(i)[0], 16), null);
         for (int i = 0; i < left.size(); i++) font.write(q, left.get(i), 2, height - (10 + i * 10), WHITE, null);
         for (int i = 0; i < right.size(); i++) font.write(q, right.get(i), width - font.width(right.get(i)), height - (10 + (i + 1) * 10), WHITE, null);
         for (Spot s : spots) if (s.holds((int) mx, (int) my) && hints.containsKey(s.id)) hint(q, s, hints.get(s.id), (int) mx, (int) my);
+    }
+
+    /** The yellow line beside the logo. */
+    private void line(StartQuads q, long ms) throws IOException {
+        if (splash == null) return;
+        double turn = -Math.PI / 9;
+        float size = (1.8f - Math.abs((float) Math.sin((ms % 1000) / 1000f * (float) (Math.PI * 2)) * 0.1f)) * 100 / (splashWidth + 32), cos = (float) Math.cos(turn) * size, sin = (float) Math.sin(turn) * size;
+        font.write(q, splash, -splashWidth / 2, -8, YELLOW, new float[]{cos, sin, -sin, cos, width / 2f + 123, 69});
+    }
+
+    /** The title as it was at the last start, pixel on pixel. Only the panorama, the yellow line and the button under the mouse are of this one. */
+    private void shot(StartQuads q, double mx, double my, long ms) throws IOException {
+        if (shot.behind) q.quad(overlay, 0, 0, width, height, 0, 0, overlay.width(), overlay.height(), WHITE, null);
+        for (int i = 0; i < pieces.size(); i++) piece(q, shot.pieces.get(i), pieces.get(i));
+        for (int i = 0; i < lit.size(); i++) if (lit.get(i) != null && (spots.get(i).holds((int) mx, (int) my) || spots.get(i).id.equals(pressed))) piece(q, shot.lit.get(i), lit.get(i));
+        line(q, ms);
+        for (Spot s : spots) if (s.holds((int) mx, (int) my) && hints.containsKey(s.id)) hint(q, s, hints.get(s.id), (int) mx, (int) my);
+    }
+
+    private void piece(StartQuads q, StartShot.Piece p, StartAtlas.Image i) {
+        float u = shot.scale;
+        q.quad(i, p.x() / u, p.y() / u, (p.x() + p.w()) / u, (p.y() + p.h()) / u, 0, 0, p.w(), p.h(), WHITE, null);
     }
 
     /** The small dark box beside the mouse: under the button, or above it when there is no room. */

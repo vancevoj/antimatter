@@ -74,6 +74,13 @@ final class StartAtlas {
         return add(new Image(w, h, b, true));
     }
 
+    /** Pixels as they are kept on the card: red, green, blue, alpha. */
+    Image picture(int w, int h, byte[] rgba) {
+        ByteBuffer b = MemoryUtil.memAlloc(w * h * 4);
+        b.put(0, rgba, 0, w * h * 4);
+        return add(new Image(w, h, b, true));
+    }
+
     private synchronized Image add(Image i) {
         images.add(i);
         return i;

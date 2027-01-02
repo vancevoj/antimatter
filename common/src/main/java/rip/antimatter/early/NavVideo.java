@@ -271,7 +271,7 @@ final class NavVideo extends Nav.Screen {
 
     private boolean there(String key) {
         return switch (key) {
-            case "land.distance", "land.detail", "land.speed" -> land();
+            case "land.distance", "land.detail", "land.speed", "land.fog" -> land();
             case VideoPages.ZOOM_CINEMATIC -> !get(VideoPages.ZOOM, "off").equals("off");
             case HardwareDefaults.SHADOW_KEY, HardwareDefaults.SHADOW_REUSE_KEY, VideoPages.PACKS -> packOptions;
             case HardwareDefaults.FAST_KEY -> packOptions && fastFits;
@@ -652,6 +652,8 @@ final class NavVideo extends Nav.Screen {
             case "land.distance" -> new Slider(w, () -> at(get(key, "0")) / (double) (LAND.size() - 1), v -> nav.videoEdits.put(key, Integer.toString(LAND.get((int) Math.round(v * (LAND.size() - 1))))),
                     () -> "Land Distance: " + (at(get(key, "0")) == 0 ? "Auto" : LAND.get(at(get(key, "0"))) + " Chunks"));
             case "land.detail" -> cycle(key, "Land Detail", w, "auto", "auto", "low", "medium", "high", "ultra");
+            case "land.fog" -> new Slider(w, () -> Integer.parseInt(get(key, "100")) / 200.0, v -> nav.videoEdits.put(key, Integer.toString((int) Math.round(v * 8) * 25)),
+                    () -> "Land Fog: " + (get(key, "100").equals("0") ? "OFF" : get(key, "100") + "%"));
             case "land.speed" -> cycle(key, "Land Building", w, "auto", "auto", "gentle", "fast");
             case "theme.settings" -> cycle(key, "Theme in Settings", w, "true", "true", "false");
             case "theme.game" -> cycle(key, "Theme in All Menus", w, "false", "true", "false");

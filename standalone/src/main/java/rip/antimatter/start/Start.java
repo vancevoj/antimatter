@@ -60,7 +60,7 @@ import java.util.function.Supplier;
 public final class Start {
     /**
      * What the edition knows. minecraft: the version as the game's title names it. more: a jar with the loader's own pictures, or null.
-     * others: other mods are installed, so only the logo is shown (their buttons are not known yet), with note under it.
+     * others: other mods are installed, so the title of the last start is shown (StartShot), and where there is none only the logo with note under it: their buttons are not known yet.
      * left, top, mods: see StartTitle.Extra, for a start that has nothing noted from the last one.
      */
     public record Plan(String[] args, Path game, Path config, String minecraft, String antimatter, Path more, boolean others, List<String> left, List<String> top, String mods, String note, String settings) {
@@ -78,12 +78,20 @@ public final class Start {
     public static BooleanSupplier minimized;
 
     private final Plan plan;
-    /** On NeoForge the first window belongs to a copy of this class that lives before the game's classes: it answers here. Null elsewhere. */
+    /** Where the first window belongs to a copy of this class that lives before the game's classes, that one answers here. Null elsewhere. */
     private final Function<String, Object> room;
     private final Map<String, String> args = new HashMap<>();
     private final StartFiles files;
     private final StartMemory memory;
     private final StartTitle.Kind kind;
+    /** Next to other mods: where the titles of the last starts lie. Null: nothing of the title is shown before the game. */
+    private final StartShot.Shelf shelf;
+    private CompletableFuture<StartTitle> shotMade;
+    /** The window there is no title for. */
+    private String missing = "";
+    /** For the game, which takes the next picture of its title (TitleShots): the game's folder and what the picture depends on. Null: none is wanted. */
+    static volatile Path shots;
+    static volatile String shotsFor;
     private final boolean still, vsync, cursors;
     private final int guiScale;
     private final float speed;
@@ -131,6 +139,10 @@ public final class Start {
         full = new StartFull(files);
         boolean first = files.on("onboardAccessibility", true), into = args.keySet().stream().anyMatch(k -> k.startsWith("quickPlay") && !k.equals("quickPlayPath"));
         kind = p.others || first || into || args.containsKey("demo") || args.containsKey("offlineDeveloperMode") ? own(p.config) ? StartTitle.Kind.LOADING : StartTitle.Kind.LOGO : StartTitle.Kind.TITLE;
+        boolean like = p.others && !first && !into && !args.containsKey("demo") && !args.containsKey("offlineDeveloperMode");
+        shots = like ? p.game : null;
+        shotsFor = like ? p.minecraft + "\n" + p.antimatter + "\n" + args.getOrDefault("username", "") + "\n" + args.containsKey("disableMultiplayer") + "\n" + StartShot.mods(p.game.resolve("mods")) : null;
+        shelf = like ? StartShot.Shelf.of(p.game, shotsFor) : null;
         still = first;
         vsync = files.on("enableVsync", true);
         cursors = files.on("allowCursorChanges", true);
@@ -259,10 +271,14 @@ public final class Start {
     private CompletableFuture<ByteBuffer> walls;
     private final int[][] sizes = new int[6][2];
 
+    private String splash;
+
     /** Reads everything the picture is made of, on other cores. */
     private void pictures(String splash) {
+        this.splash = splash;
         made = title(splash);
-        if (kind == StartTitle.Kind.TITLE && menusOn(plan.config)) menusMade = read(() -> Menus.load(files::asset, files::all, plan.game, StartLog::log));
+        if (shelf != null) shotMade = read(() -> shot(shelf.newest(), splash));
+        if ((kind == StartTitle.Kind.TITLE || shelf != null && shelf.any()) && menusOn(plan.config)) menusMade = read(() -> Menus.load(files::asset, files::all, plan.game, StartLog::log));
         String[] faces = {"1", "3", "5", "4", "0", "2"};
         List<CompletableFuture<ByteBuffer>> six = new ArrayList<>();
         for (int i = 0; i < 6; i++) {
@@ -289,13 +305,57 @@ public final class Start {
     }
 
     private CompletableFuture<StartTitle> title(String splash) {
-        return read(() -> {
-            StartTitle.Extra e = new StartTitle.Extra(memory.lines("left", plan.left), memory.lines("right", List.of()), memory.lines("top", plan.top), plan.mods, "Mods", plan.note);
-            StartTitle t = new StartTitle(files, kind, e, !args.containsKey("disableMultiplayer"), splash);
-            t.lay(320, 240);
-            t.touch(new StartQuads());
-            t.atlas.finish(8192);
-            return t;
+        return read(() -> title(kind, splash, null));
+    }
+
+    private StartTitle title(StartTitle.Kind kind, String splash, StartShot shot) throws IOException {
+        StartTitle.Extra e = new StartTitle.Extra(memory.lines("left", plan.left), memory.lines("right", List.of()), memory.lines("top", plan.top), plan.mods, "Mods", plan.note);
+        StartTitle t = new StartTitle(files, kind, e, !args.containsKey("disableMultiplayer"), splash, shot);
+        t.lay(320, 240);
+        t.touch(new StartQuads());
+        t.atlas.finish(8192);
+        return t;
+    }
+
+    /** The title of the last start. Null: there is none, or it cannot be shown. */
+    private StartTitle shot(StartShot s, String splash) {
+        try {
+            return s == null ? null : title(StartTitle.Kind.SHOT, splash, s);
+        } catch (IOException | RuntimeException e) {
+            StartLog.log("the title of the last start is not shown: " + e);
+            return null;
+        }
+    }
+
+    /** Before the first picture: the title of the last start when there is one for this window. */
+    private void last(String splash) throws Exception {
+        if (shelf == null) return;
+        StartTitle t = shotMade.get();
+        size();
+        if (t == null || !t.shot.fits(width, height, scale)) {
+            if (t != null) t.atlas.free();
+            t = shot(shelf.take(width, height, scale), splash);
+        }
+        StartLog.log(t == null ? "no title of the last start for " + width + "x" + height + ", scale " + scale : "the title of the last start, " + t.shot.pieces.size() + " pieces, " + t.shot.spots.size() + " buttons");
+        if (t == null) {
+            missing = width + "x" + height + "@" + scale;
+            return;
+        }
+        title.atlas.free();
+        title = t;
+    }
+
+    /** The window has another size now: the title that belongs to it, or the loading screen until the game is there. */
+    private void fitting() {
+        if (shelf == null || remade != null || fadeFrom != 0 || title.shot == null && !shelf.any()) return;
+        int w = width, h = height, s = scale;
+        String size = w + "x" + h + "@" + s;
+        if (title.shot != null ? title.shot.fits(w, h, s) : missing.equals(size)) return;
+        missing = size;
+        String splash = title.splash;
+        remade = read(() -> {
+            StartTitle t = shot(shelf.take(w, h, s), splash);
+            return t != null ? t : title(kind, splash, null);
         });
     }
 
@@ -323,6 +383,7 @@ public final class Start {
     /** The painter for this device, with the first picture drawn but not shown: whatever a first frame has to set up is done then. */
     private void ready() throws Exception {
         title = made.get();
+        last(splash);
         ByteBuffer r = walls.get();
         StartLog.log("pictures read");
         painter = new StartPainter(device, title.atlas, r, sizes[0][0]);
@@ -548,12 +609,13 @@ public final class Start {
                 return;
             }
         }
+        renew();
         picture();
         painter.draw(width, height, scale, -spin, quads);
     }
 
     private void picture() throws IOException {
-        if (kind == StartTitle.Kind.LOADING) title.loading(quads, width, height, scale, fadeFrom != 0 ? 1 : share(System.nanoTime()), files.on("hideLightningFlashes", false));
+        if (title.kind == StartTitle.Kind.LOADING) title.loading(quads, width, height, scale, fadeFrom != 0 ? 1 : share(System.nanoTime()), files.on("hideLightningFlashes", false));
         else title.draw(quads, mouseX, mouseY, clock());
     }
 
@@ -588,8 +650,14 @@ public final class Start {
         if (menus.open()) return true;
         if (remade == null && !menus.language().equals(language)) {
             files.set("lang", language = menus.language());
-            remade = title(title.splash);
+            if (title.shot == null) remade = title(title.splash);   // the title of the last start stays in its language until the game is there
         }
+        return false;
+    }
+
+    /** Puts up the title that was made again, as soon as it is ready. */
+    private void renew() throws Exception {
+        fitting();
         if (remade != null && remade.isDone()) {
             title = remade.get();
             remade = null;
@@ -598,7 +666,6 @@ public final class Start {
             title.pressed = pressed;
             title.lay((int) Math.ceil((double) width / scale), (int) Math.ceil((double) height / scale));
         }
-        return false;
     }
 
     /** Draws a frame when one is due. False: nothing to do yet. */
@@ -743,7 +810,7 @@ public final class Start {
             menus.button(button, down);
             return;
         }
-        StartTitle.Spot s = down && button == 1 ? title.at(mouseX, mouseY) : null;
+        StartTitle.Spot s = down && button == 1 ? title.pressed(mouseX, mouseY) : null;
         if (s == null) return;
         StartLog.log("pressed " + s.id());
         Menus.click();
@@ -967,11 +1034,16 @@ public final class Start {
         return m;
     }
 
-    // ---- NeoForge: one copy of this class before the game's classes, one among them
+    // ---- NeoForge, and Fabric next to mods with patches of their own: one copy of this class before the game's classes, one among them
 
-    /** Set by the first copy's class (neo/early/EarlyWindow), found by its name: the other editions do not have it. */
+    /** Set by the first copy's class (neo/early/EarlyWindow, fabric/EarlyRoom), found by its name: the other editions do not have it. */
     private static java.lang.reflect.Field early(String name) throws ReflectiveOperationException {
-        return Class.forName("rip.antimatter.neo.early.EarlyWindow", true, Start.class.getClassLoader()).getField(name);
+        ClassLoader own = Start.class.getClassLoader();
+        try {
+            return Class.forName("rip.antimatter.neo.early.EarlyWindow", true, own).getField(name);
+        } catch (ClassNotFoundException fabric) {
+            return Class.forName("rip.antimatter.fabric.EarlyRoom", true, own).getField(name);
+        }
     }
 
     /** The copy among the game's classes follows the one that opened the window, if there is one. */

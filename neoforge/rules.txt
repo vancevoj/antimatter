@@ -5,6 +5,8 @@ open net/minecraft/client/gui/screens/TitleScreen fading
 open net/minecraft/client/gui/components/OptionsList$Entry <init>
 open net/minecraft/client/gui/screens/Screen fadeWidgets
 open net/minecraft/client/renderer/Panorama spin
+open net/minecraft/client/MouseHandler xpos ypos
+open net/minecraft/client/gui/components/AbstractWidget visible
 open net/minecraft/client/Minecraft windowSurfaceNeedsReconfiguring surfaceIsInvalid
 open com/mojang/blaze3d/platform/Window x y width height windowedX windowedY windowedWidth windowedHeight fullscreen fullscreenRequested borderlessFullscreen exclusiveFullscreen
 open net/minecraft/client/OptionInstance caption
