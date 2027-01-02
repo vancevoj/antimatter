@@ -824,7 +824,7 @@ public final class LandMesher {
 
     /**
      * How much of a side is stone, in quarters, by how steep it is. The first blocks are earth, what lies deeper is stone; but a column
-     * stands for many blocks, and the real land there has ledges and high steps. So this is counted (tools/land-table/sides.py, 29 December): the
+     * stands for many blocks, and the real land there has ledges and high steps. So this is counted: the
      * bare faces in two real worlds, 3.5 million columns, earth against stone, by the slope that is left of them between cells of 1, 2, 4 and up to 64 blocks. The
      * numbers are tenths of a block down for one along, from where on one, two and three quarters come closest. Even the highest cliffs keep a quarter of earth.
      */
@@ -890,7 +890,7 @@ public final class LandMesher {
     private static int flank(long v, boolean steep, int stone, int snow, boolean drift) {
         boolean grassy = LandColumn.grassy(v), icy = LandColumn.icy(v), white = LandPaint.white(LandColumn.rgb(v));
         int skin = white ? icy ? LandSkin.SNOW_ICE : snow > 2 ? LandSkin.SNOW : grassy ? LandSkin.SNOW_EARTH : LandSkin.SNOW_STONE
-                : grassy ? stone > 1 ? LandSkin.STONE : stone > 0 ? LandSkin.STEEP : steep ? LandSkin.CUT : LandSkin.GRASS : LandSkin.of(v);
+                : grassy ? stone > 1 ? LandSkin.ROCKY : stone > 0 ? LandSkin.STEEP : steep ? LandSkin.CUT : LandSkin.GRASS : LandSkin.of(v);
         int rgb, kind = stone > 1 || white && !grassy && !icy ? LandKind.STONE : white && !icy ? LandKind.DIRT : LandKind.of(v);
         if (drift && white) {
             rgb = LandPaint.mix(icy ? ICY : grassy ? LandPaint.mix(EARTHY, STONY, stone / 4.) : STONY, LandPaint.scale(LandColumn.rgb(v), SHADE), snow / 4.);

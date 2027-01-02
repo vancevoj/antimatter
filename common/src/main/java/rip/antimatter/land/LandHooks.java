@@ -96,6 +96,19 @@ public final class LandHooks {
         }
     }
 
+    /** For {@link rip.antimatter.api.LandBridge}. */
+    public static Object picturesOf() {
+        return LandWorld.picturesOf();
+    }
+
+    public static rip.antimatter.api.LandBridge.Skins skins(Object of) {
+        return LandSheet.make(of, LandWorld::picture);
+    }
+
+    public static int[] blocks() {
+        return LandWorld.BLOCKS;
+    }
+
     /** Whoever is well above the ground looks over the real chunks to the land, not through one of their sections. */
     private static boolean over(Vec3 eye) {
         var level = Minecraft.getInstance().level;

@@ -36,6 +36,10 @@ public final class LandPiece {
         z = LandKey.z(key) * width;
     }
 
+    long piece() {
+        return key;
+    }
+
     void place(LandMesher.Mesh m, int page, int pages) {
         this.page = page;
         this.pages = pages;

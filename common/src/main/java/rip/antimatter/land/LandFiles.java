@@ -27,9 +27,10 @@ public final class LandFiles {
      * Stands behind the pieces, where versions before 0.5.15 do not look, so they read the file as before. Then follow four numbers, a
      * bit for every piece whose guessed columns are marked. A file one of those versions has written has none of this. The number is
      * another one whenever land is painted differently than before: what older versions have computed is then painted again once. Last: trees
-     * with a trunk and a crown (0x414D5033 up to 0.6.1), then the exact shape of steep land with what hangs in the air (0x414D5034 up to 0.6.3).
+     * with a trunk and a crown (0x414D5033 up to 0.6.1), then the exact shape of steep land with what hangs in the air (0x414D5034
+     * up to 0.6.3), then the game's own block on top of every column (0x414D5035 up to 0.6.4).
      */
-    private static final int MARKS = 0x414D5035;
+    private static final int MARKS = 0x414D5036;
     /** Behind the marks: what lies below land that hangs in the air ({@link LandStack}), again a length and that many bytes for every piece. Versions before do not look there either. */
     private static final int FLOORS = 0x414D4C32;
 

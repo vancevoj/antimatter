@@ -93,18 +93,24 @@ vec4 land() {
     }
     if (!wet && skin >= 16 && skin < 32) {
         int side = int(told.y & 7u);
-        bool layers = side != 0 && (skin == 17 || skin == 18 || skin == 22 || skin == 28);
+        bool layers = side != 0 && (skin == 17 || skin == 18 || skin == 22 || skin == 28 || skin == 31);
         vec3 rim = vec3(float((told.y >> 16u) & 31u), float((told.y >> 21u) & 31u), float((told.y >> 26u) & 31u)) / 31.0;
         vec3 body = color;
-        color = layers ? mix(rim, body, skin == 17 ? 0.3 : skin == 28 ? 0.85 : 0.8) : body;
+        color = layers ? mix(rim, body, skin == 17 ? 0.3 : skin == 28 ? 0.85 : skin == 31 ? 0.92 : 0.8) : body;
         // The pictures of the ground, for whoever wants to see more than colours, as long as a block is some pixels wide.
         float close = LandGame.z * smoothstep(2.0, 6.0, 1.0 / (d * LandPart.w));
         if (close > 0.0) {
             vec3 at = place + LandPart.xyz;
             float whole;
-            int which = layers ? 19 : side == 0 && skin >= 22 && skin <= 25 ? 24 : skin == 23 ? 20 : skin;
+            // Under the earth lies stone. What is seen from far away is the mean of both, so here each takes its own colour back.
+            int row = (int((told.y >> 9u) & 127u) - 1 - int(floor(at.y)) - LandBlock.y) & 127;
+            bool deep = skin == 31 && row >= 4;
+            if (skin == 31) {
+                body *= (deep ? vec3(0.494) : vec3(0.525, 0.376, 0.263)) / vec3(0.504, 0.455, 0.418);
+            }
+            int which = deep ? 20 : layers ? 19 : side == 0 && skin >= 22 && skin <= 25 ? 24 : skin == 23 ? 20 : skin;
             vec3 rich = body * picture(which, side, at, whole);
-            if (layers && ((int((told.y >> 9u) & 127u) - 1 - int(floor(at.y)) - LandBlock.y) & 127) == 0) {
+            if (layers && row == 0) {
                 // The uppermost block: grass and snow hang down over it as far as they do in the game.
                 vec3 blade = picture(29, side, at, whole);
                 rich = mix(rich, rim * (skin == 22 ? vec3(1.0) : blade), whole);

@@ -309,6 +309,16 @@ public final class AnimTex {
         }
     }
 
+    /** What the last compile of this thread touched, for a mesh that is no section of the game ({@code LandFocus}). Null: it never ran. */
+    public static SpriteState[] collected() {
+        return COLLECTOR.get().take();
+    }
+
+    /** Such a mesh is drawn in this frame: what moves in it moves. The thread that draws, before the draw. */
+    public static void seen(List<SpriteState> sprites) {
+        replayBatch(sprites, Replay.VISIBLE);
+    }
+
     /** Before uploads can start, cover both the old and new mesh. A cancelled rebuild can still upload a layer. */
     public static void attach(SectionRenderDispatcher.RenderSection section) {
         SpriteState[] add = COLLECTOR.get().take();

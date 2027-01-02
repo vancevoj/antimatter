@@ -102,7 +102,14 @@ final class LandNoise implements LandGround {
     private final Map<Holder<Biome>, String> names = new IdentityHashMap<>();
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
+    private final Cover cover;
+
+    /** Only the shape and the climate, without what lies on top. */
     LandNoise(NoiseBasedChunkGenerator generator, RandomState random) {
+        this(generator, random, null, null);
+    }
+
+    LandNoise(NoiseBasedChunkGenerator generator, RandomState random, LandWorld world, net.minecraft.server.level.ServerLevel level) {
         Map<DensityFunction, DensityFunction> made = new HashMap<>();
         NoiseRouter r = random.router().mapAll(f -> made.computeIfAbsent(f, LandNoise::remembering));
         solid = r.finalDensity();
@@ -116,6 +123,7 @@ final class LandNoise implements LandGround {
         rough = LandGround.agree(this, this::shape, low, high);
         var cells = generator.generatorSettings().value().noiseSettings();
         terrain = new Solid(this::at, cells.getCellWidth(), cells.getCellHeight(), low, high);
+        cover = level == null ? null : LandCover.of(world, level, generator, random, (x, y, z) -> biomes.getNoiseBiome(x, y, z, climate));
     }
 
     @Override
@@ -123,7 +131,14 @@ final class LandNoise implements LandGround {
         return terrain;
     }
 
+    @Override
+    public Cover cover() {
+        return cover;
+    }
+
     private static DensityFunction remembering(DensityFunction f) {
+        // A name for a part of the formulas only hands the question on, and that a hundred times for every place.
+        if (f instanceof DensityFunctions.HolderHolder h) return h.function().value();
         if (!(f instanceof DensityFunctions.MarkerOrMarked m)) return f;
         Object type = m.type(); // the names of the kinds are not public, their texts are
         return switch (String.valueOf(type)) {

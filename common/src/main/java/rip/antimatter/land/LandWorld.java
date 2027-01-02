@@ -136,12 +136,22 @@ final class LandWorld {
         var generator = own.getChunkSource().getGenerator();
         if (generator.getClass() == NoiseBasedChunkGenerator.class) {
             try {
-                return new LandNoise((NoiseBasedChunkGenerator) generator, own.getChunkSource().randomState());
+                return new LandNoise((NoiseBasedChunkGenerator) generator, own.getChunkSource().randomState(), this, own);
             } catch (RuntimeException | LinkageError e) {
                 Log.warn("Distant land: the formulas of this world cannot be taken apart, its generator is asked instead (" + e + ")");
             }
         }
         return new LandAsk(generator, own, own.getChunkSource().randomState());
+    }
+
+    /** The chunks somebody has been to are on this computer. */
+    boolean keepsChunks() {
+        return own != null;
+    }
+
+    /** One of them, for looking at it ({@link LandFocus}). Any thread. */
+    LandSaved.Coming saved(int x, int z) {
+        return new LandSaved.Coming(own, x, z);
     }
 
     void loaded(Consumer<LevelChunk> each) {
@@ -323,8 +333,10 @@ final class LandWorld {
     private Paint look(BlockState s) {
         FluidState fluid = s.getFluidState();
         if (fluid.is(FluidTags.WATER) && (s.getBlock() instanceof LiquidBlock || !s.blocksMotion())) return new Paint(Paint.WATER, 0, null, false);
-        boolean snow = s.is(Blocks.SNOW), leaves = s.is(BlockTags.LEAVES);
-        if (!snow && fluid.isEmpty() && !s.blocksMotion()) return new Paint(Paint.SMALL, 0, null, false);
+        // Bamboo is solid, but what stands there is a thin stem with leaves on top, not a green pillar of ground.
+        boolean bamboo = s.is(Blocks.BAMBOO), snow = s.is(Blocks.SNOW), powder = s.is(Blocks.POWDER_SNOW), leaves = s.is(BlockTags.LEAVES) || bamboo && s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.BAMBOO_LEAVES) != net.minecraft.world.level.block.state.properties.BambooLeaves.NONE;
+        // One sinks into powder snow, and yet it is a white block like any other.
+        if (!snow && !powder && fluid.isEmpty() && !s.blocksMotion()) return new Paint(Paint.SMALL, 0, null, false);
         BakedModel model = mc.getBlockRenderer().getBlockModel(s);
         List<BakedQuad> quads = model.getQuads(s, Direction.UP, RandomSource.create(42));
         if (quads.isEmpty()) quads = model.getQuads(s, null, RandomSource.create(42));
@@ -344,7 +356,7 @@ final class LandWorld {
             which = asking.resolver;
             if (which == null && fixed != -1) rgb = multiply(rgb, fixed);
         }
-        int kind = leaves ? Paint.LEAVES : s.is(BlockTags.LOGS) ? Paint.TRUNK : Paint.SOLID;
+        int kind = leaves ? Paint.LEAVES : s.is(BlockTags.LOGS) || bamboo ? Paint.TRUNK : Paint.SOLID;
         // Leaves lie in their own shade: from far away a tree is darker than its texture.
         if (leaves) rgb = LandPaint.scale(rgb, LandSkin.SHADE);
         int tree = leaves ? LandTree.named(BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath()) : 0;
@@ -389,6 +401,21 @@ final class LandWorld {
             for (int k = 0; k < 3; k++) out[i * 8 + 4 + k] = (float) (255. / Math.max(8, mean >> 16 - 8 * k & 255) / LandSkin.bright(i));
             out[i * 8 + 7] = coarser;
         }
+    }
+
+    /** The picture of a block, see {@link LandSheet#make}. Of one that moves only the first. */
+    static int[] picture(String name) {
+        TextureAtlasSprite s = Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS).getSprite(ResourceLocation.withDefaultNamespace("block/" + name));
+        if (!s.contents().name().getPath().equals("block/" + name)) return null; // a game without this tree
+        NativeImage image = ((LandSpriteAccess) s.contents()).antimatter$image();
+        int n = Math.min(s.contents().width(), image.getWidth());
+        if (n < 1 || image.getHeight() < n) return null;
+        int[] out = new int[n * n];
+        for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
+            int c = image.getPixelRGBA(x, y); // red is the lowest byte
+            out[y * n + x] = c & 0xFF00FF00 | (c & 255) << 16 | c >> 16 & 255;
+        }
+        return out;
     }
 
     /** Another object whenever the pictures may be others. */

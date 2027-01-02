@@ -22,7 +22,7 @@ final class LandTree {
         if (has(name, "acacia", "savanna", "baobab")) return ACACIA;
         if (has(name, "spruce", "taiga", "grove", "fir", "pine", "conifer", "cedar", "larch", "redwood", "snowy", "windswept") && !name.contains("mangrove") && !name.contains("cherry")) return SPRUCE;
         if (has(name, "birch", "aspen")) return BIRCH;
-        if (has(name, "jungle", "palm", "rubber", "mahogany")) return JUNGLE;
+        if (has(name, "jungle", "bamboo", "palm", "rubber", "mahogany")) return JUNGLE;
         if (has(name, "dark_oak", "dark_forest", "pale")) return DARK;
         if (has(name, "cherry", "sakura")) return CHERRY;
         if (has(name, "mangrove")) return MANGROVE;

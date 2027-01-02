@@ -15,6 +15,8 @@ final class LandSkin {
     static final int TERRACOTTA = 26, GRAVEL = 27;
     /** A side of grass on earth so steep that a quarter of it is stone. */
     static final int STEEP = 28;
+    /** The same where more than half is stone: below the earth under the grass it goes on as stone. */
+    static final int ROCKY = 31;
     /** Frozen water, and ice that lies open. */
     static final int ICE = 30;
     /** Not a skin, only a picture: how far grass and snow hang down over the side of their block. */
@@ -64,7 +66,7 @@ final class LandSkin {
         return switch (LandKind.of(v)) {
             case LandKind.SAND -> SAND;
             case LandKind.TERRACOTTA -> TERRACOTTA;
-            case LandKind.DIRT -> EARTH;
+            case LandKind.DIRT -> (rgb >> 16 & 255) > (rgb >> 8 & 255) ? EARTH : PLAIN; // moss and cactus are green
             case LandKind.STONE -> stony(rgb) ? STONE : PLAIN;
             default -> PLAIN;
         };
@@ -135,7 +137,7 @@ final class LandSkin {
 
     /** Sides of grass on earth: their colour is that of the grass, and what is seen of the earth follows from the skin. */
     static boolean grown(int skin) {
-        return skin == GRASS || skin == CUT || skin == STEEP;
+        return skin == GRASS || skin == CUT || skin == STEEP || skin == ROCKY;
     }
 
     /** The colour of a whole side, {@code rgb}: the one that is written down for it. */
@@ -144,6 +146,7 @@ final class LandSkin {
             case GRASS -> LandPaint.mix(rgb, EARTHY, .3);
             case CUT -> LandPaint.mix(rgb, EARTHY, .8);
             case STEEP -> LandPaint.mix(LandPaint.mix(rgb, EARTHY, .8), STONY, .25);
+            case ROCKY -> LandPaint.mix(LandPaint.mix(rgb, EARTHY, .8), STONY, .62);
             default -> rgb;
         };
     }

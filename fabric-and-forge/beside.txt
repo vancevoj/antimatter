@@ -1,5 +1,5 @@
 # What stands back in the editions for a mod loader when another mod patches Minecraft's vertex classes (platform/Beside).
-# They are built on our own versions of those classes; loader/check.py LOADER 1.20.1 beside shows what is missing here.
+# They are built on our own versions of those classes.
 feature replay.be
 feature render.batch
 feature render.emptyBatch

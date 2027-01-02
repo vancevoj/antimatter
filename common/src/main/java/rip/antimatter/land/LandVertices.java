@@ -7,8 +7,8 @@ import java.nio.ByteBuffer;
 /**
  * A piece as corners for a shader pack's programs for distant land (dh_terrain, dh_water), 16 bytes each, laid out as those programs
  * have known them since Distant Horizons: place in blocks from the piece's corner (three times 16 bits), light (8 bits)
- * and nothing (8), colour (four bytes), what it is made of, its side, and the number of a block of that kind. The corners are
- * sorted by chunk, so land where the game draws itself is left out without making the piece anew.
+ * and its picture (8, {@link LandSkin} and {@link LandSheet}), colour (four bytes), what it is made of, its side, and of a side under grass or snow the colour of what hangs
+ * over its edge, of all else the number of a block of that kind. The corners are sorted by chunk, so land where the game draws itself is left out without making the piece anew.
  */
 final class LandVertices {
     static final int BYTES = 16;
@@ -16,6 +16,8 @@ final class LandVertices {
     private static final int[] SIDES = {1, 2, 3, 4, 5, 0};
     /** What holds water up at its sides. */
     private static final int FLOOR = 0x8C8260;
+    /** {@link LandPaint#SNOW} in 5, 6 and 5 bits. */
+    private static final int SNOWY = (LandPaint.SNOW >> 19 & 31) << 11 | (LandPaint.SNOW >> 10 & 63) << 5 | LandPaint.SNOW >> 3 & 31;
 
     /**
      * Corners in the game's native memory; whoever takes them frees them. {@code starts[i]} to {@code starts[i + 1]}: the corners of chunk i.
@@ -45,12 +47,13 @@ final class LandVertices {
     /**
      * @param skyLow the light of the sky is in the lower four bits, the light of blocks above: the two versions differ
      * @param blocks the number of a block state for each kind: packs know water and leaves by it
+     * @param pictures see {@code LandBridge.Painter}
      */
-    static Both make(LandMesher.Mesh m, boolean skyLow, int sky, int[] blocks) {
-        return new Both(part(m, false, skyLow, sky, blocks), part(m, true, skyLow, sky, blocks));
+    static Both make(LandMesher.Mesh m, boolean skyLow, int sky, int[] blocks, boolean pictures) {
+        return new Both(part(m, false, skyLow, sky, blocks, pictures), part(m, true, skyLow, sky, blocks, pictures));
     }
 
-    private static Part part(LandMesher.Mesh m, boolean water, boolean skyLow, int sky, int[] blocks) {
+    private static Part part(LandMesher.Mesh m, boolean water, boolean skyLow, int sky, int[] blocks, boolean pictures) {
         int level = LandKey.level(m.key()), side = chunks(level), shift = 4 - level;
         int all = m.starts()[LandMesher.BORDERS];
         int[] starts = new int[side * side + 1];
@@ -71,14 +74,14 @@ final class LandVertices {
             if (!takes(m, i, water)) continue;
             int at = next[cell(m, i, side, shift)];
             next[cell(m, i, side, shift)] = at + 4;
-            quad(to, at * BYTES, m.slots()[i * 2], m.slots()[i * 2 + 1], m.kinds()[i], level, water, skyLow, sky, blocks);
+            quad(to, at * BYTES, m.slots()[i * 2], m.slots()[i * 2 + 1], m.kinds()[i], level, water, skyLow, sky, blocks, pictures);
             if (!shallow(m, i, water)) continue;
             // The floor beside it may lie deeper: ground hangs down from all four sides of this one.
             next[cell(m, i, side, shift)] = at + 20;
             int a = m.slots()[i * 2], b = m.slots()[i * 2 + 1], x = a & 31, z = a >>> 5 & 31, w = a >>> 10 & 31, l = a >>> 15 & 31, rest = a & (15 << 23 | 15 << 27) | LandMesher.BELOW << 20;
             for (int s = 0; s < 4; s++) {
                 int place = (s == 3 ? x + w : x) | (s == 1 ? z + l : z) << 5 | (s < 2 ? w : l) << 10 | s << 15;
-                quad(to, (at + 4 + 4 * s) * BYTES, place | rest, b & (4095 << 16 | 7 << 29) | LandMesher.DEEP, LandKind.WATER, level, false, skyLow, sky, blocks);
+                quad(to, (at + 4 + 4 * s) * BYTES, place | rest, b & (4095 << 16 | 7 << 29) | LandMesher.DEEP, LandKind.WATER, level, false, skyLow, sky, blocks, pictures);
             }
         }
         if (edges != null) {
@@ -87,7 +90,7 @@ final class LandVertices {
                 if (i % LandMesher.PAGE == 0) continue;
                 int c = s * cells + cell(m, i, side, shift), at = next[c];
                 next[c] = at + 4;
-                quad(to, at * BYTES, m.slots()[i * 2], m.slots()[i * 2 + 1], m.kinds()[i], level, false, skyLow, sky, blocks);
+                quad(to, at * BYTES, m.slots()[i * 2], m.slots()[i * 2 + 1], m.kinds()[i], level, false, skyLow, sky, blocks, pictures);
             }
         }
         return new Part(to, count, starts, edges);
@@ -112,7 +115,7 @@ final class LandVertices {
         return ((a >>> 5 & 31) >> shift) * side + ((a & 31) >> shift);
     }
 
-    private static void quad(ByteBuffer to, int at, int a, int b, int kind, int level, boolean water, boolean skyLow, int sky, int[] blocks) {
+    private static void quad(ByteBuffer to, int at, int a, int b, int kind, int level, boolean water, boolean skyLow, int sky, int[] blocks, boolean pictures) {
         int x = a & 31, z = a >>> 5 & 31, w = (a >>> 10 & 31) + 1, l = a >>> 15 & 31, side = a >>> 20 & 7, lamp = a >>> 23 & 15, top = LandMesher.top(b) + 2048, c = b & 0xFFFF;
         boolean down = side == 0 && (b >>> 28 & 1) != 0, trunk = side == LandMesher.TRUNK;
         if (side == LandMesher.SURFACE) side = 0;
@@ -126,6 +129,9 @@ final class LandVertices {
             w = 1;
             side = (b >>> 28 & 3) + 1;
         }
+        boolean bare = kind == LandKind.WATER || side == LandMesher.BELOW;
+        // Ground that looks otherwise below its edge: then the second colour goes along.
+        boolean layers = pictures && side != 0 && !bare && !trunk && (LandSkin.grown(skin) || skin == LandSkin.SNOW_EARTH);
         int red = (c >> 11 & 31) * 255 / 31, green = (c >> 5 & 63) * 255 / 63, blue = (c & 31) * 255 / 31, alpha = 255;
         if (side == LandMesher.BELOW) {
             // The ground of the real chunk beside it, from the floor of this water on: above it one looks on into the water.
@@ -161,7 +167,8 @@ final class LandVertices {
             green = rgb >> 8 & 255;
             blue = rgb & 255;
         }
-        int light = skyLow ? lamp << 4 | sky : sky << 4 | lamp;
+        int picture = bare ? LandSkin.PLAIN : trunk ? LandSkin.BARK + skin : skin;
+        int light = (skyLow ? lamp << 4 | sky : sky << 4 | lamp) | (pictures ? picture << 8 : 0), rim = skin == LandSkin.SNOW_EARTH ? SNOWY : c;
         // Packed ice has more red, and so it stays apart from ice on water (LandPaint.onWater).
         boolean frozen = !trunk && !down && skin == LandSkin.ICE && kind == LandKind.STONE && (c >> 11 & 31) < 16;
         boolean leaves = !trunk && !down && kind != LandKind.SAND && kind != LandKind.WATER && LandSkin.leaves(skin) && !(side == 0 && LandSkin.capped(skin));
@@ -188,7 +195,7 @@ final class LandVertices {
             to.putShort(at, (short) ((x << level) + inX + (px - x) * thick)).putShort(at + 2, (short) py).putShort(at + 4, (short) ((z << level) + inZ + (pz - z) * thick)).putShort(at + 6, (short) light);
             double shade = leaves ? LandSkin.leaf(side == 0, v == 1, drop, x, z, top) : 1;
             to.put(at + 8, (byte) Math.min(255, red * shade)).put(at + 9, (byte) Math.min(255, green * shade)).put(at + 10, (byte) Math.min(255, blue * shade)).put(at + 11, (byte) alpha);
-            to.put(at + 12, (byte) kind).put(at + 13, (byte) SIDES[down ? 5 : side]).putShort(at + 14, (short) blocks[frozen ? LandKind.ICE : kind]);
+            to.put(at + 12, (byte) kind).put(at + 13, (byte) SIDES[down ? 5 : side]).putShort(at + 14, (short) (layers ? rim : blocks[frozen ? LandKind.ICE : kind]));
         }
     }
 }
