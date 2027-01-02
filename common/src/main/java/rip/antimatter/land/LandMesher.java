@@ -15,8 +15,8 @@ import java.util.Arrays;
  * far it is from there to the next step up ({@link #run}). A higher wall is several rectangles.
  * <p>Three sides are special. 5 is the surface of water: the colour is the biome's, bits 27 to 30 of the first number say how deep it is
  * (as far as light goes) and bits 29 to 31 of the second what lies under it. 6 is the ground below the surface where real chunks may
- * stand beside it, seen through their water: bits 15 and 16 say which way it looks, the lowest eight bits of the second how far down it goes, and bits 8 to 11 how deep the
- * water is around there ({@link #calm}).
+ * stand beside it, seen through their water: bits 15 and 16 say which way it looks, the lowest eight bits of the second how far down it goes, and
+ * what the water around there is like is said in {@link #below}.
  * 7 is a side of a trunk, one or two blocks wide however wide the column is: bits 10 and 11 say where in the column it stands, 12 and 13 the same for z, bit 14 that it is
  * two blocks wide, bits 28 and 29 of the second number which way it looks. How far down it goes is said as for a wall, and bits 27 to 29 of the first number which tree it is.
  * <p>The first place of every page of 64 holds the piece's own place in the world instead of a
@@ -46,7 +46,6 @@ public final class LandMesher {
     private static final int NO_FOOT = Integer.MIN_VALUE;
     private boolean feet;
     private final boolean[] edgeWet = new boolean[N];
-    private final int[] votes = new int[8];
     private int[] out = new int[4096];
     private byte[] kinds = new byte[2048];
     private int count, first, second;
@@ -723,39 +722,68 @@ public final class LandMesher {
         }
     }
 
+    /** Points along an edge where the water around is measured, and for how many columns to both sides. Between two of them it goes over evenly. */
+    private static final int SPAN = 8, POINTS = N / SPAN + 1;
+    private final float[] around = new float[POINTS * 10];
+    private final float[] shares = new float[8];
+
     /**
      * Whoever looks through the water at a wall would see the ground far behind it. With the light and the ground of its own column each, a wall is a row of light and
-     * dark bars from the ground up to the surface. So it takes both from the water around it, which is the same on both sides of a corner.
+     * dark bars from the ground up to the surface. So it takes both from the water around it, and they change so slowly along the edge that no step is seen: how deep the
+     * water is in quarters of a block, and of two kinds of ground how much there is of the second. The two columns at the end of a piece are in the next one as well,
+     * so the edge goes on there with the same.
      */
     private void calm(long[] c, int side, int line, int level) {
-        int reach = Math.max(1, 6 >> level), step = level == 0 ? 2 : 1;
-        for (int i = 0; i < N; i++) {
-            if (edgeLook[i] >= 0) continue;
-            int x = (side <= 2 ? i : line) + 1, z = (side <= 2 ? line : i) + 1, sum = 0, all = 0, most = 0, bed = 0;
-            Arrays.fill(votes, 0);
-            for (int dz = -reach; dz <= reach; dz += step) {
-                if (z + dz < 0 || z + dz >= RIM) continue;
-                for (int dx = -reach; dx <= reach; dx += step) {
-                    if (x + dx < 0 || x + dx >= RIM) continue;
-                    long v = c[(z + dz) * RIM + x + dx];
+        int reach = Math.max(1, 6 >> level), edge = side == 1 || side == 3 ? line : line + 1;
+        boolean alongX = side <= 2, any = false;
+        for (int i = 0; i < N && !any; i++) any = edgeLook[i] < 0;
+        if (!any) return;
+        Arrays.fill(around, 0);
+        for (int p = 0; p < POINTS; p++) {
+            int from = p == 0 ? -1 : p == POINTS - 1 ? N - 1 : p * SPAN - SPAN + 1, to = p == 0 ? 0 : p == POINTS - 1 ? N : p * SPAN + SPAN - 2, at = p * 10;
+            for (int b = Math.max(-1, edge - reach); b < Math.min(N + 1, edge + reach); b++) {
+                for (int a = from; a <= to; a++) {
+                    long v = c[alongX ? (b + 1) * RIM + a + 1 : (a + 1) * RIM + b + 1];
                     if (LandColumn.kind(v) != LandColumn.WATER) continue;
-                    int weight = (reach + 1 - Math.abs(dx)) * (reach + 1 - Math.abs(dz));
-                    sum += weight * Math.clamp(LandColumn.top(v) - LandColumn.ground(v), 1, DEEP);
-                    all += weight;
-                    votes[LandColumn.bed(v)] += weight;
+                    float weight = (reach + 1 - Math.abs(b + .5f - edge)) * (SPAN - Math.abs(a + .5f - p * SPAN));
+                    around[at + 8] += weight;
+                    around[at + 9] += weight * Math.clamp(LandColumn.top(v) - LandColumn.ground(v), 1, DEEP);
+                    around[at + LandColumn.bed(v)] += weight;
                 }
             }
-            boolean water = LandColumn.kind(c[z * RIM + x]) == LandColumn.WATER;
-            int deep = all == 0 ? edgeLook[i] & 15 : (sum + all / 2) / all;
-            for (int b = 0; b < votes.length; b++) if (votes[b] > most) most = votes[bed = b];
-            // land that stands in the water: its own ground, lit half way down
-            edgeLook[i] = water ? edgeLook[i] & ~(7 << 4) | bed << 4 | deep << 8 : edgeLook[i] | (all == 0 ? deep : deep / 2 + 1) << 8;
+            float all = around[at + 8];
+            if (all > 0) for (int k = 0; k < 10; k++) around[at + k] /= all; // what is at 8 is now 1, and 0 where there is no water
+        }
+        for (int i = 0; i < N; i++) {
+            if (edgeLook[i] >= 0) continue;
+            int low = i / SPAN * 10, high = low + 10;
+            float far = (i % SPAN + .5f) / SPAN, near = (1 - far) * around[low + 8];
+            far *= around[high + 8];
+            float all = near + far;
+            boolean water = LandColumn.kind(c[alongX ? (line + 1) * RIM + i + 1 : (i + 1) * RIM + line + 1]) == LandColumn.WATER;
+            float deep = all == 0 ? edgeLook[i] & 15 : (near * around[low + 9] + far * around[high + 9]) / all;
+            if (!water) { // land that stands in the water: its own ground, lit half way down
+                edgeLook[i] |= Math.round((all == 0 ? deep : deep / 2 + 1) * 4) << 8;
+                continue;
+            }
+            int most = 0, next = 0;
+            for (int b = 0; b < 8; b++) shares[b] = all == 0 ? 0 : (near * around[low + b] + far * around[high + b]) / all;
+            for (int b = 1; b < 8; b++) if (shares[b] > shares[most]) most = b;
+            for (int b = 0; b < 8; b++) if (b != most && (next == most || shares[b] > shares[next])) next = b;
+            if (all == 0) most = next = edgeLook[i] >> 4 & 7;
+            int second = shares[most] <= 0 ? 0 : Math.round(14 * shares[next] / (shares[most] + shares[next]));
+            edgeLook[i] = edgeLook[i] & ~(7 << 4) | most << 4 | Math.round(deep * 4) << 8 | second << 20 | (second == 0 ? 0 : next << 24);
         }
     }
 
-    /** Ground below the surface of water: how deep the water is there and what lies under it. {@code kind}: water, or land that stands beside water. */
+    /**
+     * Ground below the surface of water. Bits 8 to 13 of the second number: how deep the water is around there, in quarters of a block. Bits 29 to 31 what lies under it, and
+     * bits 17 to 19 of the first number what else does, of which there are so many fourteenths: bits 14, 15 and 28 of the second. {@code kind}: water, or land that stands beside water.
+     */
     private void below(int place, int look, int side, int top, int drop, int kind) {
-        add(place | (look >> 16 & 15) << 23 | side - 1 << 15 | BELOW << 20 | (look & 15) << 27, Math.min(255, drop) | (look >> 8 & 15) << 8 | upper(top) | (look >> 4 & 7) << 29, kind);
+        int second = look >> 20 & 7;
+        add(place | (look >> 16 & 15) << 23 | side - 1 << 15 | (look >> 24 & 7) << 17 | BELOW << 20 | (look & 15) << 27,
+                Math.min(255, drop) | (look >> 8 & 63) << 8 | (second & 3) << 14 | upper(top) | second >> 2 << 28 | (look >> 4 & 7) << 29, kind);
     }
 
     /** The light of the sky loses one of its fifteen steps in every block of water. Deep water in fewer steps, so more columns share a rectangle. */

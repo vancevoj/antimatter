@@ -105,6 +105,7 @@
     "snappy.ToastInstanceMixin",
     "capes.CapeLayerMixin",
     "zoom.FovZoomMixin",
+    "zoom.HandZoomMixin",
     "zoom.KeyMappingZoomAccess",
     "zoom.KeyMappingZoomMixin",
     "zoom.MouseHandlerZoomMixin",
