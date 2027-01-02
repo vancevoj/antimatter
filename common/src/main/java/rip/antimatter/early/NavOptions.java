@@ -512,8 +512,7 @@ final class NavOptions {
                 new UnitSlide("damageTiltStrength", "options.damageTiltStrength", "1.0", PERCENT_OR_OFF),
                 fromVideo.apply("glintSpeed"), fromVideo.apply("glintStrength"), bool("hideLightningFlashes", "options.hideLightningFlashes", false),
                 bool("darkMojangStudiosBackground", "options.darkMojangStudiosBackgroundColor", false),
-                new UnitSlide("panoramaScrollSpeed", "options.accessibility.panorama_speed", "1.0", PERCENT),
-                bool("hideSplashTexts", "options.hideSplashTexts", false), bool("narratorHotkey", "options.accessibility.narrator_hotkey", true));
+                new UnitSlide("panoramaScrollSpeed", "options.accessibility.panorama_speed", "1.0", PERCENT));
     }
 
     static final String[] PARTS = {"cape", "jacket", "left_sleeve", "right_sleeve", "left_pants_leg", "right_pants_leg", "hat"};

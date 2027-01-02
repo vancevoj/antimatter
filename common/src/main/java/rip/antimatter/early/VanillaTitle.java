@@ -79,6 +79,11 @@ final class VanillaTitle {
         if (!next.isEmpty()) {
             next.putIfAbsent("options.accessibility", next.getOrDefault("options.accessibility.title", "Accessibility Settings..."));
             next.putIfAbsent("options.accessibility.menu_background_blurriness", "Menu Background Blur");
+            next.putIfAbsent("options.chat", next.getOrDefault("options.chat.title", "Chat Settings..."));
+            next.putIfAbsent("options.language.title", next.getOrDefault("options.language", "Language..."));
+            next.putIfAbsent("options.languageAccuracyWarning", "(" + next.getOrDefault("options.languageWarning", "Language translations may not be 100% accurate").replace("%%", "%") + ")");
+            next.putIfAbsent("options.font", next.getOrDefault("options.forceUnicodeFont", "Force Unicode Font"));
+            next.putIfAbsent("selectWorld.commands", next.getOrDefault("selectWorld.cheats", "Cheats"));
             words = next;
             langVersion++;
         }

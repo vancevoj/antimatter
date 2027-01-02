@@ -1,10 +1,16 @@
+join.sectionBuffers	true	Section buffers on demand
+boot.gridUnion	true	Faster block shape loading
 ui.snappy	true	Instant menus
 ui.instantKeys	true	Shortcut response
 join.prefetch	false	Preload world classes
+terrain.wholeView	true	No missing ground after a teleport
 ui.shotWork	true	Screenshots without a pause
+ui.prewarm	true	Prepare menus during world load
 hud	true	In-game overlay support
 probe	true	Frame and GPU timing
 probe.forensics	true	Stall reports
+quit.unload	true	Unstick chunk saves
+quit.guard	true	Quit protection
 msf.clock	true	Motion timing
 mouse.resample	true	Mouse resampling
 pacing.metronome	true	Frame pacing
@@ -22,37 +28,53 @@ chunks.uploadBudget	true	Spread uploads across frames
 threads.distant	false	Limit Distant Horizons workers
 threads.distantPacing	false	Adaptive Distant Horizons pacing
 threads.hygiene	true	Background thread priority
-threads.limitWorkers	false	Limit background workers
 boot.probe	true	Loading statistics
+boot.split	true	Background loading
 join.fastExit	true	Shorter terrain loading screen
 join.firstView	true	First view
-join.sectionBuffers	true	Section buffers on demand
+check.dataLoads	true	Data loading checks
 join.strongholdRings	true	Background stronghold search
+join.keyPair	true	Early server key generation
 join.biomeTree	true	Build the biome index faster
 world.templateCache	true	World template cache
+boot.modelKeys	true	Reuse model lookups
+boot.modelPredicates	true	Reuse model rules
+boot.parallel	true	Parallel startup
+boot.mixinFast	true	Faster mixin loading
+boot.mixinFixed	true	Consistent mixin IDs
+gc.g1Room	rip.antimatter.early.G1Room.DEFAULT_ON	Heap headroom for G1
 boot.prefetch	true	Class preloading
+boot.fontPrep	true	Font loading
 boot.stitchFast	true	Texture atlas stitching
 boot.shapeMemo	true	Reuse shape calculations
+boot.modOrder	true	Early mod order
+boot.setupLock	true	Mod setup protection
 boot.classcache	false	Class cache
 render.modelFast	true	Model drawing
 render.entityCull	true	Entity culling
 render.animTex	true	Animated textures
 tick.ambientBiomes	true	Ambient biome effects
+render.quadFast	true	Quad drawing
 render.crowd	false	Entity drawing on several cores
 render.itemLists	true	Whole item drawing
-render.quadFast	true	Quad drawing
+terrain.sectionPick	true	Fast view check
 render.particleFast	true	Particle drawing
 drc.latch	false	Late camera sampling
 drc.points	false	Camera updates between frames
 boot.needTime	true	Loading time estimates
-sim.registryLookups	false	Reuse registry lookups
+boot.joinOverlap	true	Start joining during loading
 sim.chunkAccess	true	Chunk access
 sim.entityFluid	true	Entity fluid checks
+sim.hopper	true	Hopper lookups
 sim.brain	true	Mob behavior
 boot.fade	true	Short loading fade
 mem.probe	true	Memory statistics
 mem.jij	true	Nested library storage
+mem.ids	true	Shared identifiers
 mem.shapes	true	Share block shapes
+mem.dfu	true	Cache structure upgrades
+mem.templates	true	Shared template positions
+mem.states	true	Block and fluid states
 mem.models	true	Shared model data
 mem.multipart	true	Multipart model sharing
 terrain.regions	true	Terrain renderer
@@ -60,16 +82,9 @@ shaders.programCache	true	Shader program cache
 terrain.surface	true	Distant terrain reuse
 terrain.longerReuse	false	Extended terrain reuse
 terrain.directSolids	false	Direct solid terrain draws
+threads.limitWorkers	false	Limit background workers
 terrain.compact	true	Compact terrain vertices
 terrain.indirect	false	Indirect terrain draws
-terrain.pageDraws	true	Batched terrain pages
-terrain.faceSkip	true	Skip hidden faces
-terrain.mergeFaces	false	Merge block faces
-terrain.distantLand	false	Distant land
-cosmetics.tabStar	false	Player List Star
-cosmetics.capePhysics	true	Cape Physics
-terrain.compactGeo	true	Compact terrain indices
-terrain.flightSlabs	true	Stable terrain storage
 terrain.faceBands	false	Cull angled faces
 terrain.deviceTerrain	false	GPU visibility reset
 syncTrim	false	Reduce GPU waits
@@ -77,12 +92,17 @@ frame.sync	true	Single frame fence
 frame.pollWide	true	Single input poll
 render.sameBytes	true	Keep identical vertex data
 render.skyTable	true	Sky colour table
-animTex.menu	false	Defer menu animations
 shaders.dhLighting	true	DH sky and lighting
 shaders.dhBlend	true	DH fog transition
 shaders.packInputs	true	Skip unused shader inputs
 shaders.packMipmaps	true	Reuse shader mipmaps
+terrain.flightSlabs	true	Stable terrain storage
+terrain.mergeFaces	false	Merge block faces
+terrain.compactGeo	true	Compact terrain indices
+animTex.menu	false	Defer menu animations
 terrain.earlyDepth	false	Draw nearby solids first
+terrain.pageDraws	true	Batched terrain pages
+terrain.faceSkip	true	Skip hidden faces
 terrain.mergeBlended	false	Group transparent surfaces
 terrain.resortSkip	true	Reuse sorted geometry
 terrain.builders	false	Terrain builders
@@ -100,16 +120,23 @@ light.engine.sky	true	Sky light
 light.engine.remesh	true	Light-based mesh updates
 light.engine.client	true	Background lighting
 light.snapshots	true	Lighting updates
-sim.stats	true	Singleplayer tick statistics
+frame.blurCache	true	Cached menu blur
+sim.stats	true	Server tick statistics
 sim.entityQuery	true	Entity lookups
+sim.registryLookups	false	Reuse registry lookups
 sim.sectionIndex	true	Index entity searches
 sim.beDispatch	true	Block entity ticks
 sim.collide	true	Collision checks
 sim.fluidSpread	true	Water and lava at rest
+boot.instantFancy	rip.antimatter.early.FancyTitle.DEFAULT_ON	Early custom title screens
+boot.instantHome	rip.antimatter.early.Instant.DEFAULT_ON	Instant title screen
+boot.instantNav	rip.antimatter.early.Instant.NAV_DEFAULT_ON	Early menu navigation
+boot.atlasCache	false	Texture atlas cache
+mem.lazyModels	true	Load models on demand
 sim.chunkTick	true	Chunk ticking
-chunks.paletteReads	true	Block and biome lookups
-chunks.clientIndex	true	Chunk lookups
+worldgen.parallelSteps	false	Parallel world generation
 chunks.packFast	true	Chunk saving
+chunks.pace	true	Arriving chunks in steps
 chunks.regionCopies	true	Reuse section snapshots
 worldgen.densityReuse	false	Reuse terrain points
 worldgen.lean	true	World generation allocations
@@ -122,65 +149,65 @@ render.sortRadix	true	Geometry sorting
 text.layout	true	Text layout
 render.weatherCache	true	Weather cache
 render.skyColor	true	Sky and fog colors
-terrain.sectionPick	true	Fast view check
-terrain.wholeView	true	No missing ground after a teleport
 render.sectionLists	true	Visible chunk lists
 frame.windowClear	true	Window clearing
 frame.lessGarbage	true	Reduce frame allocations
 gui.vignetteSkip	true	Vignette drawing
 chunks.layerBits	true	Layer lookups
+gl.fullContext	false	Full OpenGL context
 render.clouds	true	Cloud culling
-worldgen.parallelFeatures	true	Parallel terrain features
-worldgen.moreAtOnce	true	More new chunks at once
 terrain.packDepth	true	Land depth first with shaders
+worldgen.moreAtOnce	true	More new chunks at once
+worldgen.parallelFeatures	true	Parallel terrain features
 terrain.sortSkip	true	Smarter sorting
 chunks.buildOrder	false	Visible chunk priority
 terrain.stagedUploads	false	Staged terrain uploads
+terrain.oled	false	Predictive terrain loading
 render.mapAtlas	true	Map atlas
 gui.spriteBatch	true	Batch HUD sprites
 render.core	true	Rendering state cache
+terrain.distantLand	false	Distant land
+cosmetics.capePhysics	true	Cape Physics
+ui.loadingFade	false	Loading Screen Fade
+cosmetics.tabStar	false	Player List Star
 terrain.leafCull	true	Leaf culling
 terrain.indoor	false	Skip distant terrain indoors
 oled.sky	true	Sky and weather visibility
 oled.particles	true	Particle visibility
 oled.entities	true	Entity work visibility
-boot.gridUnion	true	Faster block shape loading
-boot.shapeOnce	true	Shared support shapes
-probe.stallThresholdMs	-	Stall threshold (ms)
-threads.workerNice	-	Worker priority offset
-mouse.mode	-	Mouse resampling mode
-frame.blurCache	true	Cached menu blur
-gl.fullContext	false	Full OpenGL context
-boot.instantHome	true	Instant title screen
-boot.instantNav	true	Early menu navigation
-mem.ids	true	Shared identifiers
-mem.templates	true	Shared template positions
-mem.states	true	Block and fluid states
-mem.dfu	true	Cache structure upgrades
-join.keyPair	true	Early server key generation
-boot.fontPrep	true	Font loading
 boot.resolveOnce	true	Reuse model resolution
-quit.unload	true	Unstick chunk saves
-boot.atlasCache	false	Texture atlas cache
-check.dataLoads	true	Data loading checks
-ui.prewarm	true	Prepare menus during world load
-quit.guard	true	Quit protection
-gc.g1Room	false	Heap headroom for G1
-terrain.oled	false	Predictive terrain loading
-worldgen.parallelSteps	false	Parallel world generation
-sim.recipes	true	Recipe lookups
-sim.hopper	true	Hopper lookups
-chunks.pace	true	Arriving chunks in steps
-boot.modelPredicates	true	Reuse model rules
-mem.lazyModels	true	Load models on demand
-boot.modelKeys	true	Reuse model lookups
-boot.instantFancy	true	Early custom title screens
-boot.setupLock	true	Mod setup protection
-boot.split	true	Background loading
-boot.joinOverlap	true	Start joining during loading
 events.compiled	true	Event listeners
 events.route	true	Event routing
-boot.parallel	true	Parallel startup
-boot.modOrder	true	Early mod order
-boot.mixinFast	true	Faster mixin loading
-boot.mixinFixed	true	Consistent mixin IDs
+boot.shapeOnce	true	Shared support shapes
+sim.recipes	true	Recipe lookups
+pacing.framesInFlight	-	Maximum queued frames
+mouse.mode	-	Mouse resampling mode
+boot.lateThreads	-	Background loading threads
+boot.splitLater	-	Background resource reloads
+boot.frameBudgetMs	-	Loading budget (ms)
+boot.joinBudgetMs	-	Join budget (ms)
+probe.stallThresholdMs	-	Stall threshold (ms)
+probe.stallStepAside	-	GPU stall recovery
+replay.verifyMs	-	Block entity checks (ms)
+replay.captureBudget	-	Capture budget per frame
+replay.anyOpaque	-	Include other opaque layers
+gui.atlasMB	-	Icon atlas size (MB)
+chunks.uploadSpreadFrames	-	Upload spread (frames)
+chunks.uploadFramePercent	-	Upload budget (%)
+threads.workerNice	-	Worker priority offset
+framegen.method	-	Frame generation method
+framegen.refreshHz	-	Frame generation refresh (Hz)
+framegen.present	-	Frame presentation
+framegen.path	-	Frame generation shader
+terrain.mesherVerify	-	Mesh check interval
+terrain.mesherVerifyFirst	-	Initial mesh checks
+drc.targetHz	-	Camera target (Hz)
+drc.pointsWhen	-	Camera update rule
+drc.maxTurn10	-	Maximum turn (0.1 degrees)
+mem.lazyPrebake	-	Background model baking
+terrain.oledIdleSeconds	-	Terrain expiry (seconds)
+terrain.oledBudgetMB	-	Terrain memory (MB)
+terrain.oledMarginDeg	-	Terrain margin (degrees)
+chunks.paletteReads	true	Block and biome lookups
+chunks.clientIndex	true	Chunk lookups
+render.antiAlias	false	Anti-Aliasing

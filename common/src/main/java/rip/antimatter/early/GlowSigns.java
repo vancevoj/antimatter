@@ -207,7 +207,7 @@ public final class GlowSigns {
                 "#o.ooooo.o#",
                 "#o.......o#",
                 "###########");
-        sign("moon", "options.inactivityFpsLimit antimatter.options.shadowQuality shaders.shadowQuality",
+        sign("moon", "options.inactivityFpsLimit antimatter.options.shadowQuality shaders.shadowQuality shaders.shadowReuse",
                 "...####....",
                 "..###......",
                 ".###.....#.",
