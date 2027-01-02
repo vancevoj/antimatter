@@ -1,6 +1,7 @@
 package rip.antimatter.land;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import rip.antimatter.core.Log;
 import rip.antimatter.gpu.CommandEncoder;
 import rip.antimatter.gpu.Gpu;
 import rip.antimatter.gpu.GpuBuffer;
@@ -8,6 +9,7 @@ import rip.antimatter.gpu.GpuDevice;
 import rip.antimatter.gpu.GpuFormat;
 import rip.antimatter.gpu.GpuTexture;
 import rip.antimatter.gpu.MultiDraw;
+import rip.antimatter.gpu.OcclusionQuery;
 import rip.antimatter.gpu.Pipeline;
 import rip.antimatter.gpu.PipelineDesc;
 import rip.antimatter.gpu.RenderPass;
@@ -48,6 +50,14 @@ public final class LandDraw {
     private int gameColor;
     private MultiDraw draws;
     private int cutVersion = -1;
+    /** The corners get their numbers from a buffer, see {@link CornerTest}. */
+    private static boolean numbered;
+    /** Until something of the land was in the picture once: how much of it the last draw has covered, and how often it was nothing in the open. */
+    private static boolean seen;
+    private OcclusionQuery query;
+    private boolean asked;
+    private int nothing;
+    private static final int PATIENCE = 300;
     private ByteBuffer scratch = MemoryUtil.memAlloc(4096);
     private final Matrix4f p = new Matrix4f();
     private static final ResourceLocation WATER = ResourceLocation.withDefaultNamespace("block/water_still");
@@ -101,10 +111,41 @@ public final class LandDraw {
     record Fog(float r, float g, float b, float start, float end) {
     }
 
+    /** Nobody has seen anything of the land yet. */
+    static boolean unseen() {
+        return !seen;
+    }
+
+    /** Land was drawn into the picture; was anything of it there? {@code open}: the view goes over the land, so something has to be. */
+    private void look(GpuDevice d, boolean open) {
+        if (!asked) return;
+        long n = query.poll();
+        if (n < 0) return;
+        asked = false;
+        if (n > 0) seen = true;
+        else if (open && ++nothing == PATIENCE) {
+            nothing = 0;
+            if (numbered) {
+                seen = true;
+                Log.warn("Distant land: " + draws.size() + " pieces are drawn and nothing of them is in the picture, also with corner numbers from a buffer. " + d.caps().renderer + ", " + d.caps().version);
+            } else {
+                Log.warn("Distant land: " + draws.size() + " pieces are drawn and nothing of them is in the picture. Their corners get numbers from a buffer now. " + d.caps().renderer + ", " + d.caps().version);
+                numbered = true;
+                close(land, depth, alone);
+                land = null;
+            }
+        }
+        if (seen) {
+            close(query);
+            query = null;
+        }
+    }
+
     /** Into the game's picture, behind everything that is in it. */
-    void draw(Land.LandFrame f, Matrix4fc turn, Matrix4fc game, double x, double y, double z, double perBlock, Fog fog) {
+    void draw(Land.LandFrame f, Matrix4fc turn, Matrix4fc game, double x, double y, double z, double perBlock, Fog fog, boolean open) {
         GpuDevice d = Gpu.device();
         CommandEncoder e = d.encoder();
+        look(d, open);
         make(d);
         var game0 = Minecraft.getInstance().getMainRenderTarget();
         RenderTarget main = d.vanillaTarget(game0);
@@ -114,7 +155,16 @@ public final class LandDraw {
         pass.setPipeline(land);
         bind(d, pass);
         pass.setTexture(6, d.guest().borrowTexture2D(game0.getDepthTextureId(), GpuFormat.DEPTH_VANILLA, main.width(), main.height()), RenderPass.Sampler.NEAREST_CLAMP);
-        pass.multiDrawIndexed(draws);
+        boolean ask = !seen && !asked && draws.size() >= 8;
+        if (ask) {
+            if (query == null) query = d.createOcclusionQuery();
+            pass.beginQuery(query);
+        }
+        if (numbered || !CornerTest.LAB.equals("blind")) pass.multiDrawIndexed(draws);
+        if (ask) {
+            pass.endQuery();
+            asked = true;
+        }
         if (f.twice()) pass.multiDrawIndexed(draws);
         pass.end();
         pass = e.beginPass(main);
@@ -209,6 +259,14 @@ public final class LandDraw {
 
     private void make(GpuDevice d) {
         if (land != null) return;
+        if (view == null) buffers(d);
+        if (!numbered) numbered = !CornerTest.passes(d, corners);
+        depth = d.createPipeline(PipelineDesc.of("distant land depth", "land_depth").uniformBuffer("LandSpans").sampler("LandDepth").colorMask(0).depth(PipelineDesc.CompareOp.LESS, true).numbered(numbered));
+        alone = d.createPipeline(described("distant land alone", "land"));
+        land = d.createPipeline(described("distant land", "land_behind").sampler("GameDepth"));
+    }
+
+    private void buffers(GpuDevice d) {
         view = d.createBuffer("land view", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, VIEW);
         projection = d.createBuffer("land projection", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, 64);
         cut = d.createBuffer("land cut", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, LandMask.BYTES);
@@ -217,14 +275,11 @@ public final class LandDraw {
         corners = d.createBuffer("land corners", GpuBuffer.USAGE_INDEX | GpuBuffer.USAGE_COPY_DST, i);
         MemoryUtil.memFree(i);
         draws = new MultiDraw(2048);
-        depth = d.createPipeline(PipelineDesc.of("distant land depth", "land_depth").uniformBuffer("LandSpans").sampler("LandDepth").colorMask(0).depth(PipelineDesc.CompareOp.LESS, true));
-        alone = d.createPipeline(described("distant land alone", "land"));
-        land = d.createPipeline(described("distant land", "land_behind").sampler("GameDepth"));
     }
 
     private static PipelineDesc described(String name, String fragment) {
         return PipelineDesc.of(name, "land", fragment).uniformBuffer("Projection").uniformBuffer("LandView").uniformBuffer("LandCut").texelBuffer("LandSlots").sampler("LandLight").sampler("LandBlocks")
-                .cull(true).depth(PipelineDesc.CompareOp.LESS_EQUAL, true);
+                .cull(true).depth(PipelineDesc.CompareOp.LESS_EQUAL, true).numbered(numbered);
     }
 
     /** Two triangles for every rectangle. The same numbers serve every draw. */
@@ -245,7 +300,7 @@ public final class LandDraw {
     }
 
     void close() {
-        close(slots, corners, view, projection, cut, spans, own, ownDepth, picture, pictureColor, pictureDepth, draws);
+        close(slots, corners, view, projection, cut, spans, own, ownDepth, picture, pictureColor, pictureDepth, draws, land, depth, alone, query);
         MemoryUtil.memFree(scratch);
     }
 

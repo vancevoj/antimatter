@@ -84,7 +84,7 @@ final class GlPipeline implements Pipeline {
             slotSampler[i] = d.uniforms().get(i).textureUnit();
             slotUnit[i] = slotSampler[i] ? units++ : blocks++;
         }
-        String key = d.vertexShader + "|" + d.fragmentShader + "|" + d.uniforms();
+        String key = d.vertexShader + "|" + d.fragmentShader + "|" + d.uniforms() + (d.numbered() ? "|numbered" : "");
         Shared s = PROGRAMS.get(key);
         if (s == null) {
             s = new Shared(key, link(d, glsl330));
@@ -142,11 +142,35 @@ final class GlPipeline implements Pipeline {
         }
     }
 
+    /** The same shader with its corner numbers from a buffer, and the first number of the draw beside it. */
+    static String numbered(String vertex) {
+        int line = vertex.indexOf('\n', vertex.indexOf("#version")) + 1;
+        return vertex.substring(0, line) + "in uint am_number;\nin int am_first;\n" + vertex.substring(line).replaceAll("\\bgl_VertexID\\b", "(am_first + int(am_number))");
+    }
+
+    private static int numbers;
+
+    /** The vertex array of a numbered pipeline, bound by the caller: 0, 1, 2 and on, as many as an index of two bytes can name. */
+    void number() {
+        if (numbers == 0) {
+            java.nio.ByteBuffer b = org.lwjgl.system.MemoryUtil.memAlloc(65536 * 4);
+            for (int i = 0; i < 65536; i++) b.putInt(i * 4, i);
+            numbers = org.lwjgl.opengl.GL15C.glGenBuffers();
+            GlStateManager._glBindBuffer(org.lwjgl.opengl.GL15C.GL_ARRAY_BUFFER, numbers);
+            org.lwjgl.opengl.GL15C.glBufferData(org.lwjgl.opengl.GL15C.GL_ARRAY_BUFFER, b, org.lwjgl.opengl.GL15C.GL_STATIC_DRAW);
+            org.lwjgl.system.MemoryUtil.memFree(b);
+        } else GlStateManager._glBindBuffer(org.lwjgl.opengl.GL15C.GL_ARRAY_BUFFER, numbers);
+        GL30C.glVertexAttribIPointer(0, 1, GL11C.GL_UNSIGNED_INT, 4, 0L);
+        GL20C.glEnableVertexAttribArray(0);
+        attribsEnabled = true;
+    }
+
     private static int link(PipelineDesc d, boolean glsl330) {
         List<PortableGlsl.Io> vsIo = new ArrayList<>();
         List<PortableGlsl.Io> fsIo = new ArrayList<>();
         String vs = PortableGlsl.toGl(source(d.vertexShader, PortableGlsl.Stage.VERTEX), PortableGlsl.Stage.VERTEX, glsl330, vsIo);
         String fs = PortableGlsl.toGl(source(d.fragmentShader, PortableGlsl.Stage.FRAGMENT), PortableGlsl.Stage.FRAGMENT, glsl330, fsIo);
+        if (d.numbered()) vs = numbered(vs);
         int v = compile(GL20C.GL_VERTEX_SHADER, vs, d.vertexShader + ".vsh");
         int f;
         try {
@@ -163,6 +187,10 @@ final class GlPipeline implements Pipeline {
             if (io.in()) {
                 GL20C.glBindAttribLocation(p, io.location(), io.name());
             }
+        }
+        if (d.numbered()) {
+            GL20C.glBindAttribLocation(p, 0, "am_number");
+            GL20C.glBindAttribLocation(p, 1, "am_first");
         }
         for (PortableGlsl.Io io : fsIo) {
             if (!io.in()) {
