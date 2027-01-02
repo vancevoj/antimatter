@@ -11,10 +11,25 @@ public final class LandView {
     /** Pieces up to this level can be cut out chunk by chunk (LandMesher), so only they lie near the real chunks. */
     public static final int CUT_LEVEL = 2;
     private static final int MOST = 1 << 15;
+    /** Land whose heights nobody knows yet. */
+    private static final double DEEP = -512, HIGH = 1024;
 
     public interface Pieces {
         /** On the graphics card, or known to be empty. */
         boolean ready(long key);
+
+        /** Only for pieces that are ready: lowest and highest point, and whether there is nothing to see of it, because other land stands before it or it is empty. */
+        default double low(long key) {
+            return DEEP;
+        }
+
+        default double high(long key) {
+            return HIGH;
+        }
+
+        default boolean hidden(long key) {
+            return false;
+        }
     }
 
     /**
@@ -22,8 +37,12 @@ public final class LandView {
      * @param range  how far the land goes
      * @param near   how far the real chunks go
      * @param finest the finest level of this computer
+     * @param scope  the part of the picture that is looked at closely, or null
      */
-    public record Eye(double x, double y, double z, double lookX, double lookZ, double reach, int range, int near, int finest) {
+    public record Eye(double x, double y, double z, double lookX, double lookZ, double reach, int range, int near, int finest, LandScope scope) {
+        public Eye(double x, double y, double z, double lookX, double lookZ, double reach, int range, int near, int finest) {
+            this(x, y, z, lookX, lookZ, reach, range, near, finest, null);
+        }
     }
 
     /** What to draw, near to far, and what is missing, most urgent first. */
@@ -36,19 +55,32 @@ public final class LandView {
     private long[] draw = new long[2048], missing = new long[2048];
     private double[] urgency = new double[2048];
     private int drawn, lacking, wanted;
+    private final LandScope scope;
+    /** How wide a column may be on the screen where one looks closely, and how many pieces there are more for it. */
+    private double columns;
+    private int closer;
 
     private LandView(Pieces pieces, Eye eye) {
         this.pieces = pieces;
         this.eye = eye;
+        scope = eye.scope;
     }
 
     public static Choice choose(Eye eye, Pieces pieces) {
+        LandScope s = eye.scope;
+        LandView v = choose(eye, pieces, s == null ? 0 : s.columns);
+        while (s != null && v.closer > s.most && v.columns < LandScope.BLUNT) v = choose(eye, pieces, s.columns = v.columns * 1.2);
+        return new Choice(v.nearFirst(), v.urgentFirst(), v.wanted);
+    }
+
+    private static LandView choose(Eye eye, Pieces pieces, double columns) {
         LandView v = new LandView(pieces, eye);
+        v.columns = columns;
         int top = topLevel(eye.range), width = LandKey.width(top);
         int x0 = floor((eye.x - eye.range) / width), x1 = floor((eye.x + eye.range) / width);
         int z0 = floor((eye.z - eye.range) / width), z1 = floor((eye.z + eye.range) / width);
-        for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) v.visit(top, top, x, z);
-        return new Choice(v.nearFirst(), v.urgentFirst(), v.wanted);
+        for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) v.visit(top, top, x, z, DEEP, HIGH);
+        return v;
     }
 
     /** About four of the coarsest pieces from the eye to the edge. */
@@ -59,19 +91,27 @@ public final class LandView {
     }
 
     /** True when the piece's area is covered by what was added to the list. */
-    private boolean visit(int top, int level, int x, int z) {
+    private boolean visit(int top, int level, int x, int z, double low, double high) {
         double d = distance(level, x, z);
         if (flatDistance(level, x, z) > eye.range) return true;
         long key = LandKey.of(level, x, z);
         boolean ready = pieces.ready(key);
         wanted++;
+        if (scope != null && ready) {
+            low = pieces.low(key);
+            high = pieces.high(key);
+        }
+        boolean close = scope != null && closely(level, x, z, low, high);
         // First the coarsest ones, so there is land everywhere. Then what stands at the edge of the real chunks: only pieces that can be cut
         // chunk by chunk meet them without a gap.
-        if (!ready) lack(key, level == top ? 1e9 : (1 << level) / Math.max(8, d) * (ahead(level, x, z) ? 4 : 1) * (level == CUT_LEVEL && flatDistance(level, x, z) <= eye.near ? 1000 : 1));
-        if (splits(level, d) || level > CUT_LEVEL && flatDistance(level, x, z) <= eye.near) {
+        if (!ready) lack(key, level == top ? 1e9 : (1 << level) / Math.max(8, d) * (close ? 8 * middle(level, x, z, low, high) : ahead(level, x, z) ? 4 : 1) * (level == CUT_LEVEL && flatDistance(level, x, z) <= eye.near ? 1000 : 1));
+        boolean usual = splits(level, d) || level > CUT_LEVEL && flatDistance(level, x, z) <= eye.near;
+        // Step by step: only what is there and in view gets finer, so nothing is made for the far side of a mountain.
+        if (usual || close && ready && level > 0 && wide(level, x, z, low, high) && !pieces.hidden(key)) {
+            if (!usual) closer += 4;
             int mark = drawn;
             boolean all = true;
-            for (int i = 0; i < 4; i++) all &= visit(top, level - 1, x * 2 + (i & 1), z * 2 + (i >> 1));
+            for (int i = 0; i < 4; i++) all &= visit(top, level - 1, x * 2 + (i & 1), z * 2 + (i >> 1), low, high);
             if (all || !ready) return all;
             drawn = mark;
             show(key);
@@ -86,7 +126,7 @@ public final class LandView {
 
     /** The eye has moved away, or the land gets coarser: finer pieces are still there. Whatever is there is shown, a hole would be worse. */
     private boolean finer(int level, long key) {
-        if (level <= eye.finest) return false;
+        if (level <= (scope != null ? 0 : eye.finest)) return false;
         boolean all = true;
         for (int i = 0; i < 4; i++) {
             long child = LandKey.child(key, i);
@@ -120,6 +160,23 @@ public final class LandView {
     private double flat(double d) {
         double height = Math.max(32, Math.abs(eye.y - 64));
         return rip.antimatter.plain.Old.clamp(1 + (d / height - 12) / 40, 1, 2.5);
+    }
+
+    /** In the part of the picture that is looked at closely, and not under real chunks. */
+    private boolean closely(int level, int x, int z, double low, double high) {
+        double width = LandKey.width(level), x0 = x * width - eye.x, z0 = z * width - eye.z;
+        if (Math.hypot(Math.max(Math.abs(x0), Math.abs(x0 + width)), Math.max(Math.abs(z0), Math.abs(z0 + width))) < eye.near - 112) return false;
+        return scope.sees(x0, low - eye.y, z0, width, high - eye.y);
+    }
+
+    private boolean wide(int level, int x, int z, double low, double high) {
+        double flat = flatDistance(level, x, z), up = Math.max(0, Math.max(low - eye.y, eye.y - high));
+        return (1 << level) * scope.perBlock > columns * Math.sqrt(flat * flat + up * up);
+    }
+
+    private double middle(int level, int x, int z, double low, double high) {
+        double width = LandKey.width(level);
+        return scope.middle((x + .5) * width - eye.x, rip.antimatter.plain.Old.clamp(eye.y, low, high) - eye.y, (z + .5) * width - eye.z);
     }
 
     private double distance(int level, int x, int z) {

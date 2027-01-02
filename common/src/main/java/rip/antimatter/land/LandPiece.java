@@ -19,6 +19,8 @@ public final class LandPiece {
     /** The directions it lies in, for the eye of the last choice. */
     long directions = LandWindow.ALL;
     boolean covered;
+    /** Other land stood before all of it at the last choice. */
+    volatile boolean hidden;
     /** Real chunks stand in it or beside it: then the walls below its chunks' edges are drawn too. */
     boolean beside;
     // ---- while a shader pack draws: meshes in its hands, and where the corners of each chunk begin
