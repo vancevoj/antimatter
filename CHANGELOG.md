@@ -59,6 +59,28 @@ The first files for 1.20.1. This is what is new since its source code came out.
 - The FPS overlay counts uneven frames right.
 - When only Antimatter was updated and Antimatter Shaders is too old for it, Forge and Fabric say so at the start. Update both together.
 
+## Next version | Minecraft 1.12.2, 1.8.9 and 1.7.10, for Forge and without a mod loader
+
+What is new since their source code came out.
+
+- New setting Zoom, off by default, under Effects & GUI. Normal brings everything four times as close while you hold the key, as you know it from OptiFine. With Scroll you hold the key and zoom with the mouse wheel. Your hands are hidden meanwhile. Cinematic Zoom beside it makes the camera follow the mouse slowly while you zoom, and can be turned off. The key is C, and you can change it in Controls.
+- Distant Land, looked at closely: with the zoom or any other narrow field of view, the land you look at is made of single blocks, as far as a block can be seen at all, whatever Land Detail is set to. It gets sharp within a few seconds. Everything around it stays as it is, so without a zoom nothing costs more than before.
+- Zoom in on a place you have been to and its real chunks are drawn, from any distance Distant Land reaches: everything you built, every plant and fence, with the light it has there and with flowing water, lava and fire. Nothing in them runs, they are only looked at, and a moment after the zoom they are gone again. In worlds of your own, because only there the chunks are on your computer.
+- Distant Land from the seed has Minecraft's own blocks on top: stone and gravel on windy hills, podzol, the layers of a mesa, sand and gravel below water, snow and ice where it is cold. Every block has the color of its picture and no longer that of a map, and high walls are stone below their earth. Making the land takes no longer than before.
+- New setting Land Fog beside Land Distance: how thick the fog over Distant Land is, from OFF to 200%. 100% is as before.
+- Distant Land finds out what it costs on your graphics card and takes itself back where it is too much. Its edge glides to the new distance, so mountains no longer vanish from one moment to the next.
+- Distant Land: where the chunks around you end in clear water, the edge of the distant sea below it is soft. Trees on floating islands no longer have a green line below them, and ice has its real color.
+- The view turns in whole steps of the mouse, as in Minecraft. Antimatter spread its movement over the frames, and a server saw turns that no mouse can make.
+- With Distant Land on, a lake at the edge of the loaded chunks no longer turns off the faster chunk building until the next start (1.8.9 and 1.7.10).
+- New setting Color, under Effects & GUI: Antimatter's menus, its loading screen and Stats in any color instead of white. Click one of ten, or type a hex code. It is seen at once, and also in all of Minecraft's menus if Theme in All Menus is on.
+- Best Graphics: every setting it adjusts has a lock. Change a setting and it stays as you set it, while everything else keeps adjusting around it. Click a lock to keep a value or to give it back, or use Unlock All. If you lock Max Framerate, Best Graphics aims at that instead of your monitor.
+- Best Graphics holds the refresh rate of your monitor, or your Max Framerate, about 15 seconds after you join a world, also with shaders and Distant Land on a small graphics chip. It lowers what costs most first.
+- Show FPS on the first page switches between Off, FPS and Stats, the overlay that was called Performance.
+- Video Settings have clear sections on every page and a line below the presets that says what the chosen one does.
+- New setting Discord Status, off by default, under Effects & GUI: your friends on Discord see that you play with Antimatter, whether you are in the menus, in singleplayer or in multiplayer, the version and for how long. It never shows which server or world. On 1.7.10 it works on Windows.
+- The Benchmark asks how it went before it sends a result. Write what was great and what was horrible: every comment is read and helps to improve Antimatter faster.
+- Antimatter speaks Spanish when Minecraft does, for Spain and for every country in Latin America: all settings with their explanations, the benchmark, the capes, the notices and the menus before the game has loaded.
+
 ## 0.6.4 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
 
 - Distant Land: floating islands, sky builds and bridges hang in the air in the distance, with the land below them. Until now everything thicker than four blocks was drawn as a pillar down to the ground, and thinner things were missing. Pillars that are already stored disappear when you come near them once. ([#10](https://github.com/vancevoj/antimatter/issues/10))
