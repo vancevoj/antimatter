@@ -12,7 +12,7 @@ import java.io.IOException;
  */
 public final class Discord {
     /** The number of Antimatter's application at Discord, which gives the line its name and picture. Public, as with every game. */
-    static final String APPLICATION = System.getProperty("antimatter.discord.application", "");
+    static final String APPLICATION = System.getProperty("antimatter.discord.application", "1588750258643664949");
     private static final long AGAIN = 20_000, ALIVE = 60_000, CALM = 4_000;
     private static final Object BELL = new Object();
     private static final long SINCE = System.currentTimeMillis();

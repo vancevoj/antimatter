@@ -117,8 +117,17 @@ void main() {
     if (side >= 5) {
         // The game's water ends a ninth of a block below the next one.
         lower = side == 5 || v == 0 ? 0.1111 : 0.0;
-        deep = below ? int((q.y >> 8u) & 15u) : deep;
-        under = bed(int(q.y >> 29u)) * lit(max(lamp - deep, 0), max(LandBlock.w - deep, 0));
+        under = bed(int(q.y >> 29u));
+        float part = 0.0;
+        if (below) {
+            // LandMesher.below: in quarters of a block, and with a second kind of ground
+            int fine = int((q.y >> 8u) & 63u);
+            deep = fine >> 2;
+            part = float(fine & 3) * 0.25;
+            under = mix(under, bed((l >> 2) & 7), float(((q.y >> 14u) & 3u) | (((q.y >> 28u) & 1u) << 2u)) / 14.0);
+        }
+        vec3 rest = lit(max(lamp - deep, 0), max(LandBlock.w - deep, 0));
+        under *= part > 0.0 ? mix(rest, lit(max(lamp - deep - 1, 0), max(LandBlock.w - deep - 1, 0)), part) : rest;
     }
     if (side == 0 || side == 5) {
         // What looks down has its corners the other way round.

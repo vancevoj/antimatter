@@ -22,7 +22,8 @@ abstract class MouseHandlerZoomMixin {
         if (Zoom.wheel(y)) ci.cancel();
     }
 
-    @ModifyExpressionValue(method = "turnPlayer", at = @At(value = "FIELD", target = "Lnet/minecraft/client/Options;smoothCamera:Z", opcode = Opcodes.GETFIELD))
+    // 1.20.1 turns in this same method.
+    @ModifyExpressionValue(method = "handleAccumulatedMovement", at = @At(value = "FIELD", target = "Lnet/minecraft/client/Options;smoothCamera:Z", opcode = Opcodes.GETFIELD))
     private boolean antimatter$zoomCamera(boolean game) {
         return game || Zoom.slowCamera();
     }

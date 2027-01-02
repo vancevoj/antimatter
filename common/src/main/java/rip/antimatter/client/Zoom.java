@@ -8,7 +8,7 @@ import java.util.List;
 
 /**
  * Zoom while a key is held. Off until the player chooses a mode in Video Settings; the key itself is in Controls.
- * Normal: four times as close at once. Scroll: the same, and the mouse wheel changes how close, which stays until the game is closed.
+ * Normal: four times as close at once. Scroll: the key alone changes nothing, the mouse wheel zooms while it is held. The hands are hidden as long as it is held.
  */
 public final class Zoom {
     public static final String MODE = "zoom.mode", CINEMATIC = "zoom.cinematic";
@@ -56,6 +56,11 @@ public final class Zoom {
         return on ? smaller : 1;
     }
 
+    /** The player's own hands and what is in them are not drawn. */
+    public static boolean hidesHands() {
+        return on;
+    }
+
     /** The wheel changes the zoom and not the slot in the hotbar. */
     public static boolean wheel(double turned) {
         if (!on || turned == 0 || !Config.zoomMode.equals("scroll")) return false;
@@ -65,6 +70,6 @@ public final class Zoom {
 
     /** The camera follows the mouse slowly, as with Minecraft's Cinematic Camera. */
     public static boolean slowCamera() {
-        return on && Config.zoomCinematic;
+        return on && Config.zoomCinematic && LEVEL.level() > 1.001;
     }
 }
