@@ -11,7 +11,7 @@ record Presence(String where, String game, long since) {
     String json(long process, int number) {
         JsonObject times = new JsonObject(), pictures = new JsonObject(), button = new JsonObject(), activity = new JsonObject(), args = new JsonObject(), all = new JsonObject();
         times.addProperty("start", since);
-        pictures.addProperty("large_image", "https://vancevoj.com/site-icon-180.png");
+        pictures.addProperty("large_image", "https://antimatter.rip/icon-180.png");
         pictures.addProperty("large_text", "Antimatter");
         button.addProperty("label", "Get Antimatter");
         button.addProperty("url", "https://antimatter.rip");
