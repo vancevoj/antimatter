@@ -52,6 +52,18 @@ public final class MultiDraw implements AutoCloseable {
         return size;
     }
 
+    public int count(int i) {
+        return counts.get(i);
+    }
+
+    public long offset(int i) {
+        return offsets.get(i);
+    }
+
+    public int baseVertex(int i) {
+        return baseVertices.get(i);
+    }
+
     public void clear() {
         size = 0;
     }

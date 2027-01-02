@@ -27,6 +27,7 @@ public final class PipelineDesc {
     int colorMask = COLOR_ALL;
     float offsetFactor;
     float offsetUnits;
+    boolean numbered;
 
     public static final int COLOR_R = 1;
     public static final int COLOR_G = 2;
@@ -59,6 +60,20 @@ public final class PipelineDesc {
     public PipelineDesc attrib(int location, String name, VertexFormat format, int offset) {
         attribs.add(new Attrib(location, name, format, offset));
         return this;
+    }
+
+    /**
+     * For a shader that has no vertex inputs and goes by gl_VertexIndex alone: its numbers come from a buffer, and every draw is one of its own. Some old
+     * drivers do not number the corners of a list of draws as they should (gpu/gl/CornerTest).
+     */
+    public PipelineDesc numbered(boolean on) {
+        if (on && !attribs.isEmpty()) throw new IllegalStateException("has vertex inputs of its own");
+        numbered = on;
+        return this;
+    }
+
+    public boolean numbered() {
+        return numbered;
     }
 
     /** A std140 uniform block, by block name. Its slot is its position among this pipeline's uniforms. */

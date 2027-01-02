@@ -70,7 +70,7 @@ public final class LandHooks {
         if (f == null || !clear || ShaderBridge.packActive()) return; // a pack takes the picture instead
         frame = null;
         try {
-            f.draw().draw(f, turned, projected, eye.x, eye.y, eye.z, perBlock, none ? LandDraw.fog(1e9f, 2e9f) : LandDraw.fog(start(), end()));
+            f.draw().draw(f, turned, projected, eye.x, eye.y, eye.z, perBlock, none ? LandDraw.fog(1e9f, 2e9f) : LandDraw.fog(start(), end()), LandDraw.unseen() && over(eye));
         } catch (Throwable t) {
             Land.failed(t);
         }

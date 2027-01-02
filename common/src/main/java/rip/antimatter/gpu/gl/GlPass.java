@@ -82,6 +82,10 @@ final class GlPass implements RenderPass {
         GlStateManager._glUseProgram(gp.program);
         GlStateManager._glBindVertexArray(gp.vao);
         guest.vertexStateTouched = true;
+        if (gp.desc.numbered()) {
+            if (!gp.attribsEnabled) gp.number();
+            GL30C.glVertexAttribI1i(1, 0);
+        }
         if (gp.blend) {
             GlStateManager._enableBlend();
             GlStateManager._blendFuncSeparate(gp.srcRgb, gp.dstRgb, gp.srcAlpha, gp.dstAlpha);
@@ -198,11 +202,23 @@ final class GlPass implements RenderPass {
 
     @Override
     public void drawIndexed(int indexCount, int firstIndex, int baseVertex) {
+        if (pipeline.desc.numbered()) {
+            GL30C.glVertexAttribI1i(1, baseVertex);
+            GL11C.glDrawElements(pipeline.mode, indexCount, indexType, (long) firstIndex * indexBytes);
+            return;
+        }
         GL32C.glDrawElementsBaseVertex(pipeline.mode, indexCount, indexType, (long) firstIndex * indexBytes, baseVertex);
     }
 
     @Override
     public void multiDrawIndexed(MultiDraw draws) {
+        if (pipeline.desc.numbered()) {
+            for (int i = 0; i < draws.size(); i++) {
+                GL30C.glVertexAttribI1i(1, draws.baseVertex(i));
+                GL11C.glDrawElements(pipeline.mode, draws.count(i), indexType, draws.offset(i));
+            }
+            return;
+        }
         if (draws.size() > 0) {
             GL32C.nglMultiDrawElementsBaseVertex(pipeline.mode, draws.countsAddress(), indexType, draws.offsetsAddress(),
                     draws.size(), draws.baseVerticesAddress());
