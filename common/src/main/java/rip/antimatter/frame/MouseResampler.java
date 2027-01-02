@@ -6,7 +6,8 @@ package rip.antimatter.frame;
  * <p>A 125 Hz mouse on a 240 Hz display delivers a report to about every second frame, so vanilla's camera turns
  * 0, 2, 0, 2 units per frame at a steady hand speed: half the frames freeze. Here each report is released linearly
  * over one report interval after it arrived, and every frame takes what was released up to its motion sample time.
- * At a steady hand speed every frame turns by the same amount. Counts are conserved exactly: everything that
+ * At a steady hand speed every frame turns by the same amount, in whole counts: a player's view never turns by a part of one
+ * in Minecraft, and servers look at that. Counts are conserved exactly: everything that
  * arrives is delivered, the cost is half a report interval of extra latency, and only when the mouse is slower than
  * the display or fast enough that the cost is under a millisecond (auto mode). Pure logic, no game classes, unit tested.
  */
@@ -23,6 +24,11 @@ public final class MouseResampler {
     private int size;
     private double carryX;
     private double carryY;
+    /** What is left of a count after the last take. Only for a mouse that reports whole ones, see {@link #parts}. */
+    private double restX;
+    private double restY;
+    /** The mouse itself reports parts of a count (a window system that scales them): nothing is rounded then. */
+    private boolean parts;
 
     private long lastTake = Long.MIN_VALUE;
     private long lastEst = Long.MIN_VALUE;
@@ -52,6 +58,7 @@ public final class MouseResampler {
      */
     public void add(long t, double ddx, double ddy, double displayIntervalNs) {
         observeRate(t);
+        if (ddx != Math.rint(ddx) || ddy != Math.rint(ddy)) parts = true;
         long est = t;
         if (lastEst != Long.MIN_VALUE && reportInterval > 0 && t - lastSeen < GAP_NS) {
             long predicted = lastEst + (long) reportInterval;
@@ -136,8 +143,12 @@ public final class MouseResampler {
         head = (head + done) % CAP;
         size -= done;
         lastTake = t;
-        out[0] = ox;
-        out[1] = oy;
+        ox += restX;
+        oy += restY;
+        out[0] = parts ? ox : Math.rint(ox);
+        out[1] = parts ? oy : Math.rint(oy);
+        restX = ox - out[0];
+        restY = oy - out[1];
         return out;
     }
 
@@ -159,8 +170,10 @@ public final class MouseResampler {
                 oy += dy[i] * df;
             }
         }
-        dst[0] = ox;
-        dst[1] = oy;
+        ox += restX;
+        oy += restY;
+        dst[0] = parts ? ox : Math.rint(ox);
+        dst[1] = parts ? oy : Math.rint(oy);
         return dst;
     }
 
@@ -168,6 +181,8 @@ public final class MouseResampler {
         size = 0;
         carryX = 0;
         carryY = 0;
+        restX = 0;
+        restY = 0;
         lastTake = Long.MIN_VALUE;
     }
 
