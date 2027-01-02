@@ -1,0 +1,341 @@
+# What Antimatter needs from Minecraft 26.4.1 without a mod loader.
+# ---- the window from the first moment (start/)
+open net/minecraft/client/gui/screens/LoadingOverlay reload fadeOutStart
+open net/minecraft/client/gui/screens/TitleScreen fading
+open net/minecraft/client/gui/components/OptionsList$Entry <init>
+open net/minecraft/client/gui/screens/Screen fadeWidgets
+open net/minecraft/client/renderer/Panorama spin
+open net/minecraft/client/MouseHandler xpos ypos
+open net/minecraft/client/gui/components/AbstractWidget visible
+open net/minecraft/client/Minecraft windowSurfaceNeedsReconfiguring surfaceIsInvalid
+open com/mojang/blaze3d/platform/Window x y width height windowedX windowedY windowedWidth windowedHeight fullscreen fullscreenRequested borderlessFullscreen exclusiveFullscreen
+open net/minecraft/client/OptionInstance caption
+open net/minecraft/client/Options$FieldAccess *
+open net/minecraft/client/Options processOptions +keyMappings
+open net/minecraft/client/gui/screens/Screen addRenderableWidget removeWidget addWidget
+# ---- what is given back at the end (modern/Leftovers)
+open com/mojang/renderpearl/backend/vulkan/VulkanGpuBuffer$Direct mappingRefCount vmaAllocation device
+# ---- terrain lists (modern/SectionDraws)
+field com/mojang/blaze3d/vertex/MeshData antimatter$faces Lrip/antimatter/modern/FaceOrder; -
+field net/minecraft/client/renderer/chunk/CompiledSectionMesh antimatter$faces [Lrip/antimatter/modern/FaceOrder; -
+open net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection uploadedTime
+# ---- land lost in fog (modern/Fog)
+open net/minecraft/client/renderer/fog/FogRenderer fogEnabled
+# ---- chunks unpacked on the network thread (modern/ReadyChunks)
+field net/minecraft/network/protocol/game/ClientboundLevelChunkPacketData antimatter$chunk Lnet/minecraft/world/level/chunk/LevelChunk; -
+# ---- registries shared in singleplayer (join/OwnRegistries)
+open net/minecraft/client/multiplayer/RegistryDataCollector contentsCollector
+# ---- entities on several cores (modern/Crowd, modern/Hand)
+open net/minecraft/client/renderer/entity/EntityRenderDispatcher renderers playerRenderers mannequinRenderers blockModelResolver itemModelResolver mapRenderer atlasManager font entityModels equipmentAssets playerSkinRenderCache palettedTextures
+open net/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher renderers font entityModelSet cameraPos blockModelResolver itemModelResolver sprites playerSkinRenderCache
+open net/minecraft/client/renderer/entity/EntityRenderDispatcher blockModelResolver itemModelResolver mapRenderer atlasManager font entityModels equipmentAssets playerSkinRenderCache palettedTextures renderers
+open net/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher font entityModelSet cameraPos blockModelResolver itemModelResolver sprites playerSkinRenderCache entityRenderer
+open net/minecraft/client/renderer/feature/BlockModelFeatureRenderer putPartQuads
+open net/minecraft/client/renderer/entity/LivingEntityRenderer layers
+open net/minecraft/client/renderer/extract/LevelExtractor extractEntity
+open com/mojang/blaze3d/vertex/BufferBuilder elementsToFill
+open net/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame allSubmits
+open com/mojang/blaze3d/vertex/ByteBufferBuilder pointer writeOffset
+field net/minecraft/client/resources/model/geometry/ItemQuads antimatter$solid Lrip/antimatter/modern/ItemSheet; -
+field net/minecraft/client/resources/model/geometry/ItemQuads antimatter$blended Lrip/antimatter/modern/ItemSheet; -
+field net/minecraft/client/resources/model/geometry/ItemQuads antimatter$uses I -
+field net/minecraft/client/resources/model/geometry/QuadCollection antimatter$whole Lrip/antimatter/modern/ItemSheet; -
+field net/minecraft/client/resources/model/geometry/QuadCollection antimatter$uses I -
+open net/minecraft/client/renderer/rendertype/RenderType nonOitPipeline
+open net/minecraft/client/renderer/feature/RenderTypeFeatureRenderer getVertexBuilder
+field net/minecraft/client/renderer/feature/ItemFeatureRenderer$Submit antimatter$of Lnet/minecraft/client/resources/model/geometry/ItemQuads; -
+open com/mojang/blaze3d/vertex/ByteBufferBuilder$Result <init>
+open net/minecraft/client/renderer/StagedVertexBuffer$Draw vertexBufferSlices vertexBufferSize vertexCount indexCount
+field net/minecraft/client/model/Model antimatter$owner Ljava/lang/Object; -
+field net/minecraft/client/model/Model antimatter$posed Ljava/lang/Object; -
+field com/mojang/blaze3d/vertex/MeshData antimatter$undersides Lrip/antimatter/modern/Undersides; -
+field com/mojang/blaze3d/vertex/MeshData$SortState antimatter$undersides Lrip/antimatter/modern/Undersides; -
+open net/minecraft/client/renderer/chunk/ChunkSectionsToRender <init>
+# ---- what stands behind walls (modern/Solid, modern/Unseen)
+field net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase antimatter$wall B -
+field net/minecraft/client/renderer/chunk/SectionCompiler$Results antimatter$solid [J -
+field net/minecraft/client/renderer/chunk/CompiledSectionMesh antimatter$solid [J -
+field net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection antimatter$listed I -
+field net/minecraft/client/renderer/chunk/CompiledSectionMesh antimatter$group Lrip/antimatter/modern/Unseen$Group; -
+field net/minecraft/world/entity/Entity antimatter$unseen J -
+field net/minecraft/world/level/block/entity/BlockEntity antimatter$unseen J -
+open net/minecraft/client/renderer/SectionOcclusionGraph$GraphState *
+open net/minecraft/client/renderer/SectionOcclusionGraph$GraphStorage *
+open net/minecraft/client/renderer/SectionOcclusionGraph$SectionToNodeMap *
+open net/minecraft/client/renderer/entity/EntityRenderer getBoundingBoxForCulling affectedByCulling shadowRadius
+# ---- land behind land (modern/Occlusion)
+open com/mojang/renderpearl/backend/vulkan/VulkanCommandEncoder device currentCommandBuffer currentSubmitIndex transientMemory
+open com/mojang/renderpearl/backend/vulkan/VulkanDevice enabledFeatures
+open com/mojang/renderpearl/backend/opengl/GlCommandEncoder stateManager lastPipeline device renderPassAttachments
+open com/mojang/renderpearl/backend/opengl/GlBuffer <init> device
+open com/mojang/renderpearl/backend/opengl/GlDevice ensureCurrent makeCurrent
+open com/mojang/renderpearl/backend/opengl/BufferStorage
+open com/mojang/renderpearl/backend/opengl/BufferStorage$Immutable <init>
+# ---- OpenGL without saying things twice (modern/GlLean)
+open com/mojang/renderpearl/backend/opengl/GlRenderPass pipeline vertexBuffers vertexBufferDirty indexBuffer indexBufferDirty scissorStateDirty uniforms dirtyUniforms anyUniformDirty pushConstants pushConstantsDirty
+open com/mojang/renderpearl/backend/opengl/GlStateManager TEXTURES
+open com/mojang/renderpearl/backend/opengl/GlProgram <init>
+open com/mojang/renderpearl/backend/opengl/GlStateManager$TextureState
+open com/mojang/renderpearl/backend/opengl/GlTextureView
+open com/mojang/renderpearl/backend/opengl/GlConst
+field com/mojang/renderpearl/backend/opengl/GlTexture antimatter$limits I -1
+field com/mojang/renderpearl/backend/opengl/GlBuffer antimatter$list I -
+field com/mojang/renderpearl/backend/opengl/GlBuffer antimatter$listFormat I -
+open com/mojang/renderpearl/backend/opengl/GlSampler
+open com/mojang/renderpearl/backend/opengl/GlTexture
+# ---- sections are built with their blocks in arrays (modern/Cube)
+field net/minecraft/client/renderer/chunk/RenderSectionRegion antimatter$cube Lrip/antimatter/modern/Cube; -
+open net/minecraft/client/renderer/chunk/RenderSectionRegion sections minSectionX minSectionY minSectionZ
+# ---- time on the graphics card of a single frame (frame/GpuTimer)
+open com/mojang/blaze3d/systems/TimerQuery results currentRotationIndex
+# ---- the same atlas once more, to compare (boot/StitchFast)
+open net/minecraft/client/renderer/texture/Stitcher padding
+# ---- the mouse once more after the wait for the screen (frame/MouseHooks)
+open com/mojang/blaze3d/platform/SDLEventHandler handleMouseMotionEvent
+open net/minecraft/client/Minecraft sdlEventHandler
+# ---- places around the player that show something (modern/AnimateTick)
+open net/minecraft/world/level/levelgen/LegacyRandomSource seed
+open net/minecraft/world/level/levelgen/SingleThreadedRandomSource seed
+open net/minecraft/world/level/chunk/PalettedContainer data
+open net/minecraft/world/level/chunk/PalettedContainer$Data *
+field net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase antimatter$animates B -
+field net/minecraft/world/level/chunk/LevelChunkSection antimatter$animData Ljava/lang/Object; -
+field net/minecraft/world/level/chunk/LevelChunkSection antimatter$animSize I -
+# ---- the client tick (modern/TickPackets, modern/IdleBlocks)
+open net/minecraft/network/Connection channel
+open net/minecraft/world/level/block/entity/ChestBlockEntity chestLidController
+open net/minecraft/world/level/block/entity/EnderChestBlockEntity chestLidController
+open net/minecraft/world/level/block/entity/ChestLidController shouldBeOpen openness oOpenness
+open net/minecraft/world/level/block/entity/ShulkerBoxBlockEntity progress progressOld
+open net/minecraft/world/level/block/entity/BellBlockEntity shaking ticks resonating
+open net/minecraft/client/particle/ParticleGroup particles
+field net/minecraft/client/particle/Particle antimatter$ticked I -
+# ---- both halves of a frame at the same time (lane/Lane)
+open net/minecraft/client/Minecraft isLevelRunningNormally window windowSurface windowSurfaceNeedsReconfiguring surfaceIsInvalid metricsRecorder tracyFrameCapture
+open com/mojang/blaze3d/platform/Window fullscreen fullscreenRequested
+open net/minecraft/client/renderer/GameRenderer guiRenderer shouldRenderBlockOutline useUiLightmap
+open net/minecraft/client/gui/render/GuiRenderer vertexBuffer draws firstDrawIndexAfterBlur
+open net/minecraft/client/renderer/feature/FeatureRenderDispatcher preparedFrame
+open net/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame context
+open com/mojang/renderpearl/frontend/FrontendCommandEncoder submitRenderPass
+open net/minecraft/client/renderer/LevelRenderer visibleSections nearbyVisibleSections renderThreadGizmos repositionCamera targets
+# ---- the first load in two parts (boot/)
+open net/minecraft/client/renderer/texture/SpriteContents byMipLevel
+open net/minecraft/client/renderer/texture/SpriteContents$AnimationState frameTexturesByIndex <init>
+open net/minecraft/client/renderer/texture/TextureAtlasSprite padding
+open net/minecraft/client/renderer/texture/TextureAtlas missingSprite
+open net/minecraft/client/renderer/texture/TextureManager byPath
+open net/minecraft/client/renderer/texture/CubeMapTexture SUFFIXES
+open net/minecraft/client/resources/language/LanguageManager extractLanguages languages reloadCallback
+open net/minecraft/client/gui/font/FontManager prepare apply getFontOptions fontSets atlasProviders
+open net/minecraft/client/gui/font/FontManager$Preparation *
+open net/minecraft/client/gui/font/FontSet allProviders activeProviders glyphsByWidth
+open net/minecraft/client/resources/model/sprite/AtlasManager spriteLookup maxMipmapLevels
+open net/minecraft/client/resources/model/sprite/AtlasManager$PendingStitchResults pendingStitches
+open net/minecraft/client/resources/model/sprite/AtlasManager$PendingStitch *
+open net/minecraft/client/resources/model/sprite/AtlasManager$AtlasEntry *
+open net/minecraft/client/renderer/ShaderManager preparePipelineCompilationContext loadConfigs postChains
+open net/minecraft/client/renderer/ShaderManager$PostChainCache *
+open com/mojang/blaze3d/pipeline/PipelineCache cache
+open net/minecraft/client/gui/screens/LoadingOverlay fadeOutStart reload
+open net/minecraft/client/FramerateLimiter lastFrameTime
+open net/minecraft/client/Minecraft runAllTasks userPropertiesFuture profileFuture remoteFriendListUpdateHandler allowsMultiplayer
+open net/minecraft/client/gui/Gui addInitialScreens
+open net/minecraft/client/gui/screens/Screen rebuildWidgets
+open net/minecraft/util/thread/BlockableEventLoop runAllTasks
+open net/minecraft/server/packs/resources/ReloadableResourceManager resources
+open net/minecraft/server/packs/resources/SimpleReloadInstance preparingListeners
+open net/minecraft/client/sounds/SoundManager prepare registry soundCache soundEngine
+open net/minecraft/client/sounds/SoundManager$Preparations apply
+# ---- the way to the graphics card (modern/Barriers)
+field com/mojang/renderpearl/backend/vulkan/VulkanGpuBuffer antimatter$used I -
+field com/mojang/renderpearl/backend/vulkan/VulkanGpuTexture antimatter$used I -
+# ---- maps in shared pages (modern/MapPages)
+field net/minecraft/world/level/saveddata/maps/MapItemSavedData antimatter$cell Lrip/antimatter/modern/MapPages$Cell; -
+field net/minecraft/client/renderer/state/MapRenderState antimatter$cell Lrip/antimatter/modern/MapPages$Cell; -
+field net/minecraft/client/renderer/state/MapRenderState antimatter$paged Z -
+# ---- moving sprites in one draw (modern/AnimatedSprites)
+open net/minecraft/client/renderer/texture/SpriteContents byMipLevel animatedTexture
+open net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture frames uniqueFrames frameRowSize interpolateFrames
+open net/minecraft/client/renderer/texture/SpriteContents$AnimationState frame subFrame animationInfo
+open net/minecraft/client/renderer/texture/SpriteContents$FrameInfo *
+open net/minecraft/client/renderer/CloudRenderer$RelativeCameraPos *
+# ---- sections handed to the builders without copies (modern/Regions)
+open net/minecraft/world/level/chunk/PalettedContainer data strategy <init>
+open net/minecraft/world/level/chunk/PalettedContainer$Data *
+open net/minecraft/client/renderer/chunk/SectionCopy section
+field net/minecraft/world/level/chunk/PalettedContainer antimatter$shared Lnet/minecraft/world/level/chunk/PalettedContainer; -
+# ---- threads that only build sections (modern/BuildQueue, modern/Builders)
+field net/minecraft/client/renderer/chunk/SectionTaskDynamicQueue antimatter$queue Lrip/antimatter/modern/BuildQueue; -
+open net/minecraft/client/renderer/chunk/SectionRenderDispatcher cameraPosition closed
+open net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$SectionTask isCancelled isCompleted
+# ---- a section built again that looks the same (modern/SameMesh)
+field net/minecraft/client/renderer/chunk/SectionCompiler$Results antimatter$sum J -
+field net/minecraft/client/renderer/chunk/CompiledSectionMesh antimatter$sum J -
+field net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection antimatter$newest J -
+# ---- particles from lists made once per tick (modern/ParticleSheet, modern/ParticleQuads)
+field net/minecraft/client/particle/QuadParticleGroup antimatter$sheet Lrip/antimatter/modern/ParticleSheet; -
+field net/minecraft/client/particle/QuadParticleGroup antimatter$turn Lnet/minecraft/client/renderer/state/level/QuadParticleRenderState; -
+open net/minecraft/client/particle/QuadParticleGroup particleTypeRenderState
+open net/minecraft/client/particle/ParticleGroup particles
+open net/minecraft/client/particle/ParticleEngine updateCount
+open net/minecraft/client/particle/Particle x y z xo yo zo age lifetime hasPhysics getLightCoords
+open net/minecraft/client/particle/SingleQuadParticle quadSize rCol gCol bCol alpha roll oRoll getU0 getU1 getV0 getV1 getLayer
+open net/minecraft/client/renderer/state/level/QuadParticleRenderState particles particleCount
+open net/minecraft/client/renderer/state/level/QuadParticleRenderState$Storage *
+# ---- converters for old data are made later (memory/Fixers)
+open net/minecraft/util/datafix/DataFixers addFixers
+# ---- the large font packed (memory/PackedGlyphs)
+open net/minecraft/client/gui/font/providers/UnihexProvider +glyphs
+open net/minecraft/client/gui/font/providers/UnihexProvider$Glyph *
+open net/minecraft/client/gui/font/providers/UnihexProvider$LineData *
+open net/minecraft/client/gui/font/CodepointMap empty blockMap
+# ---- layers of the interface (modern/GuiLayers), items in slots (modern/GuiItems)
+open net/minecraft/client/renderer/state/gui/GuiRenderState current strata firstStratumAfterBlur
+open net/minecraft/client/renderer/state/gui/GuiRenderState$Node parent up elementStates glyphStates
+open net/minecraft/client/gui/render/GuiRenderer$Draw *
+open net/minecraft/client/renderer/StagedVertexBuffer finishLastVertexBuilder
+open net/minecraft/client/renderer/StagedVertexBuffer$Draw format primitiveTopology quadSorting vertexBufferSlices vertexBufferSize indexCount vertexOffset
+field net/minecraft/client/renderer/state/gui/GuiRenderState$Node antimatter$boxes [I -
+field net/minecraft/client/renderer/state/gui/GuiRenderState$Node antimatter$used I -
+open net/minecraft/client/renderer/item/CuboidItemModelWrapper tints
+open net/minecraft/client/renderer/item/SpecialModelWrapper specialRenderer
+open net/minecraft/client/gui/render/GuiRenderer CLEAR_COLOR
+field net/minecraft/world/scores/Scoreboard antimatter$version I -
+open net/minecraft/client/gui/GuiGraphicsExtractor scissorStack
+open net/minecraft/client/gui/GuiGraphicsExtractor$ScissorStack peek
+# ---- columns of new land (mixin/wgaquifer)
+open net/minecraft/world/level/levelgen/XoroshiroRandomSource$XoroshiroPositionalRandomFactory seedLo seedHi
+# ---- biomes of new land (worldgen/BiomeColumns, BiomeBorders)
+open net/minecraft/world/level/biome/Climate$ParameterList index
+open net/minecraft/world/level/biome/Climate$RTree root lastResult
+open net/minecraft/world/level/biome/Climate$RTree$Node parameterSpace distance
+open net/minecraft/world/level/biome/Climate$RTree$SubTree children
+open net/minecraft/world/level/biome/Climate$RTree$Leaf value
+open net/minecraft/world/level/biome/Climate$DistanceMetric *
+open net/minecraft/world/level/biome/BiomeManager prepareFiddleSeed nextFiddleSeed getFiddle
+open net/minecraft/world/level/levelgen/densityfunction/DensityBuffer values
+field net/minecraft/world/level/biome/Climate$RTree antimatter$flat Ljava/lang/Object; -
+# ---- blocks around entities (sim/InsideBlocks)
+open net/minecraft/world/entity/Entity$Movement *
+open net/minecraft/server/level/DistanceManager simulationChunkTracker
+# ---- villagers (sim/PoiWalk, GateBehaviorMixin)
+open net/minecraft/world/entity/ai/village/poi/PoiSection byType
+open net/minecraft/world/entity/ai/behavior/ShufflingList entries
+# ---- random ticks (sim/RandomPicks)
+open net/minecraft/world/level/chunk/PalettedContainer data
+# ---- finished sections on their way to the graphics card (modern/Uploads, modern/WaterOrder)
+open com/mojang/renderpearl/backend/vulkan/VulkanTransientMemory useDeviceMemoryForMappedGpuStaging
+open net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection setSectionMesh
+open com/mojang/blaze3d/vertex/CompactVectorArray contents
+open net/minecraft/client/renderer/chunk/SectionRenderDispatcher cameraPosition
+open net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection$SectionTask isCancelled
+field net/minecraft/client/renderer/chunk/SectionRenderDispatcher antimatter$uploads Lrip/antimatter/modern/Uploads; -
+field net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection antimatter$since J -
+field net/minecraft/client/renderer/chunk/CompiledSectionMesh antimatter$places [Lrip/antimatter/modern/Uploads$Place; -
+field net/minecraft/client/renderer/chunk/CompiledSectionMesh antimatter$left I -
+field com/mojang/blaze3d/vertex/MeshData antimatter$place Lrip/antimatter/modern/Uploads$Place; -
+field com/mojang/blaze3d/vertex/MeshData$SortState antimatter$order Lrip/antimatter/modern/WaterOrder$Memo; -
+field com/mojang/blaze3d/vertex/MeshData$SortState antimatter$made Lrip/antimatter/modern/WaterOrder$Memo; -
+field com/mojang/blaze3d/vertex/MeshData$SortState antimatter$turns I -
+field com/mojang/blaze3d/vertex/MeshData$SortState antimatter$running I -
+open net/minecraft/client/renderer/extract/LevelExtractor shouldResetLevelRenderData
+open net/minecraft/world/level/chunk/PalettedContainer$Data *
+# ---- resting block entities (modern/Resting)
+field net/minecraft/client/renderer/state/level/LevelRenderState antimatter$resting Lrip/antimatter/modern/Resting$Frame; -
+open net/minecraft/client/renderer/rendertype/RenderType state
+open net/minecraft/client/renderer/rendertype/RenderSetup layeringTransform textureTransform
+field net/minecraft/world/entity/decoration/ItemFrame antimatter$rest Ljava/lang/Object; -
+open net/minecraft/client/renderer/item/ConditionalItemModel property
+open net/minecraft/client/renderer/item/RangeSelectItemModel property
+# ---- Antimatter Shaders: values packs read
+open net/minecraft/world/level/biome/Biome$ClimateSettings
+open net/minecraft/client/gui/components/BossHealthOverlay events
+open net/minecraft/client/renderer/texture/TextureAtlas sprites width height maxMipLevel
+# ---- sides of block shapes shared (memory/FaceIntern)
+open net/minecraft/world/phys/shapes/VoxelShape shape
+open net/minecraft/world/phys/shapes/SubShape *
+# ---- leaves inside trees (terrain/LeafCulling, terrain/LeafTextures)
+field net/minecraft/client/renderer/chunk/RenderSectionRegion antimatter$whole Z -
+field net/minecraft/client/renderer/chunk/RenderSectionRegion antimatter$models Lnet/minecraft/client/renderer/block/BlockStateModelSet; -
+field net/minecraft/client/renderer/texture/TextureAtlasSprite antimatter$filled [Lnet/minecraft/client/renderer/texture/TextureAtlasSprite; -
+open net/minecraft/client/renderer/texture/TextureAtlasSprite <init>
+open net/minecraft/client/renderer/texture/SpriteContents originalImage mipmapStrategy alphaCutoffBias additionalMetadata
+# ---- our own section compiler (package mesher)
+open net/minecraft/client/renderer/chunk/SectionCompiler ambientOcclusion cutoutLeaves blockModelSet fluidModelSet blockColors
+open net/minecraft/client/renderer/chunk/RenderSectionRegion level lightEngine
+open net/minecraft/client/renderer/block/BlockModelLighter$AdjacencyInfo *
+open net/minecraft/client/renderer/block/BlockModelLighter$AmbientVertexRemap *
+open net/minecraft/client/renderer/block/BlockModelLighter$SizeInfo *
+open net/minecraft/client/renderer/block/FluidRenderer isFaceOccludedByState
+open net/minecraft/client/multiplayer/ClientLevel tintCaches
+open net/minecraft/client/color/block/BlockTintCache findOrCreateChunkCache
+open net/minecraft/client/color/block/BlockTintCache$CacheData getLayer
+open net/minecraft/client/renderer/block/dispatch/SingleVariant model
+open net/minecraft/client/renderer/block/dispatch/WeightedVariants list
+open net/minecraft/client/renderer/block/dispatch/multipart/MultiPartModel shared
+open net/minecraft/client/renderer/block/dispatch/multipart/MultiPartModel$SharedBakedState selectModels
+open net/minecraft/world/level/block/LeavesBlock cutoutLeaves
+open net/minecraft/world/level/lighting/LevelLightEngine blockEngine skyEngine
+open net/minecraft/world/level/lighting/LightEngine storage
+open net/minecraft/world/level/lighting/LayerLightSectionStorage visibleSectionData
+open net/minecraft/world/level/lighting/SkyLightSectionStorage$SkyDataLayerStorageMap topSections currentLowestY
+open net/minecraft/world/level/chunk/DataLayer data defaultValue
+# ---- surface of new land (worldgen/surface)
+open net/minecraft/world/level/levelgen/material/MaterialRuleContext <init> updateXZ updateY biomeGetter randomState system lastUpdateXZ lastMinSurfaceLevelUpdate minSurfaceLevel
+open net/minecraft/world/level/levelgen/material/MaterialSystem clayBands clayBandsOffsetNoise
+open net/minecraft/world/level/chunk/CarvingMask mask getIndexXz
+open net/minecraft/world/level/chunk/LevelChunkSection states nonEmptyBlockCount fluidCount tickingBlockCount tickingFluidCount
+open net/minecraft/world/level/levelgen/Heightmap isOpaque setHeight
+open net/minecraft/world/level/levelgen/Beardifier getBuryContribution getBeardContribution
+open net/minecraft/world/phys/shapes/BitSetDiscreteVoxelShape storage
+# ---- creative tabs made ahead (gui/Prewarm)
+open net/minecraft/world/item/CreativeModeTabs CACHED_PARAMETERS
+# ---- the walk through sections stops after its share of a frame (mixin/walkbudget)
+open net/minecraft/client/renderer/SectionOcclusionGraph$GraphStorage
+open net/minecraft/client/renderer/SectionOcclusionGraph$Node
+# ---- chunks that come together, over several frames (modern/ChunkPace)
+# ---- chunks that come together, over several frames (mixin/chunkpace)
+open net/minecraft/network/PacketProcessor$ListenerAndPacket packet
+open net/minecraft/client/multiplayer/ClientPacketListener chunkBatchSizeCalculator
+open net/minecraft/client/multiplayer/ChunkBatchSizeCalculator chunkBatchStartTime
+# ---- texts of the world, material by material (modern/TextCache)
+open net/minecraft/client/renderer/feature/RenderTypeFeatureRenderer currentGroup
+open net/minecraft/client/renderer/feature/RenderTypeFeatureRenderer$Group canReorder
+open net/minecraft/world/entity/ai/goal/RemoveBlockGoal blockToRemove
+open net/minecraft/world/entity/LivingEntity equipment
+open net/minecraft/world/entity/EntityEquipment items
+# ---- the final density of the land (worldgen/noise)
+open net/minecraft/world/level/levelgen/synth/GradientNoise perms offsetX offsetY offsetZ wrap
+field net/minecraft/world/level/levelgen/synth/GradientNoise antimatter$tables Ljava/lang/Object; -
+open net/minecraft/world/level/levelgen/synth/SmearedPerlinNoise fudgeYScale
+open net/minecraft/world/level/levelgen/synth/NoiseStack layers
+open net/minecraft/world/level/levelgen/synth/NoiseStack$Layer *
+open net/minecraft/world/level/levelgen/synth/BlendedNoise xzMultiplier yMultiplier
+open net/minecraft/world/level/levelgen/RandomState densityFunctionCompiler
+field net/minecraft/world/level/levelgen/RandomState antimatter$plans Ljava/lang/Object; -
+open net/minecraft/world/level/levelgen/densityfunction/DensityFunctionCompiler context preparedCaches
+open net/minecraft/world/level/levelgen/densityfunction/DensityFunctionCompiler$PreparedCache *
+open net/minecraft/world/level/levelgen/densityfunction/SamplerContext userFields cacheCells getCacheCell
+field net/minecraft/world/level/levelgen/densityfunction/SamplerContext antimatter$skipped Ljava/lang/Object; -
+field net/minecraft/world/level/levelgen/NoiseChunk antimatter$airAbove I 2147483647
+open net/minecraft/world/level/levelgen/densityfunction/SamplerContext$CacheCell *
+open net/minecraft/world/level/levelgen/Beardifier affectedBox
+open net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer skipSamplingAboveY
+field net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer antimatter$levels Ljava/lang/Object; -
+open net/minecraft/client/gui/components/CycleButton displayState spriteSupplier
+# Client rendering differences. The client also runs the integrated world.
+open com/mojang/renderpearl/api/pipeline/RenderPipeline <init>
+# Screen input belongs to the extractor on 26.3.
+open net/minecraft/client/gui/GuiGraphicsExtractor mouseX mouseY
+# The view stores one rotating array. Renderer factories are client-only static maps.
+open net/minecraft/client/renderer/ViewArea sections
+open net/minecraft/client/renderer/entity/EntityRenderers PROVIDERS
+open net/minecraft/client/renderer/blockentity/BlockEntityRenderers PROVIDERS
+# Types introduced after 26.3.
+# 26.3 fills sections in doFill using the level's sampler, rather than the chunk constructor.
+open net/minecraft/world/level/levelgen/densityfunction/DensityBuffer values
+open net/minecraft/world/level/levelgen/NoiseChunk randomState
+# Optional block material information follows the sort without changing game vertices.
+field com/mojang/blaze3d/vertex/MeshData antimatter$materials [J -
+open net/minecraft/world/attribute/SpatialAttributeInterpolator weightsBySource

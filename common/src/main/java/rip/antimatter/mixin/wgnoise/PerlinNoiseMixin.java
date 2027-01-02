@@ -1,0 +1,19 @@
+package rip.antimatter.mixin.wgnoise;
+
+import rip.antimatter.worldgen.noise.NoiseStep;
+import net.minecraft.world.level.levelgen.densityfunction.DensityBuffer;
+import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
+import net.minecraft.world.level.levelgen.synth.PerlinNoise;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** worldgen.density: whole volumes of noise go through {@link rip.antimatter.worldgen.noise.Perlin}. */
+@Mixin(PerlinNoise.class)
+abstract class PerlinNoiseMixin {
+    @Inject(method = "addToVolume", at = @At("HEAD"), cancellable = true)
+    private void antimatter$add(DensityBuffer buffer, DensityVolume volume, double xzScale, double yScale, float amplitude, CallbackInfo ci) {
+        if (NoiseStep.add((PerlinNoise) (Object) this, buffer, volume, xzScale, yScale, amplitude)) ci.cancel();
+    }
+}

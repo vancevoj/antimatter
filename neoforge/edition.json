@@ -1,0 +1,12 @@
+{
+  "minecraft": "26.3",
+  "loader": "neoforge",
+  "java": 25,
+  "version": "0.6.5",
+  "mixinextras": "0.5.3",
+  "mixin": "sponge-mixin:0.16.4+mixin.0.8.7",
+  "shadersLeast": "0.5.2",
+  "neoforge": "26.3.0.103",
+  "neoforgeFrom": "26.3.0.103",
+  "clientOnly": true
+}

@@ -1,0 +1,11 @@
+{
+    "vertex": "antimatter:gui_icon",
+    "fragment": "antimatter:gui_icon",
+    "samplers": [
+        { "name": "Sampler0" },
+        { "name": "Sampler1" }
+    ],
+    "uniforms": [
+        { "name": "DepthOrigin", "type": "float", "count": 1, "values": [ 0.5 ] }
+    ]
+}

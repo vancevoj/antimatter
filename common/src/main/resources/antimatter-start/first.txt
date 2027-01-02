@@ -1,0 +1,15 @@
+net.minecraft.util.Util
+net.minecraft.util.Mth
+net.minecraft.SystemReport
+com.mojang.renderpearl.backend.vulkan.init.FeatureSet$Condition
+com.mojang.renderpearl.backend.vulkan.init.VulkanPNextStruct
+org.lwjgl.system.MemoryUtil$LazyInit
+org.lwjgl.system.ffm.FFM
+org.lwjgl.system.ffm.BCUtil
+org.lwjgl.system.ffm.BCDescriptors
+org.lwjgl.system.ffm.BCCall
+org.lwjgl.system.ffm.mapping.IntegerMappings
+org.lwjgl.system.libffi.LibFFI
+org.lwjgl.system.libffi.FFIType
+org.lwjgl.system.libffi.FFICIF
+org.lwjgl.system.jni.JNINativeInterface
