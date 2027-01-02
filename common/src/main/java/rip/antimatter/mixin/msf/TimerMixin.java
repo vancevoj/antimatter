@@ -25,6 +25,7 @@ public abstract class TimerMixin implements PreciseTimer {
 
     @Unique private double antimatter$lastMs = Double.NaN;
     @Unique private double antimatter$lastUiMs = Double.NaN;
+    @Unique private final rip.antimatter.frame.OtherClock antimatter$others = new rip.antimatter.frame.OtherClock();
 
     @Override
     public boolean antimatter$wouldTick(long sampleNanos) {
@@ -41,9 +42,8 @@ public abstract class TimerMixin implements PreciseTimer {
         if (Double.isNaN(this.antimatter$lastUiMs) || (long) this.antimatter$lastUiMs != this.lastUiMs) {
             this.antimatter$lastUiMs = this.lastUiMs;
         }
-        if (Double.isNaN(this.antimatter$lastMs) || (long) this.antimatter$lastMs != this.lastMs) {
-            this.antimatter$lastMs = this.lastMs;
-        }
+        this.antimatter$lastMs = this.antimatter$others.counted(this.antimatter$lastMs, this.lastMs);
+        if (this.antimatter$others.belongsToOthers()) rip.antimatter.core.Guard.disable(rip.antimatter.core.Feature.MSF_CLOCK, "another mod sets the game's clock");
         this.realtimeDeltaTicks = (float) ((now - this.antimatter$lastUiMs) / this.msPerTick);
         this.antimatter$lastUiMs = now;
         this.lastUiMs = (long) now;

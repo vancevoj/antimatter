@@ -75,6 +75,7 @@ class DiscordPipeTest {
             // Nothing else: no server, no world, no name of the player.
             assertEquals(Set.of("details", "state", "timestamps", "assets", "buttons"), activity.keySet());
             assertEquals("Multiplayer", activity.get("details").getAsString());
+            assertEquals("https://antimatter.rip/icon-180.png", activity.getAsJsonObject("assets").get("large_image").getAsString(), "Antimatter's logo");
             assertEquals("Minecraft 26.4.1", activity.get("state").getAsString());
         }
     }
