@@ -1,5 +1,9 @@
 # Antimatter changelog
 
+## Next version | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- 26.4.1 with Fabric: Essential has its buttons, icons and everything else again. Antimatter's start window opened before Essential had added its patches, and then none of them went in. It waits for mods like that now. ([#11](https://github.com/vancevoj/antimatter/issues/11))
+
 ## 0.6.4 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
 
 - Distant Land: floating islands, sky builds and bridges hang in the air in the distance, with the land below them. Until now everything thicker than four blocks was drawn as a pillar down to the ground, and thinner things were missing. Pillars that are already stored disappear when you come near them once. ([#10](https://github.com/vancevoj/antimatter/issues/10))
