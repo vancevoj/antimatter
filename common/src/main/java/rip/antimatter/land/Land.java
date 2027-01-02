@@ -63,6 +63,10 @@ public final class Land {
     /** Null when a shader pack draws. */
     private final LandDraw draw;
     private final LandList list = new LandList();
+    /** The real chunks where somebody looks closely, and those of this frame, near to far. */
+    final LandFocus focus;
+    private LandFocus.Near[] close = new LandFocus.Near[0];
+    private int closeCount;
 
     // ---- shared with the workers
     private final Map<Long, LandPiece> pieces = new ConcurrentHashMap<>();
@@ -92,6 +96,13 @@ public final class Land {
     private LandPiece[] visible = new LandPiece[0];
     private double choiceX = Double.NaN, choiceY, choiceZ, choicePixels;
     private int choiceRange, coveredFor = -1;
+    /** What is looked at closely in this frame and since when, or null. And how many pieces it may have: fewer once the memory was full. */
+    private volatile LandScope scope;
+    private volatile long scopeSince;
+    private int scopeMost;
+    private boolean scopeTurned;
+    /** For a shader pack: what all meshes took when it began. Whoever wants the finest land as far as it goes has more than the usual most already. */
+    private long scopeRoom;
     /** How far one sees now ({@link LandPace#glide}), 0: nothing was seen yet. */
     private volatile double seen;
     private int rangeBefore;
@@ -122,6 +133,7 @@ public final class Land {
         store = home.store;
         mask = home.mask;
         server = home.server;
+        focus = new LandFocus(world, painter);
         workers = 1;
         count(System.nanoTime());
         LandView.Eye e = before == null ? null : before.eye;
@@ -187,7 +199,9 @@ public final class Land {
         var card = draw;
         var there = pieces;
         var coming = made;
+        var near = focus;
         retired.add(() -> {
+            near.close();
             if (card != null) card.close();
             for (LandPiece p : there.values()) p.giveBack();
             drop(coming);
@@ -208,7 +222,7 @@ public final class Land {
     /** Its distance or detail has changed a moment ago, or pieces are still being made: whoever else spends the frame's time waits. */
     public static boolean changing() {
         Land l = now;
-        return l != null && (l.shown.missing().length > 0 || System.nanoTime() - l.paceChanged < 8_000_000_000L);
+        return l != null && (l.shown.missing().length > 0 || System.nanoTime() - l.paceChanged < 8_000_000_000L || l.scope != null && System.nanoTime() - l.scopeSince < 120_000_000_000L);
     }
 
     /** What the land costs the graphics card in a frame, in nanoseconds, as measured last. Less than 0: there is land, and nobody knows yet. */
@@ -390,15 +404,16 @@ public final class Land {
      *
      * @param view       projection times rotation of the eye, the eye at 0
      * @param perBlock   pixels a block covers at a distance of one block
+     * @param usual      the same without a zoom ({@link LandScope#usual})
      * @param realBlocks how far the real chunks go
      * @param window     the directions in which the eye reaches the edge of the real chunks (LandWindow)
      */
-    public static LandFrame frame(double x, double y, double z, double lookX, double lookZ, Matrix4fc view, double perBlock, int realBlocks, long window) {
+    public static LandFrame frame(double x, double y, double z, double lookX, double lookZ, Matrix4fc view, double perBlock, double usual, int realBlocks, long window) {
         clear();
         Land l = now;
         if (l == null || Minecraft.getInstance().level != l.home.level) return null; // some mods draw a second world
         try {
-            return l.prepare(x, y, z, lookX, lookZ, view, perBlock, realBlocks, window);
+            return l.prepare(x, y, z, lookX, lookZ, view, perBlock, usual, realBlocks, window);
         } catch (Throwable t) {
             failed(t);
             return null;
@@ -406,18 +421,23 @@ public final class Land {
     }
 
     /** All that the drawing needs. */
-    public record LandFrame(LandDraw draw, LandList list, LandMask mask, int range, int sky, boolean twice, boolean pictures) {
+    public record LandFrame(LandDraw draw, LandList list, LandMask mask, int range, int sky, boolean twice, boolean pictures, LandFocus.Near[] close, int closes) {
     }
 
     /** For a shader pack, see {@link LandBridge#draw}. */
     public static boolean draw(boolean water, LandBridge.Draws to) {
         Land l = now;
-        if (l == null || l.painter == null || l.inViewCount == 0) return false;
+        if (l == null || l.painter == null || l.inViewCount + l.closeCount == 0) return false;
         for (int n = !water && l.pace.twice() ? 2 : 1; n > 0; n--) for (int i = 0; i < l.inViewCount; i++) l.inView[i].draw(to, water, l.mask, l.eyeChunkX, l.eyeChunkZ);
+        for (int i = 0; i < l.closeCount; i++) {
+            LandFocus.Near n = l.close[i];
+            LandBridge.Mesh m = water ? n.clear : n.solid;
+            if (m != null) to.mesh(m, LandKey.x(n.key) * LandKey.SIZE, -2048, LandKey.z(n.key) * LandKey.SIZE, 0, water ? n.clears : n.solids);
+        }
         return true;
     }
 
-    private LandFrame prepare(double x, double y, double z, double lookX, double lookZ, Matrix4fc view, double perBlock, int realBlocks, long window) {
+    private LandFrame prepare(double x, double y, double z, double lookX, double lookZ, Matrix4fc view, double perBlock, double usual, int realBlocks, long window) {
         long start = System.nanoTime();
         boolean loading = world.loading();
         if (hurry) {
@@ -431,6 +451,9 @@ public final class Land {
         // With VSync the time between two frames is always the same. Then it counts how long one was worked on.
         pace.budget(Reaching.land(), Reaching.landLess());
         pace.keep(Reaching.keeps(rip.antimatter.early.Goal.LAND_DISTANCE), Reaching.keeps(rip.antimatter.early.Goal.LAND_DETAIL));
+        boolean turned = scope(start, view, perBlock, usual);
+        LandScope closely = scope;
+        pace.hold(closely != null);
         pace.frame(start, fast ? 0 : Reaching.frame(interval), spent, shown.missing().length > 0);
         if (pace.range() != rangeBefore || pace.pixels() != pixelsBefore) {
             rangeBefore = pace.range();
@@ -438,17 +461,23 @@ public final class Land {
             paceChanged = start;
         }
         if (home.near != null && home.near.frame(start, interval, LandWorld.frameGoal(), LandWorld.ownChunks(), server.least(), loading || !LandWorld.played() || shown.missing().length > 0 && shown.draw().length == 0)) LandWorld.askChunks();
-        workers = fast ? pace.workersWhileLoading() : pace.workers();
+        // Who looks closely waits for it, and little else is in the picture.
+        workers = fast || closely != null && shown.missing().length > 0 ? pace.workersWhileLoading() : pace.workers();
         pause = fast ? 0 : pace.pause();
 
-        place(start, loading ? 8_000_000L : hurry ? 4_000_000L : 400_000L);
+        place(start, loading ? 8_000_000L : hurry ? 4_000_000L : closely != null ? 1_200_000L : 400_000L);
+        if (focus.place(draw, System.nanoTime(), 2_000_000L)) listFresh = false;
         seen = LandPace.glide(fast ? 0 : seen, home.range(pace), interval);
-        look(start, x, y, z, lookX, lookZ, perBlock, realBlocks);
+        look(start, x, y, z, lookX, lookZ, usual, realBlocks, turned);
         home.speed(start, interval, x, z);
         home.watchChunks(start, interval, x, y, z, realBlocks);
 
         LandView.Choice c = choice;
-        if (c != shown) adopt(c, x, z);
+        boolean another = c != shown;
+        if (another) adopt(c, x, z);
+        if (another || turned || closely == null) {
+            if (focus.look(start, closely, visible, x, y, z) || closely == null && closeCount > 0) listFresh = false;
+        }
         if (!complete && shown.wanted() > 0 && shown.missing().length == 0 && waiting.get() == 0) {
             complete = true;
             int all = makes.get() - makesBefore;
@@ -460,7 +489,7 @@ public final class Land {
         up = above(y);
         end = reach((int) seen, y);
         if (!showing) {
-            inViewCount = 0;
+            inViewCount = closeCount = 0;
             return null;
         }
         eyeChunkX = (int) Math.floor(x) >> 4;
@@ -469,10 +498,12 @@ public final class Land {
         LandBridge.Painter pack = ShaderBridge.packActive() ? LandBridge.painter() : null;
         mask.eye(eyeChunkX, eyeChunkZ, pack != null && !pack.joined() ? Math.min(LandMask.REACH - 1, realBlocks * 6 / 160) : Integer.MAX_VALUE);
         cover(eyeChunkX, eyeChunkZ);
-        if (!listFresh || window != listWindow || x != listX || y != listY || z != listZ || !view.equals(listFor)) fill(x, y, z, view, window);
+        boolean other = !listFresh || window != listWindow || x != listX || y != listY || z != listZ || !view.equals(listFor);
+        if (other) fill(x, y, z, view, window);
+        focus.drawn(close, closeCount, other);
         spent = System.nanoTime() - start;
-        return list.size == 0 || painter != null ? null : new LandFrame(draw, list, mask, range, home.sky, pace.twice(),
-                LandWish.pictures(Config.landDetail, Machine.gpuKind != HardwareDefaults.GpuKind.DISCRETE, pace.pixels()));
+        return list.size + closeCount == 0 || painter != null ? null : new LandFrame(draw, list, mask, range, home.sky, pace.twice(),
+                closely != null || LandWish.pictures(Config.landDetail, Machine.gpuKind != HardwareDefaults.GpuKind.DISCRETE, pace.pixels()), close, closeCount);
     }
 
     /** Finished pieces go to the graphics card, for a small part of the frame. */
@@ -500,6 +531,7 @@ public final class Land {
                 if (page < 0) {
                     // The land's memory is full: coarser land needs less.
                     claimed.remove(m.key());
+                    if (fewer()) continue;
                     if (start - wentWrong > 2_000_000_000L) {
                         wentWrong = start;
                         pace.tooMuch();
@@ -533,10 +565,11 @@ public final class Land {
         arrived = true;
         listFresh = false;
         long most = Machine.gpuKind == HardwareDefaults.GpuKind.DISCRETE ? 384 * MB : 128 * MB;
+        if (scope != null) most = Math.max(most, scopeRoom + most * 3 / 4);
         if (meshBytes <= most || start - wentWrong < 2_000_000_000L) return;
         wentWrong = start;
         forget(300);
-        if (meshBytes > most) pace.tooMuch();
+        if (meshBytes > most && !fewer()) pace.tooMuch();
     }
 
     /** Pieces that no choice of the last so many frames has asked for leave the graphics card. They come back from memory or disk. */
@@ -555,22 +588,64 @@ public final class Land {
         }
     }
 
+    /**
+     * The land's memory is full while somebody looks closely: then there is less of that, and the usual land stays as it is.
+     *
+     * @return whether that was it
+     */
+    private boolean fewer() {
+        LandScope s = scope;
+        if (s == null) return false;
+        if (System.nanoTime() - fewerAt > 500_000_000L) {
+            fewerAt = System.nanoTime();
+            scopeMost = Math.max(64, Math.min(scopeMost, s.most) * 3 / 4);
+            scope = null; // the next frame makes another one
+        }
+        return true;
+    }
+
+    private long fewerAt;
+
+    /** So many pieces more there may be for what is looked at closely. */
+    private int most() {
+        if (scopeMost == 0) scopeMost = (Machine.gpuKind == HardwareDefaults.GpuKind.DISCRETE ? 4096 : 1280) / (painter == null ? 1 : 2);
+        return scopeMost;
+    }
+
+    /** Whether something else is looked at closely than in the last choice. */
+    private boolean scope(long start, Matrix4fc view, double perBlock, double usual) {
+        LandScope before = scope;
+        if (perBlock <= usual * 1.001) {
+            scope = null;
+            return before != null;
+        }
+        LandScope s = new LandScope(view, perBlock, most());
+        if (before != null && s.still(before)) return false;
+        if (before == null) {
+            scopeSince = start;
+            scopeRoom = meshBytes;
+        } else s.columns = Math.max(LandScope.SHARP, before.columns / 1.2);
+        scope = s;
+        return true;
+    }
+
     /** Asks the workers for a new choice when the eye has moved, the land has changed or the pace is another one. */
-    void look(long start, double x, double y, double z, double lookX, double lookZ, double perBlock, int realBlocks) {
+    void look(long start, double x, double y, double z, double lookX, double lookZ, double perBlock, int realBlocks, boolean turned) {
+        scopeTurned |= turned;
         double pixels = pace.pixels() / perBlock;
-        boolean moved = !(Math.abs(x - choiceX) < LandHorizon.ASIDE && Math.abs(z - choiceZ) < LandHorizon.ASIDE && Math.abs(y - choiceY) < LandHorizon.UP) || Math.abs(pixels / choicePixels - 1) > .1 || chosenRange() != choiceRange;
-        if (!moved && !arrived && shown.missing().length == 0 && (server == null || !server.due(start)) || start - lastChoice < (moved ? 50_000_000L : 150_000_000L) || choosing.get()) return;
+        boolean moved = scopeTurned || !(Math.abs(x - choiceX) < LandHorizon.ASIDE && Math.abs(z - choiceZ) < LandHorizon.ASIDE && Math.abs(y - choiceY) < LandHorizon.UP) || Math.abs(pixels / choicePixels - 1) > .1 || chosenRange() != choiceRange;
+        if (!moved && !arrived && shown.missing().length == 0 && (server == null || !server.due(start)) || start - lastChoice < (moved || scope != null ? 50_000_000L : 150_000_000L) || choosing.get()) return;
         lastChoice = start;
         choiceX = x;
         choiceZ = z;
         choiceY = y;
         choicePixels = pixels;
         choiceRange = chosenRange();
-        arrived = false;
+        arrived = scopeTurned = false;
         boolean weak = Machine.gpuKind != HardwareDefaults.GpuKind.DISCRETE;
         // From higher up than the game draws its chunks the land has all of the ground, else pieces beside real chunks must be such that can be cut.
         int near = y - 320 > LandDown.MOST * 16 ? -1 : realBlocks + 80;
-        eye = new LandView.Eye(x, y, z, lookX, lookZ, 1 / pixels, reach(choiceRange, y), near, weak ? 1 : 0);
+        eye = new LandView.Eye(x, y, z, lookX, lookZ, 1 / pixels, reach(choiceRange, y), near, weak ? 1 : 0, scope);
         lookAgain.set(true);
     }
 
@@ -605,14 +680,19 @@ public final class Land {
 
     private void fill(double x, double y, double z, Matrix4fc view, long window) {
         list.clear();
-        inViewCount = 0;
+        inViewCount = closeCount = 0;
+        boolean closely = scope != null;
         if (inView.length < visible.length) inView = new LandPiece[visible.length];
         FrustumIntersection seen = new FrustumIntersection(view, false);
         for (LandPiece p : visible) {
             if (p.covered || !p.ready || (p.directions & window) == 0) continue;
             float x0 = (float) (p.x - x), z0 = (float) (p.z - z), w = (float) p.width;
             if (!seen.testAab(x0, (float) (p.low - 70 - 2 * (1 << p.level) - y), z0, x0 + w, (float) (p.high - y), z0 + w)) continue;
-            if (painter != null) inView[inViewCount++] = p;
+            LandFocus.Near n = closely && p.level == 0 && !p.beside ? focus.of(p.key) : null;
+            if (n != null) {
+                if (closeCount == close.length) close = java.util.Arrays.copyOf(close, Math.max(64, closeCount * 2));
+                close[closeCount++] = n;
+            } else if (painter != null) inView[inViewCount++] = p;
             else p.draw(list, x, y, z);
         }
         listFor.set(view);
@@ -630,10 +710,31 @@ public final class Land {
         choosing.set(true);
         try {
             long at = frame;
-            LandView.Choice c = LandView.choose(eye, key -> {
-                LandPiece p = pieces.get(key);
-                if (p != null) p.used = at; // also those that are not drawn now: coarser ones, and what a hill hides
-                return p != null && p.ready;
+            LandView.Choice c = LandView.choose(eye, new LandView.Pieces() {
+                @Override
+                public boolean ready(long key) {
+                    LandPiece p = pieces.get(key);
+                    if (p != null) p.used = at; // also those that are not drawn now: coarser ones, and what a hill hides
+                    return p != null && p.ready;
+                }
+
+                @Override
+                public double low(long key) {
+                    LandPiece p = pieces.get(key);
+                    return p == null ? LandView.Pieces.super.low(key) : p.low - 70 - 2 * (1 << p.level);
+                }
+
+                @Override
+                public double high(long key) {
+                    LandPiece p = pieces.get(key);
+                    return p == null ? LandView.Pieces.super.high(key) : p.high;
+                }
+
+                @Override
+                public boolean hidden(long key) {
+                    LandPiece p = pieces.get(key);
+                    return p == null || p.hidden || p.count == 0;
+                }
             });
             chosen = at;
             if (server != null) server.want(c, store);
@@ -659,7 +760,8 @@ public final class Land {
             int level = LandKey.level(key), x = LandKey.x(key), z = LandKey.z(key);
             p.skirts = (all.contains(LandKey.of(level, x, z - 1)) ? 0 : 2) | (all.contains(LandKey.of(level, x, z + 1)) ? 0 : 4)
                     | (all.contains(LandKey.of(level, x - 1, z)) ? 0 : 8) | (all.contains(LandKey.of(level, x + 1, z)) ? 0 : 16);
-            if (horizon.sees(p.x, p.z, p.width, p.wall, p.high)) out[n++] = key;
+            p.hidden = !horizon.sees(p.x, p.z, p.width, p.wall, p.high);
+            if (!p.hidden) out[n++] = key;
         }
         return new LandView.Choice(java.util.Arrays.copyOf(out, n), c.missing(), c.wanted());
     }
@@ -703,7 +805,7 @@ public final class Land {
             long[] columns = store.withRim(key, home.maker);
             columnTime.addAndGet(System.nanoTime() - start);
             LandMesher.Mesh m = mesher.mesh(key, columns);
-            Made ready = new Made(m, painter == null ? null : LandVertices.make(m, painter.skyLow(), home.sky, home.blocks));
+            Made ready = new Made(m, painter == null ? null : LandVertices.make(m, painter.skyLow(), home.sky, home.blocks, painter.pictures()));
             waiting.incrementAndGet();
             made.add(ready);
             if (gone) drop(made); // given back while this was being made

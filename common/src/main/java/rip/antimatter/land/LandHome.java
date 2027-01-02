@@ -317,7 +317,7 @@ final class LandHome {
             try {
                 long start = System.nanoTime();
                 boolean did = index == 0 && l.choose();
-                if (index < l.workers) did |= read(reader) || arrive(l) || tidy(start) || l.piece(mesher) || paint(l, start);
+                if (index < l.workers) did |= read(reader) || arrive(l) || tidy(start) || l.focus.work() || l.piece(mesher) || paint(l, start);
                 if (!did) Thread.sleep(index < Math.max(1, l.workers) ? 4 : 40);
                 else if (l.pause > 0) Thread.sleep(Math.min(250, (System.nanoTime() - start) * l.pause / 1_000_000));
             } catch (InterruptedException e) {

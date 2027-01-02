@@ -9,6 +9,7 @@ import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
@@ -50,9 +51,20 @@ public final class LandDraw {
     private static final BindGroupLayout LAYOUT = BindGroupLayout.builder().withUniform("LandView", UniformType.UNIFORM_BUFFER).withUniform("LandCut", UniformType.UNIFORM_BUFFER)
             .withUniform("LandSlots", UniformType.TEXEL_BUFFER, GpuFormat.RG32_UINT).withUniform("LandLight", UniformType.COMBINED_IMAGE_SAMPLER)
             .withUniform("LandBlocks", UniformType.COMBINED_IMAGE_SAMPLER).build();
+    private static final BindGroupLayout CLOSE = BindGroupLayout.builder().withUniform("LandView", UniformType.UNIFORM_BUFFER).withUniform("LandSlots", UniformType.TEXEL_BUFFER, GpuFormat.RG32_UINT)
+            .withUniform("LandLight", UniformType.COMBINED_IMAGE_SAMPLER).withUniform("LandBlocks", UniformType.COMBINED_IMAGE_SAMPLER).build();
     private static final RenderPipeline PIPELINE = RenderPipeline.builder().withLocation(id()).withVertexShader(id()).withFragmentShader(id())
             .withBindGroupLayout(BindGroupLayouts.PROJECTION).withBindGroupLayout(LAYOUT).withPrimitiveTopology(PrimitiveTopology.TRIANGLES).withCull(true)
             .withColorTargetState(ColorTargetState.DEFAULT).withDepthStencilState(DepthStencilState.DEFAULT).build();
+    /** Real chunks far away: what is solid, and water and glass over it. */
+    private static final RenderPipeline NEAR = near(ColorTargetState.DEFAULT, "near"), CLEAR = near(new ColorTargetState(BlendFunction.TRANSLUCENT), "clear");
+
+    private static RenderPipeline near(ColorTargetState colour, String name) {
+        Identifier texts = Identifier.fromNamespaceAndPath("antimatter", "land_close");
+        return RenderPipeline.builder().withLocation(Identifier.fromNamespaceAndPath("antimatter", "land_" + name)).withVertexShader(texts).withFragmentShader(texts)
+                .withBindGroupLayout(BindGroupLayouts.PROJECTION).withBindGroupLayout(CLOSE).withPrimitiveTopology(PrimitiveTopology.TRIANGLES).withCull(true)
+                .withColorTargetState(colour).withDepthStencilState(DepthStencilState.DEFAULT).build();
+    }
     private final LandPool pool = new LandPool(0);
     private final int most;
     private GpuBuffer slots, corners, view, cut;
@@ -77,7 +89,7 @@ public final class LandDraw {
     private static final class Texts implements ShaderSource {
         @Override
         public String getShader(Identifier id, ShaderType type) {
-            String file = "/assets/antimatter/shaders/gpu/land" + (type == ShaderType.VERTEX ? ".vsh" : ".fsh");
+            String file = "/assets/antimatter/shaders/gpu/" + id.getPath() + (type == ShaderType.VERTEX ? ".vsh" : ".fsh");
             try (InputStream in = LandDraw.class.getResourceAsStream(file)) {
                 if (in == null) throw new IllegalStateException(file + " is missing");
                 return new String(in.readAllBytes(), StandardCharsets.UTF_8);
@@ -200,6 +212,40 @@ public final class LandDraw {
         pass.setIndexBuffer(corners, IndexType.SHORT);
         send(pass, list.size);
         if (twice) send(pass, list.size); // to find out what it costs (LandCost)
+    }
+
+    /** The real chunks where somebody looks closely ({@link LandFocus}): first what is solid, then water and glass over it, far to near. */
+    void near(RenderPass pass, Land.LandFrame f) {
+        for (int part = 0; part < 2; part++) {
+            CompiledRenderPipeline p = compiled.get(part == 0 ? NEAR : CLEAR, pass.activeSubpass());
+            if (p == null) throw new IllegalStateException("the pipeline of real chunks far away does not compile");
+            pass.setPipeline(p);
+            pass.setUniform("LandView", view);
+            pass.setUniform("LandLight", Minecraft.getInstance().gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+            pass.setUniform("LandBlocks", Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).textureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST, true));
+            pass.setIndexBuffer(corners, IndexType.SHORT);
+            for (int i = 0; i < f.closes(); i++) {
+                LandFocus.Near n = f.close()[part == 0 ? i : f.closes() - 1 - i];
+                GpuBuffer b = (GpuBuffer) (part == 0 ? n.buffer : n.through);
+                if (b == null) continue;
+                pass.setUniform("LandSlots", b);
+                for (int from = 4, all = part == 0 ? n.solids : n.clears; from < all; from += LandList.MOST * 4) pass.drawIndexed(Math.min(LandList.MOST * 4, all - from) / 4 * 6, 1, 0, from, 0);
+            }
+        }
+    }
+
+    /** Whether the graphics card takes so many corners in one buffer. */
+    boolean takes(int corners) {
+        return corners * 3L <= Integer.toUnsignedLong(RenderSystem.getDevice().getDeviceInfo().limits().maxTexelBufferElements());
+    }
+
+    /** Corners of real chunks on the graphics card. */
+    Object close(ByteBuffer corners) {
+        return RenderSystem.getDevice().createBuffer(() -> "Real chunks far away", GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER | GpuBuffer.USAGE_COPY_DST, corners.duplicate().flip());
+    }
+
+    static void free(Object buffer) {
+        if (buffer instanceof GpuBuffer b) b.close();
     }
 
     private void send(RenderPass pass, int n) {

@@ -39,11 +39,12 @@ public final class LandHooks {
     public static void prepare(CameraRenderState camera, List<SectionRenderDispatcher.RenderSection> sections, int chunks) {
         frame = null;
         Vec3 eye = camera.pos;
-        double perBlock = camera.projectionMatrix.m11() * Minecraft.getInstance().gameRenderer.mainRenderTarget().height / 2 * rip.antimatter.client.Zoom.smaller();
+        double lines = Minecraft.getInstance().gameRenderer.mainRenderTarget().height / 2., perBlock = camera.projectionMatrix.m11() * lines;
+        double usual = LandScope.usual(camera.projectionMatrix.m11(), Minecraft.getInstance().options.fov().get()) * lines;
         // A little wider than the picture: the view bobs while walking.
         both.scaling(.96f, .96f, 1).mul(camera.projectionMatrix).mul(camera.viewRotationMatrix);
         double yaw = Math.toRadians(camera.yRot);
-        Land.LandFrame f = Land.frame(eye.x, eye.y, eye.z, -Math.sin(yaw), Math.cos(yaw), both, perBlock, chunks * 16, window(sections, eye, chunks));
+        Land.LandFrame f = Land.frame(eye.x, eye.y, eye.z, -Math.sin(yaw), Math.cos(yaw), both, perBlock, usual, chunks * 16, window(sections, eye, chunks));
         if (f == null || !clear || ShaderBridge.packActive()) return;
         try {
             f.draw().prepare(f, camera.viewRotationMatrix, eye.x, eye.y, eye.z, perBlock, camera.fogData);
@@ -58,7 +59,8 @@ public final class LandHooks {
         frame = null;
         if (f == null) return;
         try {
-            f.draw().draw(pass, f.list(), f.twice());
+            if (f.list().size > 0) f.draw().draw(pass, f.list(), f.twice());
+            if (f.closes() > 0) f.draw().near(pass, f);
         } catch (Throwable t) {
             Land.failed(t);
         }
@@ -67,6 +69,19 @@ public final class LandHooks {
     /** Only for Minecraft 1.21.1. */
     public static int[] picture() {
         return null;
+    }
+
+    /** For {@link rip.antimatter.api.LandBridge}. */
+    public static Object picturesOf() {
+        return LandWorld.picturesOf();
+    }
+
+    public static rip.antimatter.api.LandBridge.Skins skins(Object of) {
+        return LandSheet.make(of, LandWorld::picture);
+    }
+
+    public static int[] blocks() {
+        return LandWorld.BLOCKS;
     }
 
     /** Whoever is well above the ground looks over the real chunks to the land, not through one of their sections. */

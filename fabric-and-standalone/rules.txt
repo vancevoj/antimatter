@@ -286,7 +286,7 @@ open net/minecraft/world/level/lighting/LayerLightSectionStorage visibleSectionD
 open net/minecraft/world/level/lighting/SkyLightSectionStorage$SkyDataLayerStorageMap topSections currentLowestY
 open net/minecraft/world/level/chunk/DataLayer data defaultValue
 # ---- surface of new land (worldgen/surface)
-open net/minecraft/world/level/levelgen/material/MaterialRuleContext biomeGetter randomState system
+open net/minecraft/world/level/levelgen/material/MaterialRuleContext biomeGetter randomState system lastUpdateXZ lastMinSurfaceLevelUpdate minSurfaceLevel
 open net/minecraft/world/level/levelgen/material/MaterialSystem clayBands clayBandsOffsetNoise
 open net/minecraft/world/level/levelgen/material/MaterialRuleContext$PrefillableDensityGetter prefillBuffer prefillVolume is2d
 open net/minecraft/world/level/levelgen/NoiseColumn blocks fluidUpdates

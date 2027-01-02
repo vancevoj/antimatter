@@ -1,6 +1,6 @@
 # Antimatter 26.4.1
 
-A performance mod for Minecraft Java 26.4.1. Version 0.6.5. This branch holds all editions for 26.4.1: Fabric, NeoForge and the one without a mod loader. [`main`](https://github.com/vancevoj/antimatter) lists the other Minecraft versions and has the changelog.
+A performance mod for Minecraft Java 26.4.1. Version 0.6.5. This branch holds all editions for 26.4.1: Fabric, NeoForge and the one without a mod loader. [`main`](https://github.com/vancevoj/antimatter) lists the other Minecraft versions and has the changelog. The source is ahead of that version: what is new stands under "Next version" in the [changelog](https://github.com/vancevoj/antimatter/blob/main/CHANGELOG.md).
 
 ## Build
 

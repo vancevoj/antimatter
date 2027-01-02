@@ -147,12 +147,22 @@ final class LandWorld {
         var generator = own.getChunkSource().getGenerator();
         if (generator.getClass() == NoiseBasedChunkGenerator.class) {
             try {
-                return new LandNoise((NoiseBasedChunkGenerator) generator, own.getChunkSource().randomState());
+                return new LandNoise((NoiseBasedChunkGenerator) generator, own.getChunkSource().randomState(), this, own);
             } catch (RuntimeException | LinkageError e) {
                 Log.warn("Distant land: the formulas of this world cannot be taken apart, its generator is asked instead (" + e + ")");
             }
         }
         return new LandAsk(generator, own, own.getChunkSource().randomState());
+    }
+
+    /** The chunks somebody has been to are on this computer. */
+    boolean keepsChunks() {
+        return own != null;
+    }
+
+    /** One of them, for looking at it ({@link LandFocus}). Any thread. */
+    LandSaved.Coming saved(int x, int z) {
+        return new LandSaved.Coming(own, x, z);
     }
 
     void loaded(Consumer<LevelChunk> each) {
@@ -395,8 +405,10 @@ final class LandWorld {
     private Paint look(BlockState s) {
         FluidState fluid = s.getFluidState();
         if (fluid.is(FluidTags.WATER) && (s.getBlock() instanceof LiquidBlock || !s.is(BlockTags.BLOCKS_MOTION_IN_HEIGHTMAP))) return new Paint(Paint.WATER, 0, null, false);
-        boolean snow = s.is(Blocks.SNOW), leaves = s.is(BlockTags.LEAVES);
-        if (!snow && fluid.isEmpty() && !s.is(BlockTags.BLOCKS_MOTION_IN_HEIGHTMAP)) return new Paint(Paint.SMALL, 0, null, false);
+        // Bamboo is solid, but what stands there is a thin stem with leaves on top, not a green pillar of ground.
+        boolean bamboo = s.is(Blocks.BAMBOO), snow = s.is(Blocks.SNOW), powder = s.is(Blocks.POWDER_SNOW), leaves = s.is(BlockTags.LEAVES) || bamboo && s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.BAMBOO_LEAVES) != net.minecraft.world.level.block.state.properties.BambooLeaves.NONE;
+        // One sinks into powder snow, and yet it is a white block like any other.
+        if (!snow && !powder && fluid.isEmpty() && !s.is(BlockTags.BLOCKS_MOTION_IN_HEIGHTMAP)) return new Paint(Paint.SMALL, 0, null, false);
         BlockStateModel model = mc.getModelManager().getBlockStateModelSet().get(s);
         List<BlockStateModelPart> parts = new ArrayList<>();
         model.collectParts(RandomSource.create(42), parts);
@@ -417,7 +429,7 @@ final class LandWorld {
             which = asking.resolver;
             if (which == null) rgb = multiply(rgb, fixed);
         }
-        int kind = leaves ? Paint.LEAVES : s.is(BlockTags.LOGS) ? Paint.TRUNK : Paint.SOLID;
+        int kind = leaves ? Paint.LEAVES : s.is(BlockTags.LOGS) || bamboo ? Paint.TRUNK : Paint.SOLID;
         // Leaves lie in their own shade: from far away a tree is darker than its texture.
         if (leaves) rgb = LandPaint.scale(rgb, LandSkin.SHADE);
         int tree = leaves ? LandTree.named(BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath()) : 0;
@@ -467,6 +479,18 @@ final class LandWorld {
             for (int k = 0; k < 3; k++) out[i * 8 + 4 + k] = (float) (255. / Math.max(8, mean >> 16 - 8 * k & 255) / LandSkin.bright(i));
             out[i * 8 + 7] = coarser;
         }
+    }
+
+    /** The picture of a block, see {@link LandSheet#make}. Of one that moves only the first. */
+    static int[] picture(String name) {
+        TextureAtlasSprite s = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).getSprite(Identifier.withDefaultNamespace("block/" + name));
+        if (!s.contents().name().getPath().equals("block/" + name)) return null; // a game without this tree
+        NativeImage image = s.contents().originalImage;
+        int n = Math.min(s.contents().width(), image.getWidth());
+        if (n < 1 || image.getHeight() < n) return null;
+        int[] out = new int[n * n];
+        for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) out[y * n + x] = image.getPixel(x, y);
+        return out;
     }
 
     /** Another object whenever the pictures may be others. */

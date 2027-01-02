@@ -101,6 +101,13 @@ public final class LandPace {
         this.less = less;
     }
 
+    private boolean held;
+
+    /** While somebody looks closely the land is another one: what it costs says nothing about the usual picture, and that stays as it is. */
+    void hold(boolean held) {
+        this.held = held;
+    }
+
     private boolean keepRange, keepDetail;
 
     /** What the player has locked under Best Graphics is not taken back: how far the land goes, how fine it is. */
@@ -138,6 +145,10 @@ public final class LandPace {
             return;
         }
         making(now, frame, missing);
+        if (held) {
+            cost.frame(now, 0);
+            return;
+        }
         mean += (frame - mean) / (mean == 0 ? 1 : 64);
         if (cost.frame(now, frame)) drawing(now, (long) mean, (long) cost.cost() + spent, missing);
     }

@@ -60,6 +60,11 @@ public final class LandMask {
         }
     }
 
+    public void clear() {
+        java.util.Arrays.fill(bits, 0);
+        version++;
+    }
+
     /** Counts the changes. */
     public int version() {
         return version;

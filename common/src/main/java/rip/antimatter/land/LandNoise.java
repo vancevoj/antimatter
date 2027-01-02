@@ -25,7 +25,14 @@ final class LandNoise implements LandGround {
     private final Map<Holder<Biome>, String> names = new IdentityHashMap<>();
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
+    private final Cover cover;
+
+    /** Only the shape and the climate, without what lies on top. */
     LandNoise(NoiseBasedChunkGenerator generator, RandomState random) {
+        this(generator, random, null, null);
+    }
+
+    LandNoise(NoiseBasedChunkGenerator generator, RandomState random, LandWorld world, net.minecraft.server.level.ServerLevel level) {
         SamplerContext memory = SamplerContext.builder().enableCaches().build();
         solid = random.samplersWithContext(memory).get(generator.generatorSettings().value().noiseRouter().finalDensity());
         biomes = generator.getBiomeSource().createResolver(random.createClimateSampler(memory));
@@ -37,6 +44,12 @@ final class LandNoise implements LandGround {
         rough = shape != null && LandGround.agree(this, this::shape, low, high);
         int[] cell = cells(generator.generatorSettings().value().noiseRouter().finalDensity());
         terrain = new Solid(solid::sampleValue, cell[0], cell[1], low, high);
+        cover = level == null ? null : LandCover.of(world, level, generator, random, biomes, memory);
+    }
+
+    @Override
+    public Cover cover() {
+        return cover;
     }
 
     @Override
