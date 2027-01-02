@@ -782,27 +782,38 @@ public final class LazyModels {
         public synchronized BakedModel computeIfAbsent(ResourceLocation k, Function<? super ResourceLocation, ? extends BakedModel> f) {
             change(k);
             noteKey(k);
-            return super.computeIfAbsent(k, f);
+            BakedModel v = super.get(k);
+            if (v == null && (v = f.apply(k)) != null) super.put(k, v);
+            return v;
         }
 
         @Override
         public synchronized BakedModel computeIfPresent(ResourceLocation k, BiFunction<? super ResourceLocation, ? super BakedModel, ? extends BakedModel> f) {
+            // Not HashMap's own: what a mod does in there may look at other models, and the first look at one puts it into this map (No Man's Land).
             change(k);
-            return super.computeIfPresent(k, f);
+            BakedModel v = super.get(k);
+            return v == null ? null : keep(k, f.apply(k, v));
         }
 
         @Override
         public synchronized BakedModel compute(ResourceLocation k, BiFunction<? super ResourceLocation, ? super BakedModel, ? extends BakedModel> f) {
             change(k);
             noteKey(k);
-            return super.compute(k, f);
+            return keep(k, f.apply(k, super.get(k)));
         }
 
         @Override
         public synchronized BakedModel merge(ResourceLocation k, BakedModel v, BiFunction<? super BakedModel, ? super BakedModel, ? extends BakedModel> f) {
             change(k);
             noteKey(k);
-            return super.merge(k, v, f);
+            BakedModel before = super.get(k);
+            return keep(k, before == null ? v : f.apply(before, v));
+        }
+
+        private BakedModel keep(ResourceLocation k, BakedModel v) {
+            if (v == null) super.remove(k);
+            else super.put(k, v);
+            return v;
         }
 
         @Override
