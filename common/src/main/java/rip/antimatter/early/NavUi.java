@@ -343,6 +343,14 @@ final class NavUi {
         }
     }
 
+    /** What Minecraft calls on and off in the language of the game. */
+    private static volatile String on = "ON", off = "OFF";
+
+    static void switches(String yes, String no) {
+        on = yes;
+        off = no;
+    }
+
     /** Button: the widget/button sprites and its scrolling label (white, light grey when inactive). */
     static class Button extends W {
         Supplier<String> label;
@@ -398,9 +406,10 @@ final class NavUi {
                 return;
             }
             String name = all.substring(0, cut), v = all.substring(cut + 2);
-            if (v.equalsIgnoreCase("on") || v.equalsIgnoreCase("off")) {
+            boolean yes = v.equalsIgnoreCase("on") || v.equals(on);
+            if (yes || v.equalsIgnoreCase("off") || v.equals(off)) {
                 if (count <= 2) {
-                    Glow.toggle(g.light, light, x, y, w, h, name, sign, v.equalsIgnoreCase("on"), active, hot, w > 150);
+                    Glow.toggle(g.light, light, x, y, w, h, name, sign, yes, active, hot, w > 150);
                     return;
                 }
             }

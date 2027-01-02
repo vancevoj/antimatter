@@ -66,7 +66,11 @@ public final class Say {
             if (i == 0 && Say.class.getResource(root + file + ".json") == null) root = "/antimatter-lang/"; // before NeoForge has the mod itself
             Map<String, String> english = read(OWNERS.get(i), root + "en_us.json"), mine = read(OWNERS.get(i), root + file + ".json");
             byKey.putAll(mine);
-            mine.forEach((k, v) -> byEnglish.put(english.getOrDefault(k, k), v));
+            // A text that stands in the code is meant exactly so, and what an add-on calls by the same word changes nothing here.
+            Map<String, String> found = new HashMap<>();
+            mine.forEach((k, v) -> { if (english.containsKey(k)) found.put(english.get(k), v); });
+            mine.forEach((k, v) -> { if (!english.containsKey(k)) found.put(k, v); });
+            found.forEach(byEnglish::putIfAbsent);
         }
         words = byKey.isEmpty() ? null : new Words(byKey, byEnglish, new ConcurrentHashMap<>());
     }

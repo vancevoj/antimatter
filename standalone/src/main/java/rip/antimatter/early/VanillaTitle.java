@@ -69,7 +69,9 @@ final class VanillaTitle {
             JsonObject o = json("minecraft/lang/" + c + ".json");
             if (o != null) o.entrySet().forEach(e -> next.put(e.getKey(), e.getValue().getAsString()));
         }
-        if (!next.isEmpty()) words = next;
+        if (next.isEmpty()) return;
+        words = next;
+        NavUi.switches(next.getOrDefault("options.on", "ON"), next.getOrDefault("options.off", "OFF"));
     }
 
     boolean has(String key) {
