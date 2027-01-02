@@ -1,5 +1,6 @@
 package rip.antimatter.client;
 
+import rip.antimatter.early.Say;
 import rip.antimatter.core.Config;
 import rip.antimatter.early.ColorRow;
 import rip.antimatter.early.Tint;
@@ -19,8 +20,8 @@ final class ColorWidget extends AbstractWidget {
     private final ColorRow row = new ColorRow(ColorWidget::choose);
 
     ColorWidget() {
-        super(0, 0, ColorRow.WIDTH, 20, Component.literal(ColorRow.NAME));
-        setTooltip(Tooltip.create(Component.literal(ColorRow.HELP)));
+        super(0, 0, ColorRow.WIDTH, 20, Component.literal(Say.t(ColorRow.NAME)));
+        setTooltip(Tooltip.create(Component.literal(Say.t(ColorRow.HELP))));
         setTooltipDelay(Duration.ofMillis(420));
     }
 
@@ -72,6 +73,6 @@ final class ColorWidget extends AbstractWidget {
 
     @Override
     protected void updateWidgetNarration(NarrationElementOutput output) {
-        output.add(net.minecraft.client.gui.narration.NarratedElementType.TITLE, Component.literal(ColorRow.NAME + ": " + row.copy()));
+        output.add(net.minecraft.client.gui.narration.NarratedElementType.TITLE, Component.literal(Say.t(ColorRow.NAME + ": " + row.copy())));
     }
 }

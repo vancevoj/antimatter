@@ -1,5 +1,6 @@
 package rip.antimatter.client;
 
+import rip.antimatter.early.Say;
 import com.mojang.serialization.Codec;
 import rip.antimatter.core.Config;
 import rip.antimatter.land.Land;
@@ -18,7 +19,7 @@ public final class LandOptions {
 
     public static OptionInstance<Integer> distance() {
         return new OptionInstance<>("antimatter.options.landDistance", OptionInstance.cachedConstantTooltip(Component.translatable("antimatter.options.landDistance.tooltip")),
-                (caption, at) -> Options.genericValueLabel(caption, Component.literal(chunks(at))),
+                (caption, at) -> Options.genericValueLabel(caption, Component.literal(Say.t(chunks(at)))),
                 new OptionInstance.IntRange(0, LandWish.DISTANCES.size() - 1), LandWish.index(Config.landDistance), at -> {
             Config.landDistance = LandWish.DISTANCES.get(at);
             Config.set(LandWish.DISTANCE, Integer.toString(Config.landDistance));
@@ -38,7 +39,7 @@ public final class LandOptions {
     }
 
     private static OptionInstance<String> choice(String key, List<String> values, String now, Consumer<String> take) {
-        return new OptionInstance<>(key, OptionInstance.cachedConstantTooltip(Component.translatable(key + ".tooltip")), (caption, v) -> Component.literal(Character.toUpperCase(v.charAt(0)) + v.substring(1)),
+        return new OptionInstance<>(key, OptionInstance.cachedConstantTooltip(Component.translatable(key + ".tooltip")), (caption, v) -> Component.literal(Say.t(Character.toUpperCase(v.charAt(0)) + v.substring(1))),
                 new OptionInstance.Enum<>(values, Codec.STRING), values.contains(now) ? now : "auto", v -> take.accept(v)); // each version has a listener type of its own
     }
 }

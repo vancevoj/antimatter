@@ -51,7 +51,7 @@ public final class LandHooks {
         Minecraft mc = Minecraft.getInstance();
         eye = camera.getPosition();
         int chunks = mc.options.getEffectiveRenderDistance();
-        perBlock = projection.m11() * mc.getMainRenderTarget().height / 2;
+        perBlock = projection.m11() * mc.getMainRenderTarget().height / 2 * rip.antimatter.client.Zoom.smaller();
         LandDraw.farther(both.set(projection)); // what is in view of the land, not only of the game
         both.mul(turn);
         turned.set(turn);

@@ -47,11 +47,13 @@ sourceSets {
 }
 sourceSets.early.compileClasspath = configurations.compileClasspath
 // The loading screen of the early window is drawn before the mod's own assets can be read: its two shaders lie in both parts.
+// So do the texts: the menus before the game speak its language.
 tasks.named('processEarlyResources') {
     from('src/main/resources/assets/antimatter/shaders/gpu') {
         include 'loading.vsh', 'loading.fsh'
         into 'antimatter-loading'
     }
+    from('src/main/resources/assets/antimatter/lang') { into 'antimatter-lang' }
 }
 sourceSets.main.compileClasspath += sourceSets.early.output
 

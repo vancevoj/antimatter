@@ -189,8 +189,8 @@ class NavScreensTest {
         assertNotNull(inList(video, "Anti-Aliasing"));
         assertNotNull(inList(video, "Render Scale"));
         button(video, "Effects & GUI").press.accept(null);
-        assertEquals(14 + (rec == null ? 0 : 1), video.list.entries.size());
-        var pair = video.list.entries.get(rec == null ? 8 : 9).children;
+        assertEquals(15 + (rec == null ? 0 : 1), video.list.entries.size());
+        var pair = video.list.entries.get(rec == null ? 9 : 10).children;
         assertEquals(2, pair.size());
         var blur = assertInstanceOf(NavUi.Slider.class, pair.getFirst());
         assertEquals("Inventory Blur: Off", blur.label.get());
@@ -204,9 +204,10 @@ class NavScreensTest {
         dim.set.accept(1);
         assertEquals("100", nav.videoEdits.get("inventory.dimming"));
         assertFalse(nav.videoEdits.containsKey("inventory.blur"));
-        // Menus: a heading, the look (two switches), its color, the loading screen and its fade, the inventory, the blur. On Screen: a heading, place and size of the overlay, the two indicators, the star in the player list
-        var gui = video.list.entries.stream().skip(rec == null ? 4 : 5).toList();
-        assertEquals(List.of(1, 2, 1, 2, 2, 1, 1, 2, 2, 1), gui.stream().map(e -> e.children.size()).toList());
+        // Menus: a heading, the look (two switches), its color, the loading screen and its fade, the inventory, the blur. On Screen: a heading, place and size of the overlay, the two indicators, the star in the player list and Discord
+        assertEquals("Zoom: Off", ((NavUi.Button) video.list.entries.get(rec == null ? 4 : 5).children.getFirst()).label.get());
+        var gui = video.list.entries.stream().skip(rec == null ? 5 : 6).toList();
+        assertEquals(List.of(1, 2, 1, 2, 2, 1, 1, 2, 2, 2), gui.stream().map(e -> e.children.size()).toList());
         assertEquals(ColorRow.WIDTH, gui.get(2).children.getFirst().w);
         assertEquals("Loading Screen: Antimatter", assertInstanceOf(NavUi.Button.class, gui.get(3).children.getFirst()).label.get());
         assertTrue(gui.get(7).children.stream().allMatch(w -> w.w == 150));
@@ -284,7 +285,7 @@ class NavScreensTest {
     @Test
     void earlySwitchesUseTheSameDefaultsAsTheGame() {
         for (var f : rip.antimatter.core.Feature.values()) {
-            if (List.of("frame.generation", "render.scale", "terrain.fogCull", "terrain.leafCull", "terrain.occlusion", "render.entityCull", "terrain.farTerrain", "terrain.distantLand", "cosmetics.tabStar", "ui.loadingFade", "render.antiAlias").contains(f.id)) continue;
+            if (List.of("frame.generation", "render.scale", "terrain.fogCull", "terrain.leafCull", "terrain.occlusion", "render.entityCull", "terrain.farTerrain", "terrain.distantLand", "cosmetics.tabStar", "ui.discord", "ui.loadingFade", "render.antiAlias").contains(f.id)) continue;
             var o = NavVideo.CATALOG.stream().filter(row -> row.key().equals(f.id)).findFirst().orElseThrow();
             assertEquals(Boolean.toString(f.defaultOn), o.initial(), f.id);
         }

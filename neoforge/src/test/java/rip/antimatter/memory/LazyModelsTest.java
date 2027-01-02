@@ -69,6 +69,24 @@ class LazyModelsTest {
         return m;
     }
 
+    /** No Man's Land does this at the start: for one model it asks for others. HashMap itself refuses that as soon as the question puts something into the map. */
+    @Test
+    void oneModelIsMadeOfOthers() {
+        var top = top(50);
+        var models = models(top);
+        var eager = eager(top, models);
+        var lazy = new LazyModels.BakedMap(null, top, baker(models, new AtomicInteger()), () -> { });
+        for (var map : List.of(eager, lazy)) {
+            assertSame(models.get(key(3)), map.computeIfPresent(key(1), (k, v) -> map.get(key(3))));
+            assertSame(models.get(key(4)), map.compute(key(2), (k, v) -> map.get(key(4))));
+            assertSame(models.get(key(6)), map.merge(key(5), models.get(key(9)), (a, b) -> map.get(key(6))));
+            assertSame(models.get(key(8)), map.computeIfAbsent(key(99), k -> map.get(key(8))));
+            assertNull(map.computeIfPresent(key(10), (k, v) -> map.get(key(7))));
+            assertNull(map.get(key(10)));
+        }
+        assertEquals(eager, lazy);
+    }
+
     @Test
     void singleLookupsBakeOnlyWhatIsAsked() {
         var top = top(50);

@@ -39,6 +39,13 @@ final class Report {
     }
 
     /** neoforge, fabric or none. */
+    /** G1, ZGC, Shenandoah, Parallel or Serial, by the names Java gives its collectors. */
+    static String collector(List<String> names) {
+        String all = String.join(" ", names);
+        for (String s : List.of("G1", "ZGC", "Shenandoah")) if (all.contains(s)) return s;
+        return all.contains("PS ") ? "Parallel" : all.contains("Copy") || all.contains("MarkSweep") ? "Serial" : "Other";
+    }
+
     static String loader() {
         for (String[] l : new String[][]{{"net.fabricmc.loader.api.FabricLoader", "fabric"}, {"net.neoforged.neoforge.common.NeoForgeMod", "neoforge"}}) {
             try {
@@ -201,6 +208,10 @@ final class Report {
         fields.put("cleanup", removed ? "removed" : "retained");
         fields.put("disabled", Arrays.stream(Feature.values()).filter(Guard::blocked).map(f -> f.id).toList());
         fields.put("failed", Arrays.stream(Feature.values()).filter(Guard::failed).map(f -> f.id).toList());
+        var why = new TreeMap<String, Object>();
+        for (Feature f : Feature.values()) if (!Guard.why(f).isEmpty()) why.put(f.id, Guard.why(f));
+        if (!why.isEmpty()) fields.put("failedWhy", why);
+        fields.put("collector", collector(ManagementFactory.getGarbageCollectorMXBeans().stream().map(java.lang.management.MemoryManagerMXBean::getName).toList()));
         fields.put("phases", laps);
         fields.put("tests", tests);
         var pack = new TreeMap<String, Object>();

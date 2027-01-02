@@ -74,6 +74,36 @@ class MouseResamplerTest {
         return xs.stream().filter(d -> d == 0).count() / (double) xs.size();
     }
 
+    /** A server sees how far a player turns. In Minecraft that is always a whole number of mouse counts, and some servers set back who turns by less. */
+    @Test
+    void aViewTurnsInWholeCounts() {
+        java.util.Random random = new java.util.Random(23);
+        for (double mouseHz : new double[]{125, 500, 1000, 8000}) {
+            for (double fps : new double[]{55, 60, 144, 240, 700}) {
+                MouseResampler r = new MouseResampler();
+                r.setMode(MouseResampler.Mode.ALWAYS);
+                long rep = (long) (1e9 / mouseHz), frame = (long) (1e9 / fps), next = 1_234_567L;
+                double sentX = 0, sentY = 0, gotX = 0, gotY = 0;
+                for (int k = 1; k <= 4000; k++) {
+                    long t = k * frame;
+                    for (; next <= t && k < 3900; next += rep) {
+                        int x = random.nextInt(7) - 2, y = random.nextInt(3) - 1;
+                        r.add(next, x, y, frame);
+                        sentX += x;
+                        sentY += y;
+                    }
+                    double[] d = r.take(t);
+                    assertEquals(Math.rint(d[0]), d[0], 0.0);
+                    assertEquals(Math.rint(d[1]), d[1], 0.0);
+                    gotX += d[0];
+                    gotY += d[1];
+                }
+                assertEquals(sentX, gotX, 0.0, mouseHz + " " + fps);
+                assertEquals(sentY, gotY, 0.0, mouseHz + " " + fps);
+            }
+        }
+    }
+
     @Test
     void slowMouseHighRefreshArrivalStamps() {
         Result res = run(125, 240, false, MouseResampler.Mode.AUTO);

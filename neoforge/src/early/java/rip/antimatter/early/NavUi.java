@@ -333,13 +333,13 @@ final class NavUi {
             this.font = font;
             this.text = text;
             this.color = color;
-            this.w = font.width(text.get());
+            this.w = font.width(Say.t(text.get()));
             this.h = 9;
         }
 
         @Override
         void render(NavGui g, int mx, int my) {
-            g.text(text.get(), x, y, 0xFF000000 | color, true);
+            g.text(Say.t(text.get()), x, y, 0xFF000000 | color, true);
         }
     }
 
@@ -408,7 +408,7 @@ final class NavUi {
         }
 
         void label(NavGui g) {
-            g.scrollingText(label.get(), x + 2, y, x + w - 2, y + h, 0xFF000000 | (active ? WHITE : GREY));
+            g.scrollingText(Say.t(label.get()), x + 2, y, x + w - 2, y + h, 0xFF000000 | (active ? WHITE : GREY));
         }
 
         @Override
@@ -435,7 +435,7 @@ final class NavUi {
 
         @Override
         void label(NavGui g) {
-            g.scrollingText(label.get(), x + w / 2, x + 2, y, x + w - 15 - 4, y + h, 0xFF000000 | (active ? WHITE : GREY));
+            g.scrollingText(Say.t(label.get()), x + w / 2, x + 2, y, x + w - 15 - 4, y + h, 0xFF000000 | (active ? WHITE : GREY));
         }
 
         @Override
@@ -507,7 +507,7 @@ final class NavUi {
             }
             g.sprite("widget/slider", x, y, w, h);
             g.sprite(hov || dragging ? "widget/slider_handle_highlighted" : "widget/slider_handle", x + (int) (value.getAsDouble() * (w - 8)), y, 8, h);
-            g.scrollingText(label.get(), x + 2, y, x + w - 2, y + h, 0xFF000000 | (active ? WHITE : GREY));
+            g.scrollingText(Say.t(label.get()), x + 2, y, x + w - 2, y + h, 0xFF000000 | (active ? WHITE : GREY));
         }
 
         private void setFrom(double mx) {
@@ -569,7 +569,7 @@ final class NavUi {
             int tx = x + 4, ty = y + (h - 8) / 2;
             String s = font.clip(text.toString(), w - 8);
             if (s.isEmpty() && !focused) {
-                g.text(hint, tx, ty, 0xFF707070, true);
+                g.text(Say.t(hint), tx, ty, 0xFF707070, true);
             } else {
                 float end = g.text(s, tx, ty, 0xFFE0E0E0, true);
                 if (focused && (System.nanoTime() / 300_000_000L) % 2 == 0) {

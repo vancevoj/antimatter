@@ -52,6 +52,7 @@ public final class GlDevice implements GpuDevice {
         String vendor = str(GL11C.glGetString(GL11C.GL_VENDOR));
         String renderer = str(GL11C.glGetString(GL11C.GL_RENDERER));
         String version = str(GL11C.glGetString(GL11C.GL_VERSION));
+        if (!OldDriver.enough(c)) OldDriver.stepAside(version);
         int major = c.OpenGL46 ? 4 : c.OpenGL40 ? 4 : 3;
         int minor = c.OpenGL46 ? 6 : c.OpenGL45 ? 5 : c.OpenGL44 ? 4 : c.OpenGL43 ? 3 : c.OpenGL42 ? 2
                 : c.OpenGL41 ? 1 : c.OpenGL40 ? 0 : c.OpenGL33 ? 3 : c.OpenGL32 ? 2 : 0;

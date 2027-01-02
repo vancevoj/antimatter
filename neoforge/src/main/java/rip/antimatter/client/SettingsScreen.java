@@ -1,5 +1,6 @@
 package rip.antimatter.client;
 
+import rip.antimatter.early.Say;
 import rip.antimatter.core.Config;
 import rip.antimatter.core.Feature;
 import rip.antimatter.core.Guard;
@@ -112,7 +113,7 @@ public final class SettingsScreen {
 
     public static Button packsButton(Screen parent, Runnable before, int width) {
         if (shaderPacks == null) return null;
-        return Button.builder(Component.literal("Shader Packs..."), b -> {
+        return Button.builder(Component.literal(Say.t("Shader Packs...")), b -> {
             before.run();
             Minecraft.getInstance().setScreen(shaderPacks.apply(parent));
         }).width(width).build();
@@ -148,6 +149,13 @@ public final class SettingsScreen {
             case "render.entityCull" -> switched(Feature.ENTITY_CULL, "Entity Culling");
             case "ui.loadingFade" -> explained(switched(Feature.LOADING_FADE, "Loading Screen Fade"), "Fades the loading screen of a resource pack in and out as Minecraft does. OFF closes it the moment loading is done.");
             case "cosmetics.tabStar" -> explained(switched(Feature.TAB_STAR, "Player List Star"), "Shows a star in the player list in front of everybody who plays with Antimatter, and shows yours to them. For this the game sends scrambled forms of your player ID and of those in the list to vancevoj.com. OFF sends nothing and removes yours.");
+            case VideoPages.ZOOM -> plainRow("Zoom", Say.t("Zooms in while you hold {}. You can choose another key in Controls.", ZoomKey.name()) + "\n" + Say.t("Normal is four times as close. With Scroll, the mouse wheel sets how close it is."), () -> Zoom.off() ? status(false) : display(Config.zoomMode), () -> {
+                Config.zoomMode = next(Zoom.MODES, Config.zoomMode);
+                Config.set(Zoom.MODE, Config.zoomMode);
+                list.repopulate(list.getScrollAmount()); // the switch beside it comes and goes with it
+            }).sign(key).of(() -> Zoom.MODES.indexOf(Config.zoomMode), Zoom.MODES.size());
+            case VideoPages.ZOOM_CINEMATIC -> Zoom.off() ? null : plainRow("Cinematic Zoom", "While you zoom, the camera follows the mouse slowly and smoothly. OFF turns it as usual.", () -> status(Config.zoomCinematic), () -> Config.set(Zoom.CINEMATIC, String.valueOf(Config.zoomCinematic = !Config.zoomCinematic))).sign(key);
+            case "ui.discord" -> explained(switched(Feature.DISCORD, "Discord Status"), "Shows your friends on Discord that you play with Antimatter: in the menus, in singleplayer or in multiplayer, the version and for how long. It never shows which server or world.");
             case "terrain.leafCull" -> switched(Feature.LEAF_CULL, "Leaf Culling");
             case "terrain.fogCull" -> {
                 var fog = FogCullOption.option();
@@ -184,7 +192,7 @@ public final class SettingsScreen {
 
     private static <T extends AbstractWidget> T explained(T w, String words) {
         if (w != null) {
-            w.setTooltip(Tooltip.create(Component.literal(words)));
+            w.setTooltip(Tooltip.create(Component.literal(Say.t(words))));
             w.setTooltipDelay(java.time.Duration.ofMillis(420));
         }
         return w;
@@ -235,7 +243,7 @@ public final class SettingsScreen {
     }
 
     private Button benchmark() {
-        return explained(Button.builder(Component.literal(VideoTabs.BENCHMARK), x -> {
+        return explained(Button.builder(Component.literal(Say.t(VideoTabs.BENCHMARK)), x -> {
             list.applyUnsavedChanges();
             Minecraft.getInstance().setScreen(BenchmarkScreen.start(parent, null));
         }).width(310).build(), "Measures your frame rate in a few tests, with or without shaders, and makes a picture of the result.");
@@ -378,7 +386,7 @@ public final class SettingsScreen {
     }
 
     private static String details(String key, String initial, String when) {
-        return "\n\nDefault " + initial + "   /   " + when
+        return "\n\n" + Say.t("Default {}", Say.t(initial)) + "   /   " + Say.t(when)
                 + (Config.overridden(key) ? "\nOverridden at launch." : "");
     }
 
@@ -464,7 +472,7 @@ public final class SettingsScreen {
             super(0, 0, width, 20, Component.empty(), button -> action.run(), DEFAULT_NARRATION);
             this.name = name;
             this.value = value;
-            setTooltip(Tooltip.create(Component.literal(help)));
+            setTooltip(Tooltip.create(Component.literal(Say.t(help))));
             setTooltipDelay(java.time.Duration.ofMillis(420));
         }
 
@@ -498,9 +506,9 @@ public final class SettingsScreen {
             if (plain) {
                 // A change that waits for a restart keeps its mark in front, as the game's buttons place a prefix.
                 boolean marked = shown.startsWith("* ");
-                setMessage(Component.literal((marked ? "* " : "") + name + ": " + (marked ? shown.substring(2) : shown)));
+                setMessage(Component.literal(Say.t((marked ? "* " : "") + name + ": " + (marked ? shown.substring(2) : shown))));
             } else {
-                setMessage(Component.literal(name + "  " + shown));
+                setMessage(Component.literal(Say.t(name) + "  " + Say.t(shown)));
             }
         }
 

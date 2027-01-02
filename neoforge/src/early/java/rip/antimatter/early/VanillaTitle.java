@@ -543,6 +543,7 @@ public final class VanillaTitle {
 
     /** Switches the early screens' text to another language (en_us underneath, like the game). */
     synchronized void setLanguage(String code) {
+        Say.language(code);
         Map<String, String> next = new HashMap<>();
         try {
             for (String c : code.equals("en_us") ? new String[]{"en_us"} : new String[]{"en_us", code}) {

@@ -142,7 +142,8 @@ public final class GlowBench {
         return lines(c::width, s, w);
     }
 
-    public static List<String> lines(java.util.function.ToIntFunction<String> width, String s, float w) {
+    public static List<String> lines(java.util.function.ToIntFunction<String> width, String words, float w) {
+        String s = Say.t(words);
         var out = new java.util.ArrayList<String>();
         for (String part : s.split("\n", -1)) {
             String line = "";

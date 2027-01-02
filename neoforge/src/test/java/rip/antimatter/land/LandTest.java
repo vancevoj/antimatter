@@ -1018,6 +1018,32 @@ class LandTest {
 
     // ---- corners for shader packs
 
+    /** Seen through the water of a real chunk the walls below the edge were light and dark bars, one for every column of a bumpy ground. */
+    @Test
+    void wallsBelowWaterAreNoBars() {
+        long[] c = new long[RIM * RIM];
+        for (int z = 0; z < RIM; z++) for (int x = 0; x < RIM; x++) c[z * RIM + x] = LandColumn.water(63, 63 - ((x + z) % 4 < 2 ? 3 : 14), 0x3F76E4, 0, (x + z) % 5 == 0 ? 0 : 1);
+        for (int level = 0; level <= 2; level++) {
+            LandMesher.Mesh m = new LandMesher().mesh(LandKey.of(level, 0, 0), c);
+            for (int way = 0; way < 4; way++) for (int group : new int[]{LandMesher.SKIRTS, LandMesher.BORDERS}) {
+                Map<Integer, int[]> lines = new HashMap<>();
+                for (int i = m.starts()[group + way]; i < m.starts()[group + way + 1]; i++) {
+                    if (i % LandMesher.PAGE == 0) continue;
+                    int a = m.slots()[i * 2], b = m.slots()[i * 2 + 1], x = a & 31, z = a >>> 5 & 31, along = way < 2 ? x : z;
+                    assertEquals(LandMesher.BELOW, a >>> 20 & 7);
+                    int own = way < 2 ? a >>> 27 & 15 : 0;
+                    if (way < 2) assertEquals(LandMesher.light((x + 1 + z + 1) % 4 < 2 ? 3 : 14), own); // shader packs put the real ground there
+                    if (along > 0 && along + (a >>> 10 & 31) < N - 1) assertEquals(1, b >>> 29, "one kind of ground"); // at the ends of a piece fewer columns have a say
+                    int[] line = lines.computeIfAbsent(way < 2 ? z : x, k -> new int[N]);
+                    for (int k = 0; k <= (a >>> 10 & 31); k++) line[along + k] = b >>> 8 & 15;
+                }
+                assertFalse(lines.isEmpty());
+                int most = level == 2 ? 4 : 2; // columns are wider there, and fewer of them lie around
+                for (int[] line : lines.values()) for (int k = 1; k < N; k++) assertTrue(line[k] > 0 && Math.abs(line[k] - line[k - 1]) <= most, level + ": " + Arrays.toString(line));
+            }
+        }
+    }
+
     @Test
     void waterSaysHowDeepItIsAndHasAGroundBesideRealChunks() {
         long[] c = new long[RIM * RIM];

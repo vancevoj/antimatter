@@ -1,5 +1,6 @@
 package rip.antimatter.client;
 
+import rip.antimatter.early.Say;
 import rip.antimatter.early.Glow;
 import rip.antimatter.early.GlowSigns;
 import rip.antimatter.early.VideoTabs;
@@ -20,7 +21,7 @@ final class SettingsTab extends Button {
     private final boolean small;
 
     SettingsTab(String label, int width, Runnable action) {
-        super(0, 0, width, 20, Component.literal(label), b -> action.run(), DEFAULT_NARRATION);
+        super(0, 0, width, 20, Component.literal(Say.t(label)), b -> action.run(), DEFAULT_NARRATION);
         small = width == VideoTabs.WIDTHS.getLast();
         if (small) {
             setTooltip(Tooltip.create(getMessage()));

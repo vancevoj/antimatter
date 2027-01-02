@@ -14,7 +14,7 @@ class VideoPagesTest {
             "fullscreen", "guiScale", "resolution", "renderClouds", "ao", "entityShadows", "particles", "entityDistanceScaling", "mipmapLevels", "biomeBlendRadius", "render.scale", HardwareDefaults.SHARPEN_KEY,
             HardwareDefaults.SHADOW_KEY, "terrain.occlusion", "render.entityCull", "terrain.fogCull", "terrain.leafCull", "bobView", "fovEffectScale", "screenEffectScale", "glintStrength", "glintSpeed",
             "menuBackgroundBlurriness", "inventory.blur", "inventory.dimming", "theme.settings", "theme.game", Tint.KEY, VideoPages.LOADING, "hud.fps", "hud.corner", "hud.size", "attackIndicator", "showAutosaveIndicator",
-            "prioritizeChunkUpdates", HardwareDefaults.FAST_KEY, HardwareDefaults.SHADOW_REUSE_KEY, "cosmetics.tabStar", "ui.loadingFade", HardwareDefaults.SMOOTH_KEY);
+            "prioritizeChunkUpdates", HardwareDefaults.FAST_KEY, HardwareDefaults.SHADOW_REUSE_KEY, "cosmetics.tabStar", "ui.discord", "zoom.mode", "zoom.cinematic", "ui.loadingFade", HardwareDefaults.SMOOTH_KEY);
     private static final List<String> OLDER = List.of("graphicsMode", "terrain.farTerrain", "frame.generation");
     private static final List<String> NEWER = List.of("inactivityFpsLimit", "preferredGraphicsBackend", "exclusiveFullscreen", "graphicsPreset", "cloudRange", "weatherRadius", "cutoutLeaves", "improvedFog",
             "improvedTransparency", "textureFiltering", "maxAnisotropyBit", "vignette", "chunkSectionFadeInTime");

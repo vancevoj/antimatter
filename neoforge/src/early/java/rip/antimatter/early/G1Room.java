@@ -32,8 +32,9 @@ public final class G1Room {
         return "G1 room: " + (status.isEmpty() ? "not checked" : status);
     }
 
-    /** Never throws. */
-    static void apply() {
+    /** As early as the edition can, and once. Never throws. */
+    public static synchronized void apply() {
+        if (!status.isEmpty()) return;
         try {
             boolean recommended = HardwareDefaults.heapRoom(HardwareDefaults.totalRam(), Runtime.getRuntime().maxMemory());
             if (!EarlySettings.on(KEY, recommended)) {
