@@ -30,6 +30,10 @@ final class Compat {
         if (present("replaymod") || present("flashback")) {
             Guard.disable(Feature.MSF_CLOCK, "a replay tool drives the timer");
         }
+        // Singleplayer Jitter Fix holds the ticks of the client and the server together and sets the timer after each.
+        if (present("smooth_animations")) {
+            Guard.disable(Feature.MSF_CLOCK, "Singleplayer Jitter Fix sets the game's clock");
+        }
         // Shader pack loaders own the whole frame and its targets.
         if (present("iris") || present("oculus")) {
             Guard.disable(Feature.PRESENT_DIRECT, "a shader loader owns the frame targets");
