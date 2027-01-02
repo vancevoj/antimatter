@@ -7,7 +7,8 @@
 - New setting Discord Status, off by default, under Effects & GUI: your friends on Discord see that you play with Antimatter, whether you are in the menus, in singleplayer or in multiplayer, the version and for how long. It never shows which server or world.
 - Antimatter speaks Spanish when Minecraft does, for Spain and for every country in Latin America: all settings with their explanations, the benchmark, the capes, the notices and the menus before the game has loaded.
 - The Benchmark asks how it went before it sends a result. Write what was great and what was horrible: every comment is read and helps to improve Antimatter faster. The report also says which garbage collector Java used, and where an error was when a feature has switched itself off.
-- The view turns in whole steps of the mouse again, as in Minecraft. With a mouse that reports less often than your screen shows pictures, Antimatter spread its movement over the frames, and a server saw turns that no mouse can make. ([#23](https://github.com/vancevoj/antimatter/issues/23))
+- The view turns in whole steps of the mouse again, as in Minecraft. With a mouse that reports less often than your screen shows pictures, Antimatter spread its movement over the frames, and a server saw turns that no mouse can make.
+- Next to Singleplayer Jitter Fix, a server no longer sets you back every few seconds. Both mods set the clock of the game, and together it ran a little too fast. Antimatter leaves the clock to Minecraft when that mod is installed, and next to every other mod that sets it. ([#23](https://github.com/vancevoj/antimatter/issues/23))
 - NeoForge 1.21.1: no more crash next to No Man's Land and other mods that look at one model while they change another. ([#25](https://github.com/vancevoj/antimatter/issues/25))
 - 1.21.1 on Android and wherever else the graphics driver has less than OpenGL 3.2: the game starts. Everything of Antimatter that talks to the driver itself stays off there, and what works on the processor goes on. ([#33](https://github.com/vancevoj/antimatter/issues/33))
 - 26.4.1 with a launcher that starts the game on the G1 garbage collector, as most of them do: the memory is cleaned up half as often, and the slowest frames on a flight over new land are a third shorter. This was on 1.21.1 only.
@@ -34,7 +35,8 @@ Everything since the first source of 1.20.1.
 - Distant Land: where the chunks around you end in clear water, the edge of the distant sea below it is soft. ([#31](https://github.com/vancevoj/antimatter/issues/31))
 - Distant Land takes itself back in one step when it costs too much, and its edge glides to the new distance, so mountains no longer vanish from one moment to the next.
 - The Benchmark measures which mods take the time in each test and says what helps most. It asks how it went before it sends a result: every comment is read and helps to improve Antimatter faster.
-- The view turns in whole steps of the mouse, as in Minecraft. ([#23](https://github.com/vancevoj/antimatter/issues/23))
+- The view turns in whole steps of the mouse, as in Minecraft.
+- Next to Singleplayer Jitter Fix, a server no longer sets you back every few seconds. Both mods set the clock of the game, and together it ran a little too fast. Antimatter leaves the clock to Minecraft when that mod is installed, and next to every other mod that sets it. ([#23](https://github.com/vancevoj/antimatter/issues/23))
 - No more crash next to mods that look at one model while they change another, and next to mods that change the color of grass, leaves and water in the same place.
 - On Android and wherever else the graphics driver has less than OpenGL 3.2 Antimatter leaves the drawing to Minecraft, and what works on the processor goes on.
 - An active sculk sensor no longer makes the walls around it shine while everything else is dark.
