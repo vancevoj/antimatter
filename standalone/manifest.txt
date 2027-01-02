@@ -1,5 +1,5 @@
 Manifest-Version: 1.0
-Main-Class: ee.vance.antimatter.install.Installer
+Main-Class: rip.antimatter.install.Installer
 
 Name: org/objectweb/asm/
 Implementation-Version: 9.10.1

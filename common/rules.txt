@@ -15,3 +15,5 @@ net/minecraft/client/renderer/texture/TextureAtlasSprite *
 net/minecraft/client/renderer/texture/TextureUtil bindTexture
 net/minecraft/client/gui/GuiVideoSettings parentGuiScreen
 net/minecraft/client/Minecraft timer
+net/minecraft/client/gui/MapItemRenderer$Instance *
+net/minecraft/client/settings/KeyBinding keybindArray

@@ -2,8 +2,8 @@
   "minecraft": "1.8.9",
   "loader": "none",
   "java": 8,
-  "version": "0.6.3",
-  "jar": "antimatter-1.8.9-0.6.3-standalone.jar",
+  "version": "0.6.5",
+  "jar": "antimatter-1.8.9-0.6.5-standalone.jar",
   "names": [
     "de/oceanlabs/mcp/mcp/1.8.9/mcp-1.8.9-srg.zip",
     "de/oceanlabs/mcp/mcp_stable/22-1.8.9/mcp_stable-22-1.8.9.zip"
