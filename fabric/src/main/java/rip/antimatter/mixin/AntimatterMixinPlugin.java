@@ -69,7 +69,6 @@ public final class AntimatterMixinPlugin implements IMixinConfigPlugin {
         // Decided on the startup switches, never the live ones: Mixin asks when each target class loads, and a group
         // must be applied whole or not at all whatever happens to the switch in between.
         boolean anyFeature = false;
-        // Immersive Portals has its own way out of that loop, in place of the whole method.
         for (Feature f : Feature.values()) {
             if (f.ownsGroup(group)) {
                 anyFeature = true;

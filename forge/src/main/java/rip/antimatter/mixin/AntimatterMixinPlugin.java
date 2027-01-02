@@ -65,11 +65,10 @@ public final class AntimatterMixinPlugin implements IMixinConfigPlugin {
         if (group.equals("shaderoptions")) return Compat.present("antimatter_shaders");
         // Immersive Portals has its own way out of that loop, in place of the whole method.
         if (rest.equals("fixes.FrustumOffsetMixin")) return !Compat.present("immersive_portals") && !Compat.present("immersive_portals_core");
-        // Iris makes that room itself.
-        if (rest.equals("fixes.TextureUnitsMixin")) return !Compat.present("iris");
+        // Oculus makes that room itself.
+        if (rest.equals("fixes.TextureUnitsMixin")) return !Compat.present("iris") && !Compat.present("oculus");
         // Decided on the startup switches, never the live ones: Mixin asks when each target class loads, and a group
         // must be applied whole or not at all whatever happens to the switch in between.
-        // Immersive Portals has its own way out of that loop, in place of the whole method.
         boolean anyFeature = false;
         for (Feature f : Feature.values()) {
             if (f.ownsGroup(group)) {
