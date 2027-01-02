@@ -15,6 +15,7 @@
 - NeoForge 1.21.1: no more crash next to No Man's Land and other mods that look at one model while they change another. ([#25](https://github.com/vancevoj/antimatter/issues/25))
 - 1.21.1 on Android and wherever else the graphics driver has less than OpenGL 3.2: the game starts. Everything of Antimatter that talks to the driver itself stays off there, and what works on the processor goes on. ([#33](https://github.com/vancevoj/antimatter/issues/33))
 - 26.4.1 with a launcher that starts the game on the G1 garbage collector, as most of them do: the memory is cleaned up half as often, and the slowest frames on a flight over new land are a third shorter. This was on 1.21.1 only.
+- NeoForge 1.21.1 on Linux and macOS, on processors with up to four threads: Antimatter changes the garbage collector only where the computer has enough memory for it. The other one takes about half as much memory again, and with a limit of 6 GB on a computer with 8 GB hardly anything was left for the system.
 - Distant Land: where the chunks around you end in clear water, the edge of the distant sea below it is soft along its whole length. Every block there had the brightness of its own depth, which made light and dark bars. ([#31](https://github.com/vancevoj/antimatter/issues/31))
 - 26.4.1: a torch or lantern in the hand lights the land again with LambDynamicLights and other mods like it, and the faster chunk building stays on beside them. ([#31](https://github.com/vancevoj/antimatter/issues/31))
 
