@@ -65,6 +65,8 @@
   "antimatter.options.landDistance.tooltip": "How far Distant Land goes, in chunks. Auto goes as far as this computer can without losing speed.",
   "antimatter.options.landDetail": "Land Detail",
   "antimatter.options.landDetail.tooltip": "How fine Distant Land is. It is finest right behind the normal chunks and gets coarser towards the horizon. High and Ultra also show the textures of the ground. Auto adjusts to the frame rate.",
+  "antimatter.options.landFog": "Land Fog",
+  "antimatter.options.landFog.tooltip": "How thick the fog over Distant Land is. At 100% it softly hides the end of the land, and with OFF the view is clear. Shader packs make their own fog: Antimatter Cinema and Vivid have Distance haze in their options.",
   "antimatter.options.landSpeed": "Land Building",
   "antimatter.options.landSpeed.tooltip": "How fast new Distant Land is built. Gentle uses one processor core, Fast uses many and can lower the frame rate while it works. Auto slows down when the game would feel it.",
   "antimatter.options.farTerrain": "Distant Terrain",

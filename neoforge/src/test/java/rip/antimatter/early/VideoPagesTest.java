@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class VideoPagesTest {
     /** Everything Video Settings had before it got a page for beginners, by version. */
-    private static final List<String> BOTH = List.of("renderDistance", "simulationDistance", "terrain.distantLand", "land.distance", "land.detail", "land.speed", "maxFps", "enableVsync", "gamma",
+    private static final List<String> BOTH = List.of("renderDistance", "simulationDistance", "terrain.distantLand", "land.distance", "land.detail", "land.speed", "land.fog", "maxFps", "enableVsync", "gamma",
             "fullscreen", "guiScale", "resolution", "renderClouds", "ao", "entityShadows", "particles", "entityDistanceScaling", "mipmapLevels", "biomeBlendRadius", "render.scale", HardwareDefaults.SHARPEN_KEY,
             HardwareDefaults.SHADOW_KEY, "terrain.occlusion", "render.entityCull", "terrain.fogCull", "terrain.leafCull", "bobView", "fovEffectScale", "screenEffectScale", "glintStrength", "glintSpeed",
             "menuBackgroundBlurriness", "inventory.blur", "inventory.dimming", "theme.settings", "theme.game", Tint.KEY, VideoPages.LOADING, "hud.fps", "hud.corner", "hud.size", "attackIndicator", "showAutosaveIndicator",

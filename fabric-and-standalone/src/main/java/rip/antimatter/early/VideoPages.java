@@ -49,7 +49,7 @@ public final class VideoPages {
                 ? List.of("graphicsPreset", "-", "renderClouds", "cloudRange", "ao", "biomeBlendRadius", "entityShadows", "entityDistanceScaling", "cutoutLeaves", "mipmapLevels",
                         "textureFiltering", "maxAnisotropyBit", "improvedFog", "improvedTransparency")
                 : List.of("graphicsMode", "renderClouds", "ao", "biomeBlendRadius", "entityShadows", "entityDistanceScaling", "terrain.farTerrain", "mipmapLevels"));
-        graphics.addAll(List.of("#" + VideoTabs.LAND, "land.distance", "land.detail", "land.speed",
+        graphics.addAll(List.of("#" + VideoTabs.LAND, "land.distance", "land.detail", "land.speed", "land.fog",
                 "#" + VideoTabs.SHADER_PACKS, HardwareDefaults.SHADOW_KEY, HardwareDefaults.SHADOW_REUSE_KEY,
                 "#" + VideoTabs.CULLING, "terrain.occlusion", "render.entityCull", "terrain.fogCull", "terrain.leafCull"));
 
@@ -94,6 +94,7 @@ public final class VideoPages {
             case "improvedTransparency" -> "fabulous graphics";
             case "preferredGraphicsBackend" -> "vulkan opengl renderer";
             case "terrain.distantLand" -> "distant land lod level of detail horizon far view distance";
+            case "land.fog" -> "distant land fog haze mist horizon far view clear";
             case "land.distance", "land.detail", "land.speed" -> "distant land distance detail building lod level of detail horizon far view";
             case "render.scale" -> "render scale resolution upscale internal";
             case HardwareDefaults.SHARPEN_KEY -> "upscale sharpening render scale resolution sharpness sharpen cas";

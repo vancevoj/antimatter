@@ -61,6 +61,7 @@ public final class StartupVideo {
                 case "land.distance" -> Config.set(key, String.valueOf(Config.landDistance = Integer.parseInt(value)));
                 case "land.detail" -> Config.set(key, Config.landDetail = value);
                 case "land.speed" -> Config.set(key, Config.landSpeed = value);
+                case "land.fog" -> Config.set(key, String.valueOf(Config.landFog = Integer.parseInt(value)));
                 case "theme.settings" -> Config.set(key, String.valueOf(Config.themeSettings = Boolean.parseBoolean(value)));
                 case "theme.game" -> Config.set(key, String.valueOf(Config.themeGame = Boolean.parseBoolean(value)));
                 case rip.antimatter.early.Tint.KEY -> ColorWidget.choose(rip.antimatter.early.Tint.of(value));
