@@ -149,7 +149,7 @@ public final class SettingsScreen {
             case "render.entityCull" -> switched(Feature.ENTITY_CULL, "Entity Culling");
             case "ui.loadingFade" -> explained(switched(Feature.LOADING_FADE, "Loading Screen Fade"), "Fades the loading screen of a resource pack in and out as Minecraft does. OFF closes it the moment loading is done.");
             case "cosmetics.tabStar" -> explained(switched(Feature.TAB_STAR, "Player List Star"), "Shows a star in the player list in front of everybody who plays with Antimatter, and shows yours to them. For this the game sends scrambled forms of your player ID and of those in the list to vancevoj.com. OFF sends nothing and removes yours.");
-            case VideoPages.ZOOM -> plainRow("Zoom", Say.t("Zooms in while you hold {}. You can choose another key in Controls.", ZoomKey.name()) + "\n" + Say.t("Normal is four times as close. With Scroll, the mouse wheel sets how close it is."), () -> Zoom.off() ? status(false) : display(Config.zoomMode), () -> {
+            case VideoPages.ZOOM -> plainRow("Zoom", Say.t("Zooms in while you hold {}. You can choose another key in Controls.", ZoomKey.name()) + "\n" + Say.t("Normal is four times as close. With Scroll, you zoom with the mouse wheel while you hold the key."), () -> Zoom.off() ? status(false) : display(Config.zoomMode), () -> {
                 Config.zoomMode = next(Zoom.MODES, Config.zoomMode);
                 Config.set(Zoom.MODE, Config.zoomMode);
                 list.repopulate(list.getScrollAmount()); // the switch beside it comes and goes with it

@@ -1033,12 +1033,14 @@ class LandTest {
                     assertEquals(LandMesher.BELOW, a >>> 20 & 7);
                     int own = way < 2 ? a >>> 27 & 15 : 0;
                     if (way < 2) assertEquals(LandMesher.light((x + 1 + z + 1) % 4 < 2 ? 3 : 14), own); // shader packs put the real ground there
-                    if (along > 0 && along + (a >>> 10 & 31) < N - 1) assertEquals(1, b >>> 29, "one kind of ground"); // at the ends of a piece fewer columns have a say
+assertEquals(1, b >>> 29, "one kind of ground is the most everywhere");
+                    int second = b >>> 14 & 3 | (b >>> 28 & 1) << 2;
+                    assertTrue((level == 2 || second >= 1 && second <= 6) && (second == 0 || (a >>> 17 & 7) == 0), "about a fifth is of the other kind: " + second);
                     int[] line = lines.computeIfAbsent(way < 2 ? z : x, k -> new int[N]);
-                    for (int k = 0; k <= (a >>> 10 & 31); k++) line[along + k] = b >>> 8 & 15;
+                    for (int k = 0; k <= (a >>> 10 & 31); k++) line[along + k] = b >>> 8 & 63;
                 }
                 assertFalse(lines.isEmpty());
-                int most = level == 2 ? 4 : 2; // columns are wider there, and fewer of them lie around
+int most = level == 2 ? 4 : 3; // in quarters of a block
                 for (int[] line : lines.values()) for (int k = 1; k < N; k++) assertTrue(line[k] > 0 && Math.abs(line[k] - line[k - 1]) <= most, level + ": " + Arrays.toString(line));
             }
         }
