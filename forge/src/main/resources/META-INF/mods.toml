@@ -4,7 +4,7 @@ license="LicenseRef-PolyForm-Shield-1.0.0"
 issueTrackerURL="https://github.com/vancevoj/antimatter/issues"
 [[mods]]
 modId="antimatter"
-version="0.6.3"
+version="0.6.4"
 displayName="Antimatter"
 displayURL="https://vancevoj.com"
 logoFile="antimatter-icon-128.png"
@@ -15,5 +15,11 @@ description="Optimizes rendering, loading and memory on the client."
 modId="minecraft"
 mandatory=true
 versionRange="[1.20.1]"
+ordering="NONE"
+side="CLIENT"
+[[dependencies.antimatter]]
+modId="antimatter_shaders"
+mandatory=false
+versionRange="[0.5.2,)"
 ordering="NONE"
 side="CLIENT"

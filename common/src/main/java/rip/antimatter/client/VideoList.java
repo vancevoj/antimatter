@@ -54,6 +54,10 @@ public final class VideoList extends rip.antimatter.plain.WidgetList {
     private final List<Entry> original = new ArrayList<>();
     /** Waits for its neighbour. */
     private AbstractWidget left;
+    private LockButton leftLock;
+    /** The settings Best Graphics adjusts now: each has a lock behind it. They outlive the rows, so that one can be seen closing. */
+    private java.util.Set<String> lockable = java.util.Set.of();
+    private final Map<String, LockButton> locks = new HashMap<>();
     private int selected;
     private boolean low;
     private int rows;
@@ -179,6 +183,7 @@ public final class VideoList extends rip.antimatter.plain.WidgetList {
         manual.clear();
         syncGraphicsMode();
         controls.begin();
+        lockable = Goals.lockable(minecraft);
         // Keep rows added by other mods. Only rebuild our own portion of the list.
         int first = children().size();
         if (filtering) {
@@ -222,10 +227,10 @@ public final class VideoList extends rip.antimatter.plain.WidgetList {
             }
             if (heading != null) {
                 finishRow();
-                if (!all || !low() || !key.equals(VideoPages.GOAL)) heading(heading); // the presets speak for themselves where room is short
+                if (!all || VideoPages.heading(page, low())) heading(heading);
                 heading = null;
             }
-            if (w != null) put(w);
+            if (w != null) put(w, key);
             else if (key.equals(VideoPages.GOAL)) goal();
             else if (all) controls.groupRows();
             else more.forEach(this::put);
@@ -233,22 +238,59 @@ public final class VideoList extends rip.antimatter.plain.WidgetList {
         finishRow();
     }
 
-    /** Two in a row, a wide one in a row of its own. */
     private void put(AbstractWidget w) {
+        put(w, "");
+    }
+
+    /** Two in a row, a wide one in a row of its own. What Best Graphics adjusts makes room for its lock. */
+    private void put(AbstractWidget w, String key) {
         manual.add(w);
         if (w.getWidth() > 150) {
             finishRow();
             addSmall(w, null);
-        } else if (left == null) left = w;
-        else {
-            addSmall(left, w);
-            left = null;
+            return;
+        }
+        LockButton lock = lockable.contains(key) ? locks.computeIfAbsent(key, k -> new LockButton(k, () -> lock(k))) : null;
+        if (lock != null) lock.behind(w, left == null ? 0 : 1);
+        if (lock != null || w.getWidth() == Goal.LOCKED) w.setWidth(lock != null ? Goal.LOCKED : 150);
+        if (left == null) {
+            left = w;
+            leftLock = lock;
+        } else {
+            row(w, lock);
         }
     }
 
     private void finishRow() {
-        if (left != null) addSmall(left, null);
+        if (left != null) row(null, null);
+    }
+
+    private void row(AbstractWidget right, LockButton lock) {
+        List<AbstractWidget> all = new ArrayList<>();
+        all.add(left);
+        if (right != null) all.add(right);
+        if (leftLock != null) all.add(leftLock);
+        if (lock != null) all.add(lock);
+        if (leftLock == null && lock == null) addSmall(left, right);
+        else addWidgets(all);
         left = null;
+        leftLock = null;
+    }
+
+    /** A click on a lock. What changes with it is shown at once. */
+    private void lock(String key) {
+        applyUnsavedChanges();
+        boolean keyboard = minecraft.getLastInputType().isKeyboard();
+        Goals.lock(minecraft, key, !Goals.locked(key));
+        manual.clear();   // their sliders still show what was
+        OptionInstance<?> option = known.get(key);
+        if (option != null) vanilla.put(option, option.createButton(options, 0, 0, 150));
+        repopulate(getScrollAmount());
+        if (keyboard) for (Entry row : children()) if (row.children().contains(locks.get(key))) {
+            setFocused(row);
+            row.setFocused(locks.get(key));
+            locks.get(key).setFocused(true);
+        }
     }
 
     private AbstractWidget control(String key) {

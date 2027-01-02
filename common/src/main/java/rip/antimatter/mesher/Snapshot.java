@@ -399,6 +399,18 @@ final class Snapshot {
         return light[i];
     }
 
+    /**
+     * The light at i for a block beside it. A block may draw itself at full brightness (an active sculk sensor, magma), but it lights nothing around it more than its light level says.
+     * The game gives its neighbours the full brightness too: the walls of a hole with a sensor in it shine, and everything around them is black.
+     */
+    int around(int i) {
+        int c = light(i);
+        if (c != 15728880) return c;
+        BlockState st = states[i];
+        BlockPos p = pos(i);
+        return st.emissiveRendering(region, p) ? rip.antimatter.mesher.Given.light(region, st, p) : c;
+    }
+
     /** Other mods hook LevelRenderer.getLightColor: light colors come from it (per position, like vanilla's AO cache). */
     static volatile boolean lightColorVanilla;
 

@@ -1,5 +1,6 @@
 package rip.antimatter.client;
 
+import rip.antimatter.early.Glow;
 import rip.antimatter.early.Goal;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -27,7 +28,76 @@ final class GoalRow {
             buttons.add(b);
             lower.add(new Lower(b, list));
         }
-        return List.of(buttons, lower);
+        Unlock unlock = new Unlock(mc, before, reopen);
+        return List.of(buttons, lower, List.of(new Note(mc, unlock), unlock));
+    }
+
+    /** The line below the presets: what the chosen one does, and under Best Graphics how many settings are locked. */
+    private static final class Note extends AbstractWidget {
+        private final Minecraft mc;
+        private final Unlock unlock;
+
+        Note(Minecraft mc, Unlock unlock) {
+            super(0, 0, 310, 20, Component.empty());
+            this.mc = mc;
+            this.unlock = unlock;
+            active = false;
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+            int locks = Goals.graphics() ? Goals.locks() : -1;
+            String s = Goal.line(Goals.chosen(mc), Math.max(0, locks));
+            unlock.show(locks > 0);
+            int room = locks > 0 ? width - unlock.getWidth() - 4 : width;
+            if (GlowUi.on()) Glow.note(GlowUi.pen(g, 0), s, getX(), getY(), room, height, locks);
+            else g.drawString(mc.font, s, getX() + 1, getY() + 6, 0xFFA0A0A0);
+            g.flush();
+        }
+
+        @Override
+        public net.minecraft.client.gui.ComponentPath nextFocusPath(net.minecraft.client.gui.navigation.FocusNavigationEvent e) {
+            return null;
+        }
+
+        @Override
+        public boolean isMouseOver(double mouseX, double mouseY) {
+            return false;
+        }
+
+        @Override
+        protected void updateWidgetNarration(net.minecraft.client.gui.narration.NarrationElementOutput output) {
+        }
+    }
+
+    private static final class Unlock extends Button {
+        Unlock(Minecraft mc, Runnable before, Runnable reopen) {
+            super(0, 0, 60, 20, Component.literal(Goal.UNLOCK_ALL), b -> {
+                before.run();
+                Goals.unlockAll(mc);
+                reopen.run();
+            }, DEFAULT_NARRATION);
+            visible = Goals.graphics() && Goals.locks() > 0;
+            setTooltip(Tooltip.create(Component.literal(Goal.UNLOCK_ALL_HELP)));
+            setTooltipDelay(420);
+        }
+
+        void show(boolean on) {
+            visible = on;
+        }
+
+        /** At the right end of the line, where a second control would begin in the middle. */
+        @Override
+        public void setX(int x) {
+            super.setX(x + 150 - width);
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+            if (GlowUi.on()) Glow.word(GlowUi.pen(g, 0), GlowUi.state(this), getX(), getY(), width, height, Goal.UNLOCK_ALL, GlowUi.hot(this));
+            else super.renderWidget(g, mouseX, mouseY, partialTick);
+            g.flush();
+        }
     }
 
     /** A button over two rows of the list. A row gives the pointer only what lies in it, so the lower part is a control of its own ({@link Lower}). */

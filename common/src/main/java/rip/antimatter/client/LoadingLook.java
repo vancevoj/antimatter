@@ -7,6 +7,7 @@ import rip.antimatter.core.ForeignPatches;
 import rip.antimatter.core.Log;
 import rip.antimatter.early.Glow;
 import rip.antimatter.early.GlowLoading;
+import rip.antimatter.early.Tint;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.LoadingOverlay;
@@ -85,10 +86,10 @@ public final class LoadingLook implements Glow.Canvas {
 
     @Override
     public void quad(float x0, float y0, float x1, float y1, int tl, int tr, int bl, int br) {
-        to.addVertex(place, x0, y0, 0).setColor(tl).endVertex();
-        to.addVertex(place, x0, y1, 0).setColor(bl).endVertex();
-        to.addVertex(place, x1, y1, 0).setColor(br).endVertex();
-        to.addVertex(place, x1, y0, 0).setColor(tr).endVertex();
+        to.addVertex(place, x0, y0, 0).setColor(Tint.light(tl)).endVertex();
+        to.addVertex(place, x0, y1, 0).setColor(Tint.light(bl)).endVertex();
+        to.addVertex(place, x1, y1, 0).setColor(Tint.light(br)).endVertex();
+        to.addVertex(place, x1, y0, 0).setColor(Tint.light(tr)).endVertex();
     }
 
     @Override

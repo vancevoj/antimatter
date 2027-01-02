@@ -27,8 +27,8 @@
  "antimatter.setting.boot.gridUnion": "Faster block shape loading",
  "antimatter.boot.finishing": "Finishing loading",
  "antimatter.boot.joinLine": "Loading...",
- "antimatter.options.fpsOverlay": "Overlay",
- "antimatter.options.fpsOverlay.tooltip": "Show FPS alone or add frame times, memory and CPU use.",
+ "antimatter.options.fpsOverlay": "Show FPS",
+ "antimatter.options.fpsOverlay.tooltip": "Shows your FPS in a corner, or Stats with frame times, processor, graphics card and memory.",
  "antimatter.options.fpsOverlay.off": "Off",
  "antimatter.options.frameGeneration": "Frame Generation",
  "antimatter.options.frameGeneration.experimental": "Experimental.",
@@ -75,7 +75,7 @@
  "antimatter.options.farTerrain.full": "Full",
  "antimatter.options.farTerrain.simplified": "Simplified",
  "antimatter.options.fpsOverlay.fps": "FPS",
- "antimatter.options.fpsOverlay.performance": "Performance",
+ "antimatter.options.fpsOverlay.performance": "Stats",
  "antimatter.setting.ui.snappy": "Instant menus",
  "antimatter.setting.ui.instantKeys": "Shortcut response",
  "antimatter.setting.join.prefetch": "Preload world classes",
@@ -320,7 +320,7 @@
  "antimatter.help.terrain.wholeView": "Look again for visible ground when new land has been built, so no piece is missing until you move.",
  "antimatter.help.ui.shotWork": "Read a screenshot from the graphics card on another processor core, so the game does not stop.",
  "antimatter.help.ui.prewarm": "Prepare menus while the world loads.",
- "antimatter.help.hud": "Allow the FPS and Performance overlays.",
+ "antimatter.help.hud": "Allow the FPS and Stats overlays.",
  "antimatter.help.probe": "Measure frame times and GPU activity.",
  "antimatter.help.probe.forensics": "Look for the cause of long pauses.",
  "antimatter.help.quit.unload": "Let queued tasks finish when a world closes.",
@@ -525,5 +525,7 @@
  "antimatter.rivals.more": "The same goes for %s.",
  "antimatter.rivals.chat": "Antimatter: %s slows Antimatter down and the game may break. For full speed, remove it from the mods folder.",
  "antimatter.rivals.chatMany": "Antimatter: %s slow Antimatter down and the game may break. For full speed, remove them from the mods folder.",
- "antimatter.rivals.folder": "Open Mods Folder"
+ "antimatter.rivals.folder": "Open Mods Folder",
+ "antimatter.setting.render.antiAlias": "Anti-Aliasing",
+ "antimatter.help.render.antiAlias": "Draws smooth edges and stops distant land from flickering, from the last few frames together."
 }

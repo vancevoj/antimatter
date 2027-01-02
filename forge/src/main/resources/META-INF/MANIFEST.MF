@@ -1,5 +1,5 @@
 Manifest-Version: 1.0
 Implementation-Title: Antimatter
-Implementation-Version: 0.6.3
+Implementation-Version: 0.6.4
 MixinConfigs: antimatter-rules.mixins.json,antimatter-plain.mixins.json,antimatter.mixins.json
 

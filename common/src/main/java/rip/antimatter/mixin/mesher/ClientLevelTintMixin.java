@@ -13,9 +13,10 @@ import org.spongepowered.asm.mixin.Overwrite;
  * terrain.mesher: during a fast section compile, the biome blend of a tint vanilla's per position cache does not hold
  * yet reads samples shared by the whole compile (LevelTint) instead of looking up its {@code (2r+1)^2} biomes again.
  * Same integer sums and divisions, so the same colour; vanilla's body stays for everything else. An overwrite (an
- * injector would allocate a callback and a boxed colour per call).
+ * injector would allocate a callback and a boxed colour per call). Early in the order: patches of other mods go into
+ * this copy of vanilla's body then. With the usual priority Mixin refuses them, and the game does not start.
  */
-@Mixin(ClientLevel.class)
+@Mixin(value = ClientLevel.class, priority = 500)
 public abstract class ClientLevelTintMixin {
     /**
      * @author Antimatter (terrain.mesher)

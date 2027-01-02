@@ -133,6 +133,8 @@ public record HardwareDefaults(boolean limitWorkers, boolean longerReuse, boolea
 
     /** Upscale sharpening: auto, off or a strength in percent. Restore Recommended Settings returns it to auto. */
     public static final String SHARPEN_KEY = "render.upscaleSharpening";
+    /** Smooth edges, from the last few frames together. */
+    public static final String SMOOTH_KEY = "render.antiAlias";
 
     /**
      * Distant Terrain (terrain.farTerrain): auto, full or simplified. Restore Recommended Settings and the first start

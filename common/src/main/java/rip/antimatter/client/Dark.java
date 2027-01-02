@@ -1,5 +1,6 @@
 package rip.antimatter.client;
 
+import rip.antimatter.early.Tint;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.platform.TextureUtil;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -147,7 +148,7 @@ public final class Dark {
             i.close();
             return null;
         }
-        for (int k = 0; k < px.length; k++) i.setPixelRGBA(k % iw, k / iw, swap(px[k]));
+        for (int k = 0; k < px.length; k++) i.setPixelRGBA(k % iw, k / iw, swap(Tint.light(px[k])));
         return i;
     }
 

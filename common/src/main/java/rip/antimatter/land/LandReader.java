@@ -416,7 +416,7 @@ final class LandReader {
                     int rgb = paint.colour(biome, x, z);
                     wood &= last <= y + 2; // else a branch
                     if (water != Integer.MIN_VALUE) return wet(biome, crown, leafEnd, crownColour, capped, tree, wood, water, y + 1, rgb, light, x, z);
-                    if (crown != Integer.MIN_VALUE && leafEnd - y - 1 <= LandColumn.MOST_GAP) return crown(crown, leafEnd, y + 1, crownColour, capped, tree, wood, light);
+                    if (crown != Integer.MIN_VALUE) return crown(crown, leafEnd, y + 1, crownColour, capped, tree, wood, light);
                     long c = LandColumn.of(LandColumn.GROUND, y + 1, y + 1, rgb, light, paint.grassy() && !state.is(Blocks.SNOW));
                     if (state.is(Blocks.SNOW) || snow(state)) c = white(blocks, c, x, state.is(Blocks.SNOW) ? y - 1 : y, z, low);
                     return c;
@@ -464,6 +464,9 @@ final class LandReader {
 
     /** {@code end}: the lowest leaf, {@code wood}: a trunk goes from there to the ground. */
     private static long crown(int top, int end, int ground, int leaves, boolean capped, int tree, boolean wood, int light) {
+        // A tree on an island reaches over the edge of it. So much air a tree cannot tell about: its leaves would go on down to where it can. They float by themselves.
+        if (end - ground > LandColumn.MOST_GAP)
+            return LandColumn.floating(LandColumn.of(LandColumn.GROUND, top, top, capped ? LandPaint.SNOW : leaves, light, false), ground, top - end);
         long c = LandColumn.tree(top, ground, end - ground, leaves, light, tree, wood);
         return capped ? LandColumn.markCapped(c) : c;
     }

@@ -65,6 +65,7 @@ public final class StartupVideo {
                 case "land.speed" -> Config.set(key, Config.landSpeed = value);
                 case "theme.settings" -> Config.set(key, String.valueOf(Config.themeSettings = Boolean.parseBoolean(value)));
                 case "theme.game" -> Config.set(key, String.valueOf(Config.themeGame = Boolean.parseBoolean(value)));
+                case rip.antimatter.early.Tint.KEY -> ColorWidget.choose(rip.antimatter.early.Tint.of(value));
                 case VideoPages.LOADING -> Config.setLoadingScreen(!value.equals("minecraft"));
                 case Config.INVENTORY_DIMMING_KEY -> Config.setInventoryDimming(Integer.parseInt(value));
                 case Config.MENU_BLUR_KEY -> Config.setMenuBlur(Integer.parseInt(value));

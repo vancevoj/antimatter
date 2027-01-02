@@ -284,8 +284,7 @@ public final class RenderScale {
 
     /** Null when the world may render scaled this frame, else the reason it does not. */
     private static String blocker(Minecraft mc, int percent, boolean zoomed) {
-        if (!Feature.RENDER_SCALE.on()) return "off";
-        if (percent >= 100) return "100%";
+        if (percent >= 100 && !AntiAlias.wanted()) return Feature.RENDER_SCALE.on() ? "100%" : "off";
         if (ShaderBridge.packActive()) return "a shader pack is active, Antimatter Shaders scales it";
         if (Minecraft.useShaderTransparency()) return "Fabulous graphics";
         if (dh == null) dh = isLoaded("distanthorizons");
@@ -301,7 +300,7 @@ public final class RenderScale {
 
     /** Whether the coming level frame will render scaled (direct present keeps the vanilla path then). */
     public static boolean wantsFrame() {
-        if (!Feature.RENDER_SCALE.on()) return false;
+        if (!Feature.RENDER_SCALE.on() && !AntiAlias.wanted()) return false;
         try {
             Minecraft mc = Minecraft.getInstance();
             return blocker(mc, percent(false), false) == null;
@@ -315,7 +314,7 @@ public final class RenderScale {
     /** GameRenderer.renderLevel HEAD: bind the scaled world target. */
     public static void beginLevel(boolean zoomed) {
         if (swapped) abort();
-        if (!Feature.RENDER_SCALE.on()) {
+        if (!Feature.RENDER_SCALE.on() && !AntiAlias.wanted()) {
             if (world != null) release();
             return;
         }
@@ -354,6 +353,7 @@ public final class RenderScale {
 
     /** Gives the scaled target's memory back while the world renders at full size. */
     private static void release() {
+        AntiAlias.free();
         try {
             world.destroyBuffers();
         } catch (Throwable t) {
@@ -464,7 +464,7 @@ public final class RenderScale {
             // The pass samples the scaled color with linear filtering: set it through vanilla so its cached filter mode
             // matches GL (a no-op after the first frame; a resize puts nearest back and this sets linear again).
             if (Sharpen.wanted(w.width, w.height, main.width, main.height)) w.setFilterMode(GL11C.GL_LINEAR);
-            boolean sharpened = Sharpen.upscale(w.getColorTextureId(), w.width, w.height, w.width, w.height, main);
+            boolean sharpened = AntiAlias.finish(w, main) || Sharpen.upscale(w.getColorTextureId(), w.width, w.height, w.width, w.height, main);
             // glBlitFramebuffer obeys the scissor test; raw calls keep GlStateManager's cache as it was
             boolean scissor, depthMask;
             // vanilla's cache, no GL query; off unconditionally (one call, no wait) so GL is off whatever a raw
@@ -719,6 +719,7 @@ public final class RenderScale {
         }
         SpanSampling.arm();
         out.add(Sharpen.line());
+        out.add(AntiAlias.line());
         return out;
     }
 

@@ -3,6 +3,7 @@ package rip.antimatter.client;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import rip.antimatter.core.Config;
 import rip.antimatter.early.Glow;
+import rip.antimatter.early.Tint;
 import rip.antimatter.early.GlowSigns;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
@@ -84,15 +85,16 @@ public final class GlowUi {
         public void quad(float x0, float y0, float x1, float y1, int tl, int tr, int bl, int br) {
             var m = g.pose().last().pose();
             VertexConsumer v = g.bufferSource().getBuffer(RenderType.gui());
-            v.addVertex(m, x0, y0, z).setColor(tl).endVertex();
-            v.addVertex(m, x0, y1, z).setColor(bl).endVertex();
-            v.addVertex(m, x1, y1, z).setColor(br).endVertex();
-            v.addVertex(m, x1, y0, z).setColor(tr).endVertex();
+            v.addVertex(m, x0, y0, z).setColor(Tint.light(tl)).endVertex();
+            v.addVertex(m, x0, y1, z).setColor(Tint.light(bl)).endVertex();
+            v.addVertex(m, x1, y1, z).setColor(Tint.light(br)).endVertex();
+            v.addVertex(m, x1, y0, z).setColor(Tint.light(tr)).endVertex();
         }
 
         @Override
         public void text(String s, float x, float y, float scale, int argb) {
             if (argb >>> 24 < 5) return;   // the game takes nearly nothing for all of it
+            argb = Tint.words(argb);
             g.pose().pushPose();
             g.pose().translate(x, y, z);
             if (scale != 1) g.pose().scale(scale, scale, 1);

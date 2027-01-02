@@ -153,7 +153,7 @@ public final class Config {
     }
 
     /** What the video settings aim for ({@link rip.antimatter.early.Goal}), and the values that were set for it. */
-    public static volatile String videoGoal = "none", videoGoalValues = "", videoGoalLearned = "";
+    public static volatile String videoGoal = "none", videoGoalValues = "", videoGoalLearned = "", videoGoalLocks = "";
     public static volatile String videoGoalOwn = "";
 
     private static void declare() {
@@ -188,11 +188,13 @@ public final class Config {
         landDetail = string("land.detail", "auto", "Distant Land: auto, low, medium, high or ultra.");
         themeSettings = Boolean.parseBoolean(string("theme.settings", "true", "Antimatter's look for Video Settings and the shader screens."));
         themeGame = Boolean.parseBoolean(string("theme.game", "false", "Antimatter's look for all of Minecraft's menus."));
+        rip.antimatter.early.Tint.saved(string(rip.antimatter.early.Tint.KEY, "FFFFFF", "The color of Antimatter's menus, its loading screen and the overlay, as a hex code."));
         loadingScreen = !"minecraft".equalsIgnoreCase(string(rip.antimatter.early.VideoPages.LOADING, "antimatter", "The picture while the game loads: antimatter or minecraft."));
         videoGoal = string(rip.antimatter.early.Goal.KEY, "none", "What the video settings aim for: fps (the highest frame rate), default (looks like Minecraft), graphics (the best graphics at the refresh rate of the monitor), custom (your own settings), or none (nothing chosen yet).");
         videoGoalValues = string(rip.antimatter.early.Goal.VALUES_KEY, "", "The values video.goal has set. As soon as one of them has another value, your own settings count (custom).");
         videoGoalOwn = string(rip.antimatter.early.Goal.OWN_KEY, "", "Your own settings from before a preset was chosen: a click on Custom brings them back.");
-        videoGoalLearned = string("video.goalKnown", "", "Best Graphics: the values this computer came to rest at, by graphics card, window size and refresh rate.");
+        videoGoalLearned = string("video.goalLearned", "", "Best Graphics: the values this computer came to rest at, by graphics card, window size and refresh rate.");
+        videoGoalLocks = string(rip.antimatter.early.Goal.LOCKS_KEY, "", "Best Graphics: the settings you have locked, with their values. It adjusts all others.");
         landSpeed = string("land.speed", "auto", "Distant Land: how fast it is built. auto, gentle or fast.");
         benchAgreed = Boolean.parseBoolean(string("bench.agreed", "false", "The page about what a benchmark report holds has been read and agreed to."));
         capeOwners = string("cosmetics.capeOwners", "", "Accounts on this computer that have a cape already, as a one-way hash.");
@@ -473,12 +475,22 @@ public final class Config {
     }
 
     /** What the player chose (or the default), ignoring session overrides and failures. */
+    /** Whether the file says nothing about it: an older version wrote it. */
+    public static synchronized boolean unset(Feature f) {
+        return FILE_VALUES.getProperty(f.id) == null;
+    }
+
     public static synchronized boolean fileValue(Feature f) {
         String v = FILE_VALUES.getProperty(f.id);
         if (v == null) {
             return recommended(f);
         }
         return v.trim().equalsIgnoreCase("true") || recommended(f) && !v.trim().equalsIgnoreCase("false");
+    }
+
+    /** What stands in the file under this name, or null. */
+    public static synchronized String fileText(String key) {
+        return FILE_VALUES.getProperty(key);
     }
 
     public static boolean safeMode() { return safe; }

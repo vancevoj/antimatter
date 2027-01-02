@@ -373,8 +373,8 @@ final class FluidMesher {
 
     /** LiquidBlockRenderer.getLightColor: both of the two light colors are vanilla's LevelRenderer.getLightColor(level, pos). */
     private static int lightColor(Snapshot s, int at) {
-        int i = s.light(at);
-        int j = s.light(at + Snapshot.S2);
+        int i = s.around(at);
+        int j = s.around(at + Snapshot.S2);
         int k = i & 0xFF;
         int l = j & 0xFF;
         int i1 = i >> 16 & 0xFF;

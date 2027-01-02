@@ -162,6 +162,8 @@ final class LandVertices {
             blue = rgb & 255;
         }
         int light = skyLow ? lamp << 4 | sky : sky << 4 | lamp;
+        // Packed ice has more red, and so it stays apart from ice on water (LandPaint.onWater).
+        boolean frozen = !trunk && !down && skin == LandSkin.ICE && kind == LandKind.STONE && (c >> 11 & 31) < 16;
         boolean leaves = !trunk && !down && kind != LandKind.SAND && kind != LandKind.WATER && LandSkin.leaves(skin) && !(side == 0 && LandSkin.capped(skin));
         for (int corner = 0; corner < 4; corner++, at += BYTES) {
             int u = corner >> 1, v = corner == 1 || corner == 2 ? 1 : 0, px = x, pz = z, py = top;
@@ -186,7 +188,7 @@ final class LandVertices {
             to.putShort(at, (short) ((x << level) + inX + (px - x) * thick)).putShort(at + 2, (short) py).putShort(at + 4, (short) ((z << level) + inZ + (pz - z) * thick)).putShort(at + 6, (short) light);
             double shade = leaves ? LandSkin.leaf(side == 0, v == 1, drop, x, z, top) : 1;
             to.put(at + 8, (byte) Math.min(255, red * shade)).put(at + 9, (byte) Math.min(255, green * shade)).put(at + 10, (byte) Math.min(255, blue * shade)).put(at + 11, (byte) alpha);
-            to.put(at + 12, (byte) kind).put(at + 13, (byte) SIDES[down ? 5 : side]).putShort(at + 14, (short) blocks[kind]);
+            to.put(at + 12, (byte) kind).put(at + 13, (byte) SIDES[down ? 5 : side]).putShort(at + 14, (short) blocks[frozen ? LandKind.ICE : kind]);
         }
     }
 }

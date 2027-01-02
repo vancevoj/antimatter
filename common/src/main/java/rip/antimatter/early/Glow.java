@@ -33,6 +33,9 @@ public final class Glow {
         double ran;
         boolean fresh = true;
         int index = -1;
+        /** A lock: whether it was closed in the picture before, and the light of its closing, 1 to 0. */
+        boolean shut;
+        float flash;
     }
 
     /** What a slider is made of. */
@@ -336,7 +339,7 @@ public final class Glow {
     private static final float OPENS = .46f, CLOSES = .24f;
 
     /** Hover is there or not. A switch and the lamps of a choice take a twentieth of a second, which the eye reads as one step. */
-    private static void settle(State s, boolean on, boolean hot, float at) {
+    static void settle(State s, boolean on, boolean hot, float at) {
         if (s.fresh) {
             s.fresh = false;
             s.on = on ? 1 : 0;
@@ -533,6 +536,62 @@ public final class Glow {
         float light = QUIET + (TEXT - QUIET) * Math.max(on, s.hover);
         if (high) sign(c, sign, Math.round(x + (w - 11) / 2), y + 8, light, on, s);
         text(c, name, left, middle - 4 * k + .5f, k, light, .3f + .6f * on);
+    }
+
+    // ---- the lock at the end of a row
+
+    /** How long the light of a lock lasts that has just closed, in seconds. */
+    private static final float FLASH = .55f;
+
+    /**
+     * Under Best Graphics every setting it adjusts has a lock behind it, in a small place of its own. Open and dim: it is adjusted. Closed and lit: it stays as the player has set it.
+     * It closes with a short light that runs over its place.
+     */
+    public static void lock(Canvas c, State s, float x, float y, float w, float h, boolean shut, boolean hot) {
+        boolean first = s.fresh;
+        float dt = (System.nanoTime() - s.seen) / 1e9f;
+        settle(s, shut, hot, 0);
+        if (first) s.shut = shut;
+        s.flash = shut && !s.shut ? 1 : Math.max(0, s.flash - Math.min(dt, .1f) / FLASH);
+        s.shut = shut;
+        plate(c, s, x, y, w, h, true, false);
+        float on = s.on, f = s.flash * s.flash;
+        if (on > .01f) {
+            c.quad(x, y, x + w, y + h, white((.02f + .5f * f) * on), white((.02f + .5f * f) * on), white((.13f + .6f * f) * on), white((.13f + .6f * f) * on));
+            edge(c, x, y, w, h, (.45f + .5f * f) * on, 0);
+        }
+        float px = x + (w - 7) / 2, py = y + (h - 9) / 2;
+        halo(c, px, py + 4, px + 7, py + 9, 7 + 7 * f, (.35f + .9f * f) * on);
+        padlock(c, px, py, on, .36f + .44f * s.hover + (.64f - .44f * s.hover) * on);
+    }
+
+    /** The lock itself, 7 by 9. {@code shut} from 0 to 1: its bow comes down. */
+    public static void padlock(Canvas c, float x, float y, float shut, float alpha) {
+        float up = 2 * (1 - shut), top = y + 1 - up / 2;
+        int a = white(alpha);
+        box(c, x + 2, top, x + 5, top + 1, a);
+        box(c, x + 1, top + 1, x + 2, y + 4, a);
+        box(c, x + 5, top + 1, x + 6, top + 1.6f + (y + 2.4f - top) * shut, a);   // open, this end hangs in the air
+        box(c, x, y + 4, x + 7, y + 9, a);
+        box(c, x + 3, y + 5.5f, x + 4, y + 7.5f, ink(.9f));
+    }
+
+    /** One line in the middle of its row, quiet, with a lock before it where it is about locks. */
+    public static void note(Canvas c, String s, float x, float y, float w, float h, int locks) {
+        float left = x + 1;
+        if (locks >= 0) {
+            padlock(c, left, y + (h - 9) / 2 - .5f, locks > 0 ? 1 : 0, locks > 0 ? 1 : QUIET);
+            left += 12;
+        }
+        label(c, s, left, y + (h - 8) / 2, x + w - left, locks > 0 ? .85f : QUIET, 0);
+    }
+
+    /** A small button that is only a word, with a line below it while the pointer is on it. */
+    public static void word(Canvas c, State s, float x, float y, float w, float h, String name, boolean hot) {
+        settle(s, false, hot, 0);
+        float ty = y + (h - 8) / 2, tx = x + w - c.width(name), t = line(c);
+        text(c, name, tx, ty, 1, QUIET + (TEXT - QUIET) * s.hover, .6f * s.hover);
+        box(c, tx, ty + 9, x + w - 1, ty + 9 + t, white(.3f + .6f * s.hover));
     }
 
     // ---- sliders
@@ -765,7 +824,7 @@ public final class Glow {
 
     // ---- signs: 11 by 11, '#' lit, 'o' half lit
 
-    private static void sign(Canvas c, String name, float x, float y, float alpha, float glow, State s) {
+    static void sign(Canvas c, String name, float x, float y, float alpha, float glow, State s) {
         String[] rows = SIGNS.get(name);
         if (rows == null) return;
         float v = s.hover;

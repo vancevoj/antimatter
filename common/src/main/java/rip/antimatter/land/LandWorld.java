@@ -71,6 +71,7 @@ final class LandWorld {
         java.util.Arrays.fill(BLOCKS, Block.getId(Blocks.STONE.defaultBlockState()));
         BLOCKS[LandKind.LEAVES] = Block.getId(Blocks.OAK_LEAVES.defaultBlockState());
         BLOCKS[LandKind.WOOD] = Block.getId(Blocks.OAK_LOG.defaultBlockState());
+        BLOCKS[LandKind.ICE] = Block.getId(Blocks.ICE.defaultBlockState());
         BLOCKS[LandKind.DIRT] = Block.getId(Blocks.DIRT.defaultBlockState());
         BLOCKS[LandKind.SNOW] = Block.getId(Blocks.SNOW_BLOCK.defaultBlockState());
         BLOCKS[LandKind.SAND] = Block.getId(Blocks.SAND.defaultBlockState());

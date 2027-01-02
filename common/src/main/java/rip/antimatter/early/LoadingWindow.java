@@ -104,12 +104,12 @@ final class LoadingWindow implements Glow.Canvas {
     @Override
     public void quad(float x0, float y0, float x1, float y1, int tl, int tr, int bl, int br) {
         if (corners.remaining() < 6 * VERTEX) corners = MemoryUtil.memRealloc(corners, corners.capacity() * 2);
-        corner(x0, y0, tl);
-        corner(x0, y1, bl);
-        corner(x1, y1, br);
-        corner(x1, y1, br);
-        corner(x1, y0, tr);
-        corner(x0, y0, tl);
+        corner(x0, y0, Tint.light(tl));
+        corner(x0, y1, Tint.light(bl));
+        corner(x1, y1, Tint.light(br));
+        corner(x1, y1, Tint.light(br));
+        corner(x1, y0, Tint.light(tr));
+        corner(x0, y0, Tint.light(tl));
         count += 6;
     }
 

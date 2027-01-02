@@ -68,7 +68,7 @@ public final class LandBridge {
 
     /** How far it goes at the moment, in blocks. */
     public static int range() {
-        return Land.range();
+        return Land.seen();
     }
 
     public static float far() {
